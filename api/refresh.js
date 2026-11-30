@@ -1,5 +1,6 @@
 // Runs the Metabase queries, bundles the results and stores them in Vercel Blob.
-// Called by Vercel Cron (or by GitHub Actions / a manual curl) with the CRON_SECRET.
+// Called by GitHub Actions (or a manual curl) with the CRON_SECRET.
+// Metabase login: either METABASE_API_KEY, or METABASE_USERNAME + METABASE_PASSWORD.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { put } from '@vercel/blob';
@@ -10,10 +11,24 @@ const METABASE_DB_ID = Number(process.env.METABASE_DB_ID || 23);
 
 const sql = (name) => readFileSync(join(process.cwd(), 'sql', name), 'utf8');
 
-async function runQuery(query) {
+async function authHeaders() {
+  if (METABASE_API_KEY) return { 'x-api-key': METABASE_API_KEY };
+  const res = await fetch(`${METABASE_URL}/api/session`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ username: process.env.METABASE_USERNAME, password: process.env.METABASE_PASSWORD }),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok || !body.id) {
+    throw new Error(`Metabase login failed (${res.status}): ${body.message || body.errors || 'check METABASE_USERNAME and METABASE_PASSWORD'}`);
+  }
+  return { 'x-metabase-session': body.id };
+}
+
+async function runQuery(headers, query) {
   const res = await fetch(`${METABASE_URL}/api/dataset`, {
     method: 'POST',
-    headers: { 'x-api-key': METABASE_API_KEY, 'content-type': 'application/json' },
+    headers: { ...headers, 'content-type': 'application/json' },
     body: JSON.stringify({ database: METABASE_DB_ID, type: 'native', native: { query } }),
   });
   const body = await res.json().catch(() => ({}));
@@ -29,14 +44,16 @@ export default async function handler(req, res) {
   if (!secret || req.headers.authorization !== `Bearer ${secret}`) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
-  if (!METABASE_URL || !METABASE_API_KEY) {
-    return res.status(500).json({ error: 'METABASE_URL and METABASE_API_KEY must be set' });
+  const hasLogin = METABASE_API_KEY || (process.env.METABASE_USERNAME && process.env.METABASE_PASSWORD);
+  if (!METABASE_URL || !hasLogin) {
+    return res.status(500).json({ error: 'Set METABASE_URL and either METABASE_API_KEY or METABASE_USERNAME and METABASE_PASSWORD' });
   }
   try {
+    const headers = await authHeaders();
     const [meta, sellers, priority] = await Promise.all([
-      runQuery(sql('meta.sql')),
-      runQuery(sql('sellers.sql')),
-      runQuery(sql('priority.sql')),
+      runQuery(headers, sql('meta.sql')),
+      runQuery(headers, sql('sellers.sql')),
+      runQuery(headers, sql('priority.sql')),
     ]);
     const data = {
       generated_at: new Date().toISOString(),
