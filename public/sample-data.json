@@ -1,0 +1,3381 @@
+{
+  "generated_at": "2026-11-30T07:30:00Z",
+  "week_start": "2026-11-30",
+  "week_end": "2026-12-06",
+  "total_sellers": 654,
+  "sellers": [
+    {
+      "seller_id": "6a79bd3b659225f54043d9e2",
+      "display_name": "MONTBLANK",
+      "gm": "Aakash A",
+      "gc": "Komal Giri",
+      "spend_7d": 124607,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a9ff3d4e3d2629f9bb59ca8",
+      "display_name": "FASIO",
+      "gm": "Mayank Nagar",
+      "gc": "Patil Jayesh",
+      "spend_7d": 123062,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a69a0c29d4eaaf22d81b386",
+      "display_name": "Martand enterprise",
+      "gm": "Aastha Jha",
+      "gc": "Jitu Raj",
+      "spend_7d": 111514,
+      "status": "Auto",
+      "ts_date": "2026-11-30"
+    },
+    {
+      "seller_id": "6a733808b88a713cefe30422",
+      "display_name": "Himalayan amrit",
+      "gm": "Aastha Jha",
+      "gc": "Parth Mohanty",
+      "spend_7d": 97536,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a45244c317e68f10e1a0c12",
+      "display_name": "Bablu Bhai Jewels",
+      "gm": "Mayank Nagar",
+      "gc": "Patil Jayesh",
+      "spend_7d": 77950,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6aacec3cabcf3087ac1f73d5",
+      "display_name": "Rainbow Furnishings",
+      "gm": "Aastha Jha",
+      "gc": "Jitu Raj",
+      "spend_7d": 77544,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a72fb414d3f770bbaae372b",
+      "display_name": "Dr Wellness",
+      "gm": "Aastha Jha",
+      "gc": "Parth Mohanty",
+      "spend_7d": 71348,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a9fd3c7b442516a18012013",
+      "display_name": "HARDIK NATURALS",
+      "gm": "Aastha Jha",
+      "gc": "Jitu Raj",
+      "spend_7d": 68749,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a3e420541713deb3fced82d",
+      "display_name": "Viora by Velun",
+      "gm": "Vatsal Sharma",
+      "gc": "Shivon Bansal",
+      "spend_7d": 65923,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a8d7f51497189634b968730",
+      "display_name": "Kulvira",
+      "gm": "Aniket Bhujang",
+      "gc": "shumail rehman",
+      "spend_7d": 61540,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6ad0d69dd488cd0ea44b0d5b",
+      "display_name": "Guruved Ayurved",
+      "gm": "Aastha Jha",
+      "gc": "Jitu Raj",
+      "spend_7d": 55127,
+      "status": "Auto",
+      "ts_date": "2026-11-30"
+    },
+    {
+      "seller_id": "6a9a748de3d2629f9b6d2d7d",
+      "display_name": "voolio",
+      "gm": "Aitesam Khan",
+      "gc": "SHRADHA KUMARI",
+      "spend_7d": 52636,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a7446344d3f770bbac33ead",
+      "display_name": "Readyourbook",
+      "gm": "Aniket Bhujang",
+      "gc": "Saurabh Kumar",
+      "spend_7d": 50890,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a903391e3d2629f9bdc8f4c",
+      "display_name": "JAYANTA MOHANTY",
+      "gm": "Aakash A",
+      "gc": "Pushp Raj",
+      "spend_7d": 44793,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a143b2a378a78ee16eb0862",
+      "display_name": "Himalaya International",
+      "gm": "Mayank Nagar",
+      "gc": "Patil Jayesh",
+      "spend_7d": 44197,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69c4eeaa317e68f10e2ab99e",
+      "display_name": "VARTIK",
+      "gm": "PRIYANSHU NANDAN",
+      "gc": "LEHAR GUPTA",
+      "spend_7d": 44032,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6aabd495ae9568e283d7f3f4",
+      "display_name": "Jaiwasi Heritage",
+      "gm": "Bhavana Ahirwar",
+      "gc": "disha basu",
+      "spend_7d": 43841,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a1439f2317e68f10e4fd19b",
+      "display_name": "jyoti",
+      "gm": "PRIYANSHU NANDAN",
+      "gc": "LEHAR GUPTA",
+      "spend_7d": 41541,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a7583754c84fcd2cf720226",
+      "display_name": "Vedlina",
+      "gm": "Aastha Jha",
+      "gc": "Devesh Tripathi",
+      "spend_7d": 40014,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a7c66ebc291e6c3f2abe048",
+      "display_name": "italianvega.co",
+      "gm": "Aastha Jha",
+      "gc": "Tuleshwar Sahu",
+      "spend_7d": 38551,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a8991c48b2450b7154d8b36",
+      "display_name": "Akshita Traders",
+      "gm": "Satyaveer Kumar",
+      "gc": "Anushka Agrawal",
+      "spend_7d": 35823,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6aa8eb2cabcf3087ace06d88",
+      "display_name": "SHREE NILACHAL",
+      "gm": "Aakash A",
+      "gc": "Pushp Raj",
+      "spend_7d": 34195,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a219a5e0c7e0c0b54acc850",
+      "display_name": "Priyanka and divyanka electricals",
+      "gm": "Aakash A",
+      "gc": "Komal Giri",
+      "spend_7d": 33717,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69c679a70a1e1a55aeed925d",
+      "display_name": "Milano Nest",
+      "gm": "Vatsal Sharma",
+      "gc": "Shivon Bansal",
+      "spend_7d": 33288,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a4384b8d1c9608e538dfec6",
+      "display_name": "oxbee",
+      "gm": "Shubham Goyal",
+      "gc": "ishu kumar",
+      "spend_7d": 33015,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a9eaf0eb442516a18f126c2",
+      "display_name": "baba creation",
+      "gm": "Vipin Gautam",
+      "gc": "sandip kumartripathy",
+      "spend_7d": 31739,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a64abfaec928a365fb00773",
+      "display_name": "Avinoha",
+      "gm": "Aniket Bhujang",
+      "gc": "shumail rehman",
+      "spend_7d": 27031,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a2bd62c0e942182aef7b86a",
+      "display_name": "Yamm Organics",
+      "gm": "Aakash A",
+      "gc": "Pushp Raj",
+      "spend_7d": 26971,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a3e71b541713deb3fd240a0",
+      "display_name": "AGARWAL FOODS",
+      "gm": "Aashirbad Sabat",
+      "gc": "Harshita Gupta",
+      "spend_7d": 25800,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a101badff0931ff15fef361",
+      "display_name": "Gaurav Chaudhary",
+      "gm": "PRIYANSHU NANDAN",
+      "gc": "LEHAR GUPTA",
+      "spend_7d": 25295,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6ab916191a15ab80295ff851",
+      "display_name": "emnutro",
+      "gm": "Bhavana Ahirwar",
+      "gc": "disha basu",
+      "spend_7d": 24949,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a995eeee3d2629f9b617bbb",
+      "display_name": "Dubai perfume",
+      "gm": "SWASTIKA MAITY",
+      "gc": "mohd ayan",
+      "spend_7d": 24655,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a9fe381e3d2629f9bb39e2f",
+      "display_name": "Shivom",
+      "gm": "Aastha Jha",
+      "gc": "Sankhajit Ghosh",
+      "spend_7d": 24569,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a8c04a58b2450b715663857",
+      "display_name": "Hozylily",
+      "gm": "Satyaveer Kumar",
+      "gc": "Anushka Agrawal",
+      "spend_7d": 23485,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69df2899ae9546f23255f107",
+      "display_name": "Ankit bhangarwa",
+      "gm": "Aastha Jha",
+      "gc": "Sankhajit Ghosh",
+      "spend_7d": 23483,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a6b1dd3ec928a365f0c1e76",
+      "display_name": "SAAHVI",
+      "gm": "PRIYANSHU NANDAN",
+      "gc": "Tanvi Parihar",
+      "spend_7d": 23438,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a92bc3bb442516a18437394",
+      "display_name": "Maru Swaad",
+      "gm": "Umesh Sahu",
+      "gc": "Naina Kumari",
+      "spend_7d": 23219,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6abd06cf7b8d7f542d07869c",
+      "display_name": "VSTRANISHKA",
+      "gm": "Aashirbad Sabat",
+      "gc": "Shivam Kumar",
+      "spend_7d": 22554,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a71a117953b61a0325198ea",
+      "display_name": "The Pink Drape",
+      "gm": "Mayank Nagar",
+      "gc": "Patil Jayesh",
+      "spend_7d": 22060,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a8daaaade3bf040ce3d51e0",
+      "display_name": "Hindustanwoods",
+      "gm": "Shubham Goyal",
+      "gc": "rutika gavit",
+      "spend_7d": 22030,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "68cd1329c92c010554d94e13",
+      "display_name": "Nanhi Smile",
+      "gm": "Satyaveer Kumar",
+      "gc": "Anushka Agrawal",
+      "spend_7d": 21983,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69392875f4a741fdd425ee85",
+      "display_name": "Bergamott",
+      "gm": "Anshika Satpathy",
+      "gc": "Rayala Bhanu Sriraj",
+      "spend_7d": 21683,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6ac8edd8e87a144b4de76e45",
+      "display_name": "vastrika creation",
+      "gm": "Aastha Jha",
+      "gc": "Jitu Raj",
+      "spend_7d": 21523,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a462e269a9b692a1068f518",
+      "display_name": "GARVIT S GAUTAM",
+      "gm": "Aniket Bhujang",
+      "gc": "Saurabh Kumar",
+      "spend_7d": 21258,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a75aceb290c33bb81908f86",
+      "display_name": "Wada Fashion",
+      "gm": "Mayank Nagar",
+      "gc": "Patil Jayesh",
+      "spend_7d": 20930,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69a287a747394b986d0db901",
+      "display_name": "Junaid Quadri",
+      "gm": "Aashirbad Sabat",
+      "gc": "Harshita Gupta",
+      "spend_7d": 20523,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "66a763c566d5d999484e89f1",
+      "display_name": "ChessnCrafts",
+      "gm": "Vatsal Sharma",
+      "gc": "Shivon Bansal",
+      "spend_7d": 20346,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a3257ae4d9107e43de1220c",
+      "display_name": "Tru festivo",
+      "gm": "Aniket Bhujang",
+      "gc": "Saurabh Kumar",
+      "spend_7d": 20335,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a72ed1ad25dce0d4dc42ac2",
+      "display_name": "Niraam Adornments",
+      "gm": "Vatsal Sharma",
+      "gc": "Snehanjali Banoth",
+      "spend_7d": 20128,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a5f159d9d4eaaf22de4a63d",
+      "display_name": "litose",
+      "gm": "Aastha Jha",
+      "gc": "Parth Mohanty",
+      "spend_7d": 19508,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6accd9d7e87a144b4d1c0181",
+      "display_name": "Nutsy box",
+      "gm": "Bhavana Ahirwar",
+      "gc": "Aditi Gupta",
+      "spend_7d": 19236,
+      "status": "Auto",
+      "ts_date": "2026-11-30"
+    },
+    {
+      "seller_id": "6a115ca53b332d7cd972f952",
+      "display_name": "DAUD RAJBHARA",
+      "gm": "Aakash A",
+      "gc": "Komal Giri",
+      "spend_7d": 18477,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "684d0d3c9d2fa47255ab9f6c",
+      "display_name": "Silk Bhagalpuri",
+      "gm": "Aashirbad Sabat",
+      "gc": "Shivam Kumar",
+      "spend_7d": 18154,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a16cb0858903234050f888b",
+      "display_name": "Eonix",
+      "gm": "Vatsal Sharma",
+      "gc": "Shivon Bansal",
+      "spend_7d": 18094,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a58951d9d4eaaf22d8a1001",
+      "display_name": "blind shop",
+      "gm": "Yash Sureshbhai",
+      "gc": "Ayushi Sonkar",
+      "spend_7d": 17792,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6ad9daa964f770c11acb3b72",
+      "display_name": "ashdeep",
+      "gm": "Yash Sureshbhai",
+      "gc": "Hardik Grover",
+      "spend_7d": 17715,
+      "status": "Auto",
+      "ts_date": "2026-11-30"
+    },
+    {
+      "seller_id": "6ac6175c6153c528ec01c1ac",
+      "display_name": "MEEROK",
+      "gm": "Aakash A",
+      "gc": "Komal Giri",
+      "spend_7d": 17326,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69eddd73fca2f56b6148db8a",
+      "display_name": "Deepti Vithlani",
+      "gm": "Yash Sureshbhai",
+      "gc": "Hardik Grover",
+      "spend_7d": 17182,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a3563217af14e7128bf6032",
+      "display_name": "Zayn Mahal",
+      "gm": "Shubham Goyal",
+      "gc": "rutika gavit",
+      "spend_7d": 17124,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a0455f7317e68f10efa2ec3",
+      "display_name": "Plantrell",
+      "gm": "Aitesam Khan",
+      "gc": "Priyanshu Raj",
+      "spend_7d": 16939,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a57330b9d4eaaf22d73cfcb",
+      "display_name": "Figurinevault",
+      "gm": "Rebecca Raechel Anil",
+      "gc": "Aarushi Kumar",
+      "spend_7d": 16801,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "68aeee336129cbce00f3f28b",
+      "display_name": "Craftique Kashmir",
+      "gm": "Rebecca Raechel Anil",
+      "gc": "Aarushi Kumar",
+      "spend_7d": 16547,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6aae5c10ae9568e283ffe882",
+      "display_name": "Shree Lakshmi Textile",
+      "gm": "Vatsal Sharma",
+      "gc": "Snehanjali Banoth",
+      "spend_7d": 16163,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a7ad729c291e6c3f28f59b1",
+      "display_name": "lasnaro",
+      "gm": "PRIYANSHU NANDAN",
+      "gc": "LEHAR GUPTA",
+      "spend_7d": 16105,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69e61457fe34fb213578dc3b",
+      "display_name": "Tatva Health Care",
+      "gm": "Aastha Jha",
+      "gc": "Jitu Raj",
+      "spend_7d": 16047,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69ecb68f317e68f10eff1e7f",
+      "display_name": "Agira NX",
+      "gm": "Umesh Sahu",
+      "gc": "Naina Kumari",
+      "spend_7d": 15887,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a4df3e6e4ebf0bb482cf093",
+      "display_name": "Cott And Loom",
+      "gm": "Umesh Sahu",
+      "gc": "Naina Kumari",
+      "spend_7d": 15857,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6ab7b3e4db67f0d05e840753",
+      "display_name": "Supreme Home Collective",
+      "gm": "Aastha Jha",
+      "gc": "Tuleshwar Sahu",
+      "spend_7d": 15668,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a548c1fef3ebefe92ee34d6",
+      "display_name": "Vaayuwaves",
+      "gm": "Aitesam Khan",
+      "gc": "SHRADHA KUMARI",
+      "spend_7d": 15609,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a4c8d3432dec1abb6ced177",
+      "display_name": "jaipuridhage",
+      "gm": "Umesh Sahu",
+      "gc": "Naina Kumari",
+      "spend_7d": 15578,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a8bde56d532c40fb9ec81e3",
+      "display_name": "SYLVIA",
+      "gm": "SWASTIKA MAITY",
+      "gc": "Richa Pandey",
+      "spend_7d": 15530,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a61b4179d4eaaf22d0f3c21",
+      "display_name": "raaga by sumegha",
+      "gm": "Satyaveer Kumar",
+      "gc": "Jaison s",
+      "spend_7d": 15272,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6999da0739bd33d804c8349d",
+      "display_name": "Nation Symbol",
+      "gm": "Anshika Satpathy",
+      "gc": "Sachin Srivastava",
+      "spend_7d": 15215,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a5789697d93d56a6c01f0e4",
+      "display_name": "seven1",
+      "gm": "Mayank Nagar",
+      "gc": "Patil Jayesh",
+      "spend_7d": 15178,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69f06f5a97171b8ceec33c2c",
+      "display_name": "Manisha Gupta",
+      "gm": "Aastha Jha",
+      "gc": "Parth Mohanty",
+      "spend_7d": 14757,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a23a5d50c7e0c0b54c11527",
+      "display_name": "DAWDA",
+      "gm": "Aashirbad Sabat",
+      "gc": "Harshita Gupta",
+      "spend_7d": 14564,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69ad4959317e68f10ece791a",
+      "display_name": "ROOT KRAFT",
+      "gm": "PRIYANSHU NANDAN",
+      "gc": "LEHAR GUPTA",
+      "spend_7d": 14512,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a15ae408aa44d6263282101",
+      "display_name": "Layaara Jewels",
+      "gm": "Aakash A",
+      "gc": "Pushp Raj",
+      "spend_7d": 14468,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6abd13cc7b8d7f542d08429d",
+      "display_name": "Maya Print",
+      "gm": "Aashirbad Sabat",
+      "gc": "Harshita Gupta",
+      "spend_7d": 13937,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6ad208e2d488cd0ea45d71ff",
+      "display_name": "onehouronechapter",
+      "gm": "Aastha Jha",
+      "gc": "Jitu Raj",
+      "spend_7d": 13843,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a7db36b659225f54086073f",
+      "display_name": "Alangkritaa",
+      "gm": "Aakash A",
+      "gc": "Pushp Raj",
+      "spend_7d": 13841,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a5b4d3c9d4eaaf22db5e8e7",
+      "display_name": "Nior Nails",
+      "gm": "Anshika Satpathy",
+      "gc": "Sandhya Narwade",
+      "spend_7d": 13651,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a76c1acad3686b4f859886b",
+      "display_name": "Heirloom Banaras",
+      "gm": "PRIYANSHU NANDAN",
+      "gc": "Tanvi Parihar",
+      "spend_7d": 13460,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6ab35ceaf152a24927fa8d10",
+      "display_name": "Maa Enterprise",
+      "gm": "Aniket Bhujang",
+      "gc": "Saurabh Kumar",
+      "spend_7d": 13411,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69fb43b8e930e7a89084e6bd",
+      "display_name": "Soleia",
+      "gm": "Aashirbad Sabat",
+      "gc": "Harshita Gupta",
+      "spend_7d": 13377,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a5e06cd7d93d56a6c5af1ba",
+      "display_name": "RydexWear",
+      "gm": "Aniket Bhujang",
+      "gc": "Saurabh Kumar",
+      "spend_7d": 13335,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69a04869317e68f10eb732d5",
+      "display_name": "SNITZ CLOTHING",
+      "gm": "Mayank Nagar",
+      "gc": "Patil Jayesh",
+      "spend_7d": 13331,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a2b9c530e942182aef1d809",
+      "display_name": "Anjum Bardia",
+      "gm": "Mayank Nagar",
+      "gc": "Patil Jayesh",
+      "spend_7d": 13271,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a8d5dc0b9b5b617371cf8df",
+      "display_name": "Undefined",
+      "gm": "Umesh Sahu",
+      "gc": "Naina Kumari",
+      "spend_7d": 12977,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a61c900ec928a365f82b959",
+      "display_name": "ZUUZU",
+      "gm": "PRIYANSHU NANDAN",
+      "gc": "Tanvi Parihar",
+      "spend_7d": 12976,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6aad2e94abcf3087ac26af11",
+      "display_name": "Axedeal.com",
+      "gm": "Aniket Bhujang",
+      "gc": "shumail rehman",
+      "spend_7d": 12940,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a8550c1659225f540ee0109",
+      "display_name": "DHANANJAHAS TOY",
+      "gm": "Vipin Gautam",
+      "gc": "sandip kumartripathy",
+      "spend_7d": 12848,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a9ffd08e3d2629f9bb6a0af",
+      "display_name": "Aakruti Art Studio",
+      "gm": "Mayank Nagar",
+      "gc": "Patil Jayesh",
+      "spend_7d": 12745,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a7f113f659225f5409d4cf1",
+      "display_name": "Ojasvi Home Decore",
+      "gm": "Yash Sureshbhai",
+      "gc": "Ayushi Sonkar",
+      "spend_7d": 12665,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69d5ea3324507f168a9679d0",
+      "display_name": "DIVYORO",
+      "gm": "Aashirbad Sabat",
+      "gc": "Shivam Kumar",
+      "spend_7d": 12526,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a6718609d4eaaf22d5918a7",
+      "display_name": "Back to hell",
+      "gm": "Aniket Bhujang",
+      "gc": "Saurabh Kumar",
+      "spend_7d": 12377,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a97bcd5b442516a188cb8fd",
+      "display_name": "Sanskriti Jewels",
+      "gm": "Aastha Jha",
+      "gc": "Parth Mohanty",
+      "spend_7d": 12315,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a6372199d4eaaf22d2e944b",
+      "display_name": "3P Homes Innovate",
+      "gm": "Yash Sureshbhai",
+      "gc": "Ayushi Sonkar",
+      "spend_7d": 12239,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a97c6dbe3d2629f9b4235e6",
+      "display_name": "EMIRA",
+      "gm": "Aastha Jha",
+      "gc": "Tuleshwar Sahu",
+      "spend_7d": 11995,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a462b87f5537490c20a39a3",
+      "display_name": "FancyGi",
+      "gm": "Aakash A",
+      "gc": "Pushp Raj",
+      "spend_7d": 11959,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69cbd85ac2ea297bfdea5cbd",
+      "display_name": "Brajesh",
+      "gm": "Aniket Bhujang",
+      "gc": "Saurabh Kumar",
+      "spend_7d": 11957,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69ba9c09a8636fba31af8442",
+      "display_name": "VAIBHAV",
+      "gm": "Satyaveer Kumar",
+      "gc": "Jaison s",
+      "spend_7d": 11683,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6968df900668a021df50223c",
+      "display_name": "SAHAJANAND ELECTROTECH",
+      "gm": "Aastha Jha",
+      "gc": "Parth Mohanty",
+      "spend_7d": 11569,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6ae492cb89d8e8ce929138b6",
+      "display_name": "importedflowerseeds@gmail.com",
+      "gm": "SWASTIKA MAITY",
+      "gc": "Richa Pandey",
+      "spend_7d": 11517,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a9bcabbe3d2629f9b7f446f",
+      "display_name": "Goyal Aushdhalay",
+      "gm": "Rebecca Raechel Anil",
+      "gc": "Aarushi Kumar",
+      "spend_7d": 11389,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6acddf50e87a144b4d281203",
+      "display_name": "Srishaa poojanam",
+      "gm": "Yash Sureshbhai",
+      "gc": "Ayushi Sonkar",
+      "spend_7d": 11372,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69c7b8b629c9d2f9329d5d56",
+      "display_name": "Amit Poria",
+      "gm": "Yash Sureshbhai",
+      "gc": "Hardik Grover",
+      "spend_7d": 11364,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a8bf9ac8b2450b715650130",
+      "display_name": "IndFinch",
+      "gm": "PRIYANSHU NANDAN",
+      "gc": "Tanvi Parihar",
+      "spend_7d": 11264,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6ab12edfabcf3087ac5c0193",
+      "display_name": "TUBLO",
+      "gm": "Gaurav Mittal",
+      "gc": "MEHUL BHAGAT",
+      "spend_7d": 11028,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a3558737af14e7128bf1563",
+      "display_name": "AVYGEMS",
+      "gm": "Rebecca Raechel Anil",
+      "gc": "Aarushi Kumar",
+      "spend_7d": 10905,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "63e330c366c137001342ac09",
+      "display_name": "SHINEXA",
+      "gm": "Mayank Nagar",
+      "gc": "Patil Jayesh",
+      "spend_7d": 10901,
+      "status": "Auto",
+      "ts_date": "2026-11-30"
+    },
+    {
+      "seller_id": "6a5a22249d4eaaf22da5c257",
+      "display_name": "NUKBA",
+      "gm": "PRIYANSHU NANDAN",
+      "gc": "Tanvi Parihar",
+      "spend_7d": 10850,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6aa13c71e3d2629f9bc8ebe9",
+      "display_name": "AGT",
+      "gm": "Rebecca Raechel Anil",
+      "gc": "sushil kumartiwari",
+      "spend_7d": 10738,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69f059b08a271f51cd677e89",
+      "display_name": "P.P. SPORTS",
+      "gm": "PRIYANSHU NANDAN",
+      "gc": "LEHAR GUPTA",
+      "spend_7d": 10658,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a5239b6ef3ebefe92dbf99b",
+      "display_name": "Ombre Jewels",
+      "gm": "Maloo Pratibha",
+      "gc": "Anshika Bansal",
+      "spend_7d": 10634,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6abb8acebef13dbb21b74879",
+      "display_name": "Aastha Art",
+      "gm": "Shubham Goyal",
+      "gc": "ishu kumar",
+      "spend_7d": 10533,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a144957317e68f10e567e42",
+      "display_name": "Monica fashion",
+      "gm": "PRIYANSHU NANDAN",
+      "gc": "LEHAR GUPTA",
+      "spend_7d": 10464,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69a57abb7f10bf02a5d48393",
+      "display_name": "EVERETHNIC",
+      "gm": "Aashirbad Sabat",
+      "gc": "Shivam Kumar",
+      "spend_7d": 10445,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a2258ee0c7e0c0b54b166ef",
+      "display_name": "PRASIB Enterprises",
+      "gm": "Aakash A",
+      "gc": "Komal Giri",
+      "spend_7d": 10426,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6abbace1bef13dbb21bb2009",
+      "display_name": "Patiala Pagri Centre",
+      "gm": "Vatsal Sharma",
+      "gc": "Snehanjali Banoth",
+      "spend_7d": 10390,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a9ea69cb442516a18f04c7f",
+      "display_name": "Vedlume",
+      "gm": "Aitesam Khan",
+      "gc": "SHRADHA KUMARI",
+      "spend_7d": 10355,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a840fac659225f540d8adfa",
+      "display_name": "Trendmalls",
+      "gm": "Aastha Jha",
+      "gc": "Tuleshwar Sahu",
+      "spend_7d": 10267,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a7d9147c291e6c3f2bdda15",
+      "display_name": "indianwardrobes",
+      "gm": "Aashirbad Sabat",
+      "gc": "Shivam Kumar",
+      "spend_7d": 10168,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a3e55c6ce0ad70d052354ed",
+      "display_name": "PRINT CHOICE",
+      "gm": "Aakash A",
+      "gc": "Komal Giri",
+      "spend_7d": 10152,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a7d7b7a659225f5407f33ef",
+      "display_name": "Buri",
+      "gm": "Aastha Jha",
+      "gc": "Parth Mohanty",
+      "spend_7d": 10109,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a48a40ce76a997f7bbc154e",
+      "display_name": "Seoul Secret",
+      "gm": "Mayank Nagar",
+      "gc": "Patil Jayesh",
+      "spend_7d": 10107,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69fd7f4f984975bfa22d4014",
+      "display_name": "Jaydeep",
+      "gm": "Umesh Sahu",
+      "gc": "Naina Kumari",
+      "spend_7d": 10100,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6ac50900e87a144b4da4809e",
+      "display_name": "YEMZO",
+      "gm": "Vatsal Sharma",
+      "gc": "Mahima Shah",
+      "spend_7d": 10086,
+      "status": "Auto",
+      "ts_date": "2026-11-30"
+    },
+    {
+      "seller_id": "6abcc6941a15ab8029993b7e",
+      "display_name": "Homvora",
+      "gm": "Satyaveer Kumar",
+      "gc": "Anushka Agrawal",
+      "spend_7d": 10075,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a719bff95baa00cf7dc170f",
+      "display_name": "STREELING",
+      "gm": "Aashirbad Sabat",
+      "gc": "Harshita Gupta",
+      "spend_7d": 10029,
+      "status": "Auto",
+      "ts_date": "2026-11-30"
+    },
+    {
+      "seller_id": "6abb9ac6bef13dbb21b91588",
+      "display_name": "TEXORISE",
+      "gm": "Aashirbad Sabat",
+      "gc": "Shivam Kumar",
+      "spend_7d": 9964,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6945293f1f05be46f4754e2c",
+      "display_name": "MOKKO",
+      "gm": "Vatsal Sharma",
+      "gc": "Shivon Bansal",
+      "spend_7d": 9923,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a5e28467d93d56a6c5dc832",
+      "display_name": "Homesta",
+      "gm": "Yash Sureshbhai",
+      "gc": "Hardik Grover",
+      "spend_7d": 9800,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69a18023317e68f10e22beef",
+      "display_name": "Blashyslashy",
+      "gm": "Aashirbad Sabat",
+      "gc": "Harshita Gupta",
+      "spend_7d": 9784,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "698e027c2be7f8993b7e0fc0",
+      "display_name": "Sanchit Goel",
+      "gm": "Aashirbad Sabat",
+      "gc": "Harshita Gupta",
+      "spend_7d": 9731,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "68cbce6704a0c6024d5c07d9",
+      "display_name": "Akshay Nath",
+      "gm": "Aastha Jha",
+      "gc": "Sankhajit Ghosh",
+      "spend_7d": 9709,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a93ed9fb442516a184fcca7",
+      "display_name": "Zuvira",
+      "gm": "Yash Sureshbhai",
+      "gc": "Ayushi Sonkar",
+      "spend_7d": 9556,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "668bcd0e0ca28bdddccfb2a9",
+      "display_name": "Secure Guard",
+      "gm": "Anshika Satpathy",
+      "gc": "Piyush Dubey",
+      "spend_7d": 9455,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a4778b6e76a997f7baba9f0",
+      "display_name": "manzamo",
+      "gm": "Anshika Satpathy",
+      "gc": "Sandhya Narwade",
+      "spend_7d": 9452,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69f5b6f6317e68f10ea83139",
+      "display_name": "momsrope",
+      "gm": "Satyaveer Kumar",
+      "gc": "Jaison s",
+      "spend_7d": 9395,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a54d207ef3ebefe92f6bf5f",
+      "display_name": "My SpeechCare",
+      "gm": "Aastha Jha",
+      "gc": "Tuleshwar Sahu",
+      "spend_7d": 9297,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "68fca7af85db9bb67d04496a",
+      "display_name": "Zari and Saree",
+      "gm": "Aastha Jha",
+      "gc": "Sankhajit Ghosh",
+      "spend_7d": 9256,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69f9dcfa82a9f9416dd3953f",
+      "display_name": "Varsha dutta",
+      "gm": "PRIYANSHU NANDAN",
+      "gc": "LEHAR GUPTA",
+      "spend_7d": 9255,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69baaff3317e68f10e14a829",
+      "display_name": "Gudwala",
+      "gm": "Aakash A",
+      "gc": "Pushp Raj",
+      "spend_7d": 9253,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69ac22112e2370e7de42866e",
+      "display_name": "VedAstro Mart",
+      "gm": "Aastha Jha",
+      "gc": "Tuleshwar Sahu",
+      "spend_7d": 9225,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a897cfa8b2450b7154aca83",
+      "display_name": "velqine",
+      "gm": "Aastha Jha",
+      "gc": "Jitu Raj",
+      "spend_7d": 9208,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69bd237ac4c869c2c114aff3",
+      "display_name": "Tralpha Products",
+      "gm": "Anshika Satpathy",
+      "gc": "Rayala Bhanu Sriraj",
+      "spend_7d": 9204,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a0eac8d621e19047fa5141b",
+      "display_name": "Smell And Sense",
+      "gm": "Aakash A",
+      "gc": "Komal Giri",
+      "spend_7d": 9204,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a60ca83ec928a365f76c3d8",
+      "display_name": "Rithanya jewels",
+      "gm": "Yash Sureshbhai",
+      "gc": "Ayushi Sonkar",
+      "spend_7d": 9185,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6aa1496be3d2629f9bc9e0c9",
+      "display_name": "Royal Looms",
+      "gm": "Mayank Nagar",
+      "gc": "Patil Jayesh",
+      "spend_7d": 9155,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a362e577af14e7128c62a03",
+      "display_name": "Sint by RASA",
+      "gm": "Umesh Sahu",
+      "gc": "Naina Kumari",
+      "spend_7d": 9110,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6ac89b5e7b8d7f542db8929a",
+      "display_name": "ray decor",
+      "gm": "Satyaveer Kumar",
+      "gc": "Jaison s",
+      "spend_7d": 9062,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6ac4de5a7b8d7f542d7b3716",
+      "display_name": "LUVORA",
+      "gm": "Mayank Nagar",
+      "gc": "Patil Jayesh",
+      "spend_7d": 9058,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a7585fb4c84fcd2cf721fe9",
+      "display_name": "MY HERBALS",
+      "gm": "Shubham Goyal",
+      "gc": "ishu kumar",
+      "spend_7d": 8992,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "68944b5dd497dafe404502d7",
+      "display_name": "Avijit Rastogi",
+      "gm": "Maloo Pratibha",
+      "gc": "Anshika Bansal",
+      "spend_7d": 8945,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a4f60cf223c2a5cae83dd13",
+      "display_name": "Kings",
+      "gm": "Aakash A",
+      "gc": "Pushp Raj",
+      "spend_7d": 8936,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6ab4e1a5f7e3e62094c69b90",
+      "display_name": "Toy Adda",
+      "gm": "Shubham Goyal",
+      "gc": "rutika gavit",
+      "spend_7d": 8927,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "695a0a9c9e4bef2b8c4c4fd2",
+      "display_name": "KDMART",
+      "gm": "Anshika Satpathy",
+      "gc": "Piyush Dubey",
+      "spend_7d": 8866,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69fb66c75f093901c9be3454",
+      "display_name": "Shukranajewels",
+      "gm": "Satyaveer Kumar",
+      "gc": "Anushka Agrawal",
+      "spend_7d": 8788,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69c10ce6f578fd375b1fb664",
+      "display_name": "Abhinav Goel",
+      "gm": "Anshika Satpathy",
+      "gc": "Sachin Srivastava",
+      "spend_7d": 8776,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a1be7d2589032340549bb46",
+      "display_name": "GRAVIXX INNOVATIONS",
+      "gm": "Aastha Jha",
+      "gc": "Tuleshwar Sahu",
+      "spend_7d": 8772,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a0b10fd9f9ea6d4b9ecefd9",
+      "display_name": "DUTCH DOWN",
+      "gm": "Yash Sureshbhai",
+      "gc": "Hardik Grover",
+      "spend_7d": 8752,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69b79e6ed48db88f8a452805",
+      "display_name": "Disigo Jewels",
+      "gm": "PRIYANSHU NANDAN",
+      "gc": "LEHAR GUPTA",
+      "spend_7d": 8571,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a192bd787382eb6d08265e0",
+      "display_name": "Kaveri Mukherjee",
+      "gm": "Vatsal Sharma",
+      "gc": "Shivon Bansal",
+      "spend_7d": 8556,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a9679a8e3d2629f9b2b19ef",
+      "display_name": "PULLOX",
+      "gm": "Aastha Jha",
+      "gc": "harsh pratapsingh",
+      "spend_7d": 8478,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a353c276ceb6ef19a916f4a",
+      "display_name": "Nutrigien",
+      "gm": "Aastha Jha",
+      "gc": "Parth Mohanty",
+      "spend_7d": 8468,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a8955a08b2450b7154638f9",
+      "display_name": "mishudi",
+      "gm": "Shubham Goyal",
+      "gc": "ishu kumar",
+      "spend_7d": 8363,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "692948e2bf950db48c56e1f9",
+      "display_name": "Dr Chakarpani Arya",
+      "gm": "Aakash A",
+      "gc": "Komal Giri",
+      "spend_7d": 8333,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a843f58c291e6c3f218f681",
+      "display_name": "Ghenzcraft",
+      "gm": "Mayank Nagar",
+      "gc": "Patil Jayesh",
+      "spend_7d": 8263,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6aae6e1eae9568e28301965b",
+      "display_name": "Rangsutrika",
+      "gm": "Aitesam Khan",
+      "gc": "Priyanshu Raj",
+      "spend_7d": 8253,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a46842be76a997f7b9f14e5",
+      "display_name": "Silver point",
+      "gm": "Aakash A",
+      "gc": "Komal Giri",
+      "spend_7d": 8163,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a3e4c3bce0ad70d05222af6",
+      "display_name": "Fidelity Systems",
+      "gm": "PRIYANSHU NANDAN",
+      "gc": "Tanvi Parihar",
+      "spend_7d": 8082,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a5237146f8c14f7a521cdec",
+      "display_name": "Swapn enterprise",
+      "gm": "Aakash A",
+      "gc": "Pushp Raj",
+      "spend_7d": 7977,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a4383437801e638bf8b5064",
+      "display_name": "Mukta Creations",
+      "gm": "Aaruni Vaidya",
+      "gc": "Tanaya Gore",
+      "spend_7d": 7966,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a9535eeb442516a186006b9",
+      "display_name": "BDS garments",
+      "gm": "Shubham Goyal",
+      "gc": "ishu kumar",
+      "spend_7d": 7945,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6ab509cdf7e3e62094cbcd4b",
+      "display_name": "wallkriti",
+      "gm": "Aitesam Khan",
+      "gc": "Priyanshu Raj",
+      "spend_7d": 7735,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6aa13affb442516a1819ac02",
+      "display_name": "Devine Collections",
+      "gm": "Mayank Nagar",
+      "gc": "Patil Jayesh",
+      "spend_7d": 7643,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6ace1f48d488cd0ea420b5b2",
+      "display_name": "7herbmaya",
+      "gm": "SWASTIKA MAITY",
+      "gc": "mohd ayan",
+      "spend_7d": 7623,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a479f83e76a997f7bb037cb",
+      "display_name": "Only Black",
+      "gm": "Aitesam Khan",
+      "gc": "SHRADHA KUMARI",
+      "spend_7d": 7462,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "691da4988c7d006533802890",
+      "display_name": "ZURI",
+      "gm": "Yash Sureshbhai",
+      "gc": "Hardik Grover",
+      "spend_7d": 7461,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6ac4e2e57b8d7f542d7bc167",
+      "display_name": "Trekio",
+      "gm": "mohammed moin",
+      "gc": "tanushi dubey",
+      "spend_7d": 7379,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6aa255ba07ae82f50a01bc34",
+      "display_name": "SISKA LEATHER",
+      "gm": "Yash Sureshbhai",
+      "gc": "Ayushi Sonkar",
+      "spend_7d": 7301,
+      "status": "Auto",
+      "ts_date": "2026-11-30"
+    },
+    {
+      "seller_id": "6a8bf5c28b2450b715648339",
+      "display_name": "Divine Creations",
+      "gm": "Bhavana Ahirwar",
+      "gc": "Aditi Gupta",
+      "spend_7d": 7298,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a4c9efa5f4bad5a1ee50ef3",
+      "display_name": "DENRO",
+      "gm": "Shubham Goyal",
+      "gc": "ishu kumar",
+      "spend_7d": 7168,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6abcfe707b8d7f542d06f176",
+      "display_name": "LITLY",
+      "gm": "SWASTIKA MAITY",
+      "gc": "Richa Pandey",
+      "spend_7d": 7128,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a0c43d037c3c927726f6eeb",
+      "display_name": "Kraftstitch Apparels Private Limited",
+      "gm": "Aitesam Khan",
+      "gc": "Priyanshu Raj",
+      "spend_7d": 7125,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a9bcd9bb442516a18cd35d7",
+      "display_name": "AZAN RUGS",
+      "gm": "Vatsal Sharma",
+      "gc": "Snehanjali Banoth",
+      "spend_7d": 7100,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6ac34b197b8d7f542d5d122f",
+      "display_name": "National wood",
+      "gm": "Bhavana Ahirwar",
+      "gc": "disha basu",
+      "spend_7d": 7010,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a3fb22e317e68f10e607907",
+      "display_name": "Sarla industries",
+      "gm": "Aakash A",
+      "gc": "Komal Giri",
+      "spend_7d": 6973,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a5f70cd9d4eaaf22deff8f1",
+      "display_name": "Lucrative Enterprise",
+      "gm": "mohammed moin",
+      "gc": "tanushi dubey",
+      "spend_7d": 6963,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69e8daf6a38ee88857f8e8a8",
+      "display_name": "AUREXISS VENTURES PRIVATE LIMITED",
+      "gm": "Anshika Satpathy",
+      "gc": "Rayala Bhanu Sriraj",
+      "spend_7d": 6931,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "694fae65d15f77c14e47387b",
+      "display_name": "THE SIDES-Artisanal Dips & Andhra Podis",
+      "gm": "Satyaveer Kumar",
+      "gc": "Jaison s",
+      "spend_7d": 6925,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a68754a9d4eaaf22d706763",
+      "display_name": "Drape Paradise",
+      "gm": "Anshika Satpathy",
+      "gc": "Rayala Bhanu Sriraj",
+      "spend_7d": 6891,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a71d7034d3f770bba9de2ed",
+      "display_name": "Retailvilla",
+      "gm": "PRIYANSHU NANDAN",
+      "gc": "Tanvi Parihar",
+      "spend_7d": 6881,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69b8185412fea7414ef474e0",
+      "display_name": "Stunner Smart Technology Co",
+      "gm": "Aashirbad Sabat",
+      "gc": "Harshita Gupta",
+      "spend_7d": 6858,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6acb14f9e87a144b4d02580d",
+      "display_name": "Yamiafashion",
+      "gm": "Mayank Nagar",
+      "gc": "Patil Jayesh",
+      "spend_7d": 6833,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a9ea623b442516a18f0414f",
+      "display_name": "Tarassh",
+      "gm": "Vipin Gautam",
+      "gc": "sandip kumartripathy",
+      "spend_7d": 6832,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69d75dd34da27fbe6c74b44a",
+      "display_name": "Pradham Seeds",
+      "gm": "Yash Sureshbhai",
+      "gc": "Ayushi Sonkar",
+      "spend_7d": 6771,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "698c839a8ef0408b4113a801",
+      "display_name": "JAUHRE JEWELLERS",
+      "gm": "Aashirbad Sabat",
+      "gc": "Shivam Kumar",
+      "spend_7d": 6750,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a8931778b2450b715415a76",
+      "display_name": "swayampaka Brahminfoods",
+      "gm": "Bhavana Ahirwar",
+      "gc": "Aditi Gupta",
+      "spend_7d": 6683,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69c23cb6ab70a2e33f1480d4",
+      "display_name": "The Sensible Apparels Private Limited",
+      "gm": "Yash Sureshbhai",
+      "gc": "Ayushi Sonkar",
+      "spend_7d": 6602,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6aae56e6ae9568e283ff22a5",
+      "display_name": "Printality",
+      "gm": "Vipin Gautam",
+      "gc": "sandip kumartripathy",
+      "spend_7d": 6596,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6ab79ebd1a15ab802950bce8",
+      "display_name": "Mooseberry Fragrance",
+      "gm": "SWASTIKA MAITY",
+      "gc": "mohd ayan",
+      "spend_7d": 6593,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6ad88e8c89d8e8ce92dd2e63",
+      "display_name": "anjushree traders",
+      "gm": "Aniket Bhujang",
+      "gc": "shumail rehman",
+      "spend_7d": 6577,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a2024ca317e68f10e56ad2d",
+      "display_name": "Craft Hill",
+      "gm": "Rebecca Raechel Anil",
+      "gc": "Aarushi Kumar",
+      "spend_7d": 6565,
+      "status": "Auto",
+      "ts_date": "2026-11-30"
+    },
+    {
+      "seller_id": "6aaa8ff3abcf3087acfd98b1",
+      "display_name": "Ansh",
+      "gm": "Rebecca Raechel Anil",
+      "gc": "Aarushi Kumar",
+      "spend_7d": 6565,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a2546a60e942182ae9e37ed",
+      "display_name": "Sargana",
+      "gm": "Aniket Bhujang",
+      "gc": "shumail rehman",
+      "spend_7d": 6562,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69184709d388f84547c25c64",
+      "display_name": "SHIVAM CLOTHING STORE",
+      "gm": "Anshika Satpathy",
+      "gc": "Sandhya Narwade",
+      "spend_7d": 6530,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a9558a7e3d2629f9b19529b",
+      "display_name": "Black Horse",
+      "gm": "Mayank Nagar",
+      "gc": "Patil Jayesh",
+      "spend_7d": 6523,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "699df117050a4607ea3c1d36",
+      "display_name": "Nayika Threads",
+      "gm": "Shubham Goyal",
+      "gc": "rutika gavit",
+      "spend_7d": 6510,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6aa28789b442516a182f72d4",
+      "display_name": "Crabby Hunt",
+      "gm": "Mayank Nagar",
+      "gc": "Ashutosh ranjan",
+      "spend_7d": 6472,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69a01d8f1b2f5739710e5f4d",
+      "display_name": "Nusyl",
+      "gm": "Aastha Jha",
+      "gc": "Devesh Tripathi",
+      "spend_7d": 6463,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69e8c98e317e68f10ec32750",
+      "display_name": "Urban Centre",
+      "gm": "PRIYANSHU NANDAN",
+      "gc": "LEHAR GUPTA",
+      "spend_7d": 6451,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a941138b442516a18514e79",
+      "display_name": "DAR AL UTOOR",
+      "gm": "Vipin Gautam",
+      "gc": "sandip kumartripathy",
+      "spend_7d": 6418,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a99064ab442516a18a3edc7",
+      "display_name": "HS HandiCrafts",
+      "gm": "Yash Sureshbhai",
+      "gc": "Ayushi Sonkar",
+      "spend_7d": 6383,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6ace1f34e26d7dce5423efc9",
+      "display_name": "Minjar",
+      "gm": "Vipin Gautam",
+      "gc": "sandip kumartripathy",
+      "spend_7d": 6330,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6aa3dc66abcf3087aca8a6c3",
+      "display_name": "BellaLuxe by Nirat",
+      "gm": "Mayank Nagar",
+      "gc": "Patil Jayesh",
+      "spend_7d": 6304,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69ef437c71b1e4372e938d65",
+      "display_name": "DIXIT CHHAYANI",
+      "gm": "Aitesam Khan",
+      "gc": "SHRADHA KUMARI",
+      "spend_7d": 6289,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a2164320c7e0c0b54a98af1",
+      "display_name": "Vibes of Real",
+      "gm": "Rebecca Raechel Anil",
+      "gc": "sushil kumartiwari",
+      "spend_7d": 6231,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a3ccea9ab9791666318e2d5",
+      "display_name": "kaushiki fashion",
+      "gm": "Yash Sureshbhai",
+      "gc": "Ayushi Sonkar",
+      "spend_7d": 6211,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a7d81a0c291e6c3f2bc0dba",
+      "display_name": "VAMIKA VIBHUSHAN",
+      "gm": "Mayank Nagar",
+      "gc": "Animesh Tiwari",
+      "spend_7d": 6199,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a5dbc847d93d56a6c524071",
+      "display_name": "Astro Sugandh",
+      "gm": "Rebecca Raechel Anil",
+      "gc": "Aarushi Kumar",
+      "spend_7d": 6172,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a7c39a6659225f5406a0f6c",
+      "display_name": "Shaize Fragrance",
+      "gm": "Shubham Goyal",
+      "gc": "rutika gavit",
+      "spend_7d": 6092,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69e31da4cdf79501502c989c",
+      "display_name": "Mohd Faiz Siddiqui",
+      "gm": "Aitesam Khan",
+      "gc": "Priyanshu Raj",
+      "spend_7d": 6084,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a9fba9ab442516a18febdb0",
+      "display_name": "White Gaj",
+      "gm": "Aastha Jha",
+      "gc": "Parth Mohanty",
+      "spend_7d": 6071,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "699c26ea317e68f10e4b1b02",
+      "display_name": "Dheeraj rajpurohit",
+      "gm": "Vatsal Sharma",
+      "gc": "Shivon Bansal",
+      "spend_7d": 6017,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a607dd7ec928a365f6d8b7b",
+      "display_name": "Saha Crafts By Sudipa",
+      "gm": "Anshika Satpathy",
+      "gc": "Rayala Bhanu Sriraj",
+      "spend_7d": 5989,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a2c21770e942182aefd996a",
+      "display_name": "House of nani maa",
+      "gm": "PRIYANSHU NANDAN",
+      "gc": "LEHAR GUPTA",
+      "spend_7d": 5926,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a6b09789d4eaaf22d9a88a8",
+      "display_name": "Orrivo",
+      "gm": "Aitesam Khan",
+      "gc": "Priyanshu Raj",
+      "spend_7d": 5901,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6aaa474babcf3087acf5c83b",
+      "display_name": "Perla India",
+      "gm": "Aastha Jha",
+      "gc": "Tuleshwar Sahu",
+      "spend_7d": 5791,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6ae4a45cace6e38536e96dc7",
+      "display_name": "Eternal Devalaya",
+      "gm": "Yash Sureshbhai",
+      "gc": "Ayushi Sonkar",
+      "spend_7d": 5671,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a16d36e00988fc1e9ca69d8",
+      "display_name": "Ikshara",
+      "gm": "Mayank Nagar",
+      "gc": "Patil Jayesh",
+      "spend_7d": 5630,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6aca59f77b8d7f542dd87e45",
+      "display_name": "NA",
+      "gm": "Maloo Pratibha",
+      "gc": "Anshika Bansal",
+      "spend_7d": 5615,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a22a33d0c7e0c0b54b81022",
+      "display_name": "padmavati",
+      "gm": "Aakash A",
+      "gc": "Komal Giri",
+      "spend_7d": 5614,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69d623410e23dc1321341f3f",
+      "display_name": "Ravune",
+      "gm": "Aniket Bhujang",
+      "gc": "Saurabh Kumar",
+      "spend_7d": 5609,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a990341b442516a18a38558",
+      "display_name": "Kasven Fashion",
+      "gm": "PRIYANSHU NANDAN",
+      "gc": "LEHAR GUPTA",
+      "spend_7d": 5593,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69b514c8317e68f10e4db5ee",
+      "display_name": "M Surender Goud",
+      "gm": "Aashirbad Sabat",
+      "gc": "Harshita Gupta",
+      "spend_7d": 5578,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6ae09b3389d8e8ce9255be11",
+      "display_name": "Lovely Emporium",
+      "gm": "Vipin Gautam",
+      "gc": "sandip kumartripathy",
+      "spend_7d": 5523,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a1593ef863bac1aece2e58c",
+      "display_name": "MOONPETAL",
+      "gm": "Mayank Nagar",
+      "gc": "Patil Jayesh",
+      "spend_7d": 5515,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a7b5531659225f5405deb61",
+      "display_name": "Nutvexa",
+      "gm": "Aastha Jha",
+      "gc": "Tuleshwar Sahu",
+      "spend_7d": 5510,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a9523ceb442516a185e1300",
+      "display_name": "Land Root Organic",
+      "gm": "Aashirbad Sabat",
+      "gc": "Harshita Gupta",
+      "spend_7d": 5503,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69903193b7e65245aada62d4",
+      "display_name": "THE CUSTOM RIDER",
+      "gm": "Aniket Bhujang",
+      "gc": "Saurabh Kumar",
+      "spend_7d": 5478,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69ec6389317e68f10ee02d12",
+      "display_name": "Iyana Naturals",
+      "gm": "Shubham Goyal",
+      "gc": "rutika gavit",
+      "spend_7d": 5387,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6974d8eff5b59e038ec04622",
+      "display_name": "The Favorite mart",
+      "gm": "Yash Sureshbhai",
+      "gc": "Hardik Grover",
+      "spend_7d": 5384,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a046d00466e299699859397",
+      "display_name": "Rekha Rajpurohit",
+      "gm": "Yash Sureshbhai",
+      "gc": "Hardik Grover",
+      "spend_7d": 5379,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "68c8f7ebab75f093e462d38f",
+      "display_name": "Wear By Choice",
+      "gm": "Aitesam Khan",
+      "gc": "Priyanshu Raj",
+      "spend_7d": 5363,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a0c7c4df72d905763c64f0d",
+      "display_name": "Jakir Hossain",
+      "gm": "Gaurav Mittal",
+      "gc": "MEHUL BHAGAT",
+      "spend_7d": 5334,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a6c9bbeec928a365f287a8c",
+      "display_name": "Vik&Vin",
+      "gm": "Aniket Bhujang",
+      "gc": "shumail rehman",
+      "spend_7d": 5334,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6ac3b166e87a144b4d8d7400",
+      "display_name": "FAA FASHION",
+      "gm": "Maloo Pratibha",
+      "gc": "Anshika Bansal",
+      "spend_7d": 5321,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6ac340bb7b8d7f542d5afd18",
+      "display_name": "BrittleBerry",
+      "gm": "mohammed moin",
+      "gc": "tanushi dubey",
+      "spend_7d": 5318,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69fc6f1fbe7149b8cdb0e670",
+      "display_name": "royal-peacock",
+      "gm": "Satyaveer Kumar",
+      "gc": "Anushka Agrawal",
+      "spend_7d": 5304,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a313f9e962d97d03ffdb9b1",
+      "display_name": "The Stylish Diva",
+      "gm": "Umesh Sahu",
+      "gc": "Naina Kumari",
+      "spend_7d": 5215,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a7c57f4c291e6c3f2aa405c",
+      "display_name": "Chubbychheecks",
+      "gm": "Aastha Jha",
+      "gc": "harsh pratapsingh",
+      "spend_7d": 5202,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a7ad10f659225f5405189e0",
+      "display_name": "Toysaathi",
+      "gm": "Vipin Gautam",
+      "gc": "sandip kumartripathy",
+      "spend_7d": 5191,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a27f997340b652202ad5e84",
+      "display_name": "Vatavaran.",
+      "gm": "Anshika Satpathy",
+      "gc": "Sandhya Narwade",
+      "spend_7d": 5179,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6ac732e0ec2eb2ede2bd30b2",
+      "display_name": "Medikets Homeopathy",
+      "gm": "SWASTIKA MAITY",
+      "gc": "mohd ayan",
+      "spend_7d": 5156,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6ab8fc531a15ab80295f41ac",
+      "display_name": "Souvelle by Trishh",
+      "gm": "Maloo Pratibha",
+      "gc": "Anshika Bansal",
+      "spend_7d": 5138,
+      "status": "Auto",
+      "ts_date": "2026-11-30"
+    },
+    {
+      "seller_id": "6a5b4b389d4eaaf22db5b442",
+      "display_name": "two8",
+      "gm": "Aaruni Vaidya",
+      "gc": "SANDIPAN SARKAR",
+      "spend_7d": 5133,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a3a3388ab97916663f6b984",
+      "display_name": "My Meera Store",
+      "gm": "Mayank Nagar",
+      "gc": "Patil Jayesh",
+      "spend_7d": 5112,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a9423a6b442516a1852029c",
+      "display_name": "Suplee",
+      "gm": "Aakash A",
+      "gc": "Pushp Raj",
+      "spend_7d": 5107,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6aca22a97b8d7f542dd51f41",
+      "display_name": "TrailForge",
+      "gm": "Yash Sureshbhai",
+      "gc": "Hardik Grover",
+      "spend_7d": 5093,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a9132bee3d2629f9be2d9d6",
+      "display_name": "Parth Royal Living",
+      "gm": "SWASTIKA MAITY",
+      "gc": "Richa Pandey",
+      "spend_7d": 5083,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "698712ad317e68f10e948bbc",
+      "display_name": "VM Enterprise",
+      "gm": "Anshika Satpathy",
+      "gc": "Sandhya Narwade",
+      "spend_7d": 4986,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6ac4dc97e87a144b4da1b3f1",
+      "display_name": "Youniverse",
+      "gm": "Aakash A",
+      "gc": "ANUGRAH JETHI",
+      "spend_7d": 4959,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6ad84fe04e69bacf694720eb",
+      "display_name": "Sage Metals",
+      "gm": "Gaurav Mittal",
+      "gc": "MEHUL BHAGAT",
+      "spend_7d": 4911,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a16b413317e68f10e486137",
+      "display_name": "CLOTHINK",
+      "gm": "Mayank Nagar",
+      "gc": "Patil Jayesh",
+      "spend_7d": 4900,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6ac60802e87a144b4db344d1",
+      "display_name": "SANDESH HELMETS AND ACCESSORIES",
+      "gm": "Aitesam Khan",
+      "gc": "SHRADHA KUMARI",
+      "spend_7d": 4896,
+      "status": "Auto",
+      "ts_date": "2026-11-30"
+    },
+    {
+      "seller_id": "690f5aa7c1a9cb0c8d26bad7",
+      "display_name": "Ria goel",
+      "gm": "Anshika Satpathy",
+      "gc": "Piyush Dubey",
+      "spend_7d": 4872,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a2c0681962d97d03fc062d2",
+      "display_name": "Natural Gems",
+      "gm": "Mayank Nagar",
+      "gc": "Patil Jayesh",
+      "spend_7d": 4861,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69b8fe5f22e412ea49a0388d",
+      "display_name": "Homecent",
+      "gm": "Aashirbad Sabat",
+      "gc": "Shivam Kumar",
+      "spend_7d": 4858,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6ac75eb47b8d7f542da55107",
+      "display_name": "WEAVEXO",
+      "gm": "SWASTIKA MAITY",
+      "gc": "Richa Pandey",
+      "spend_7d": 4823,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69ba7e62e2d4f4d5937e8edf",
+      "display_name": "Qadri Fashion",
+      "gm": "Aastha Jha",
+      "gc": "Sankhajit Ghosh",
+      "spend_7d": 4787,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a4cdf515f4bad5a1eeaf944",
+      "display_name": "SAMSTYLE COLLECTIONS",
+      "gm": "Shubham Goyal",
+      "gc": "rutika gavit",
+      "spend_7d": 4781,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a4e41df8c39d4735a773f15",
+      "display_name": "Kaleera Bangles",
+      "gm": "Aashirbad Sabat",
+      "gc": "Harshita Gupta",
+      "spend_7d": 4759,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6ac36bf57b8d7f542d6071cb",
+      "display_name": "INKOFU",
+      "gm": "Aitesam Khan",
+      "gc": "Priyanshu Raj",
+      "spend_7d": 4749,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a588401b8627edb8f18de70",
+      "display_name": "Ayush Textiles",
+      "gm": "PRIYANSHU NANDAN",
+      "gc": "LEHAR GUPTA",
+      "spend_7d": 4736,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a75e3124c84fcd2cf7a6404",
+      "display_name": "LATEST SAREE",
+      "gm": "Aitesam Khan",
+      "gc": "Priyanshu Raj",
+      "spend_7d": 4661,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a26c70f0c7e0c0b54e7eeaa",
+      "display_name": "bellyboon",
+      "gm": "Vatsal Sharma",
+      "gc": "Shivon Bansal",
+      "spend_7d": 4621,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a3539496ceb6ef19a91544c",
+      "display_name": "Fashmad",
+      "gm": "Satyaveer Kumar",
+      "gc": "Jaison s",
+      "spend_7d": 4557,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6aa3ba70abcf3087aca525b5",
+      "display_name": "Laxmi Lifestyle",
+      "gm": "Shubham Goyal",
+      "gc": "rutika gavit",
+      "spend_7d": 4550,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "690c7f85c7820b09cbd0b7f8",
+      "display_name": "Puri Handicraft",
+      "gm": "Aashirbad Sabat",
+      "gc": "Harshita Gupta",
+      "spend_7d": 4543,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a981652b442516a18995b29",
+      "display_name": "Angry Frog Instant Kill Mosquito Liquid Vaporizer",
+      "gm": "Mayank Nagar",
+      "gc": "Patil Jayesh",
+      "spend_7d": 4526,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a795c4c659225f54036c15f",
+      "display_name": "Studio Banarasi",
+      "gm": "Satyaveer Kumar",
+      "gc": "Jaison s",
+      "spend_7d": 4522,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6abcadea1a15ab80299692ba",
+      "display_name": "DEGHA7",
+      "gm": "Shubham Goyal",
+      "gc": "Kiran M",
+      "spend_7d": 4465,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "698afc4a317e68f10ed9c3ac",
+      "display_name": "Harris Javed",
+      "gm": "Aastha Jha",
+      "gc": "Jitu Raj",
+      "spend_7d": 4462,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a9190a3e3d2629f9be6a3ba",
+      "display_name": "strivorajewels",
+      "gm": "Gaurav Mittal",
+      "gc": "MEHUL BHAGAT",
+      "spend_7d": 4452,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a8a9e6b8b2450b71554f519",
+      "display_name": "anmol irrigation",
+      "gm": "Aniket Bhujang",
+      "gc": "Saurabh Kumar",
+      "spend_7d": 4386,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a7afe35659225f540575b1f",
+      "display_name": "Banni Earth",
+      "gm": "Aitesam Khan",
+      "gc": "Priyanshu Raj",
+      "spend_7d": 4371,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a2d7431962d97d03fd16552",
+      "display_name": "Berserk Mode",
+      "gm": "Aniket Bhujang",
+      "gc": "shumail rehman",
+      "spend_7d": 4365,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a59cc717d93d56a6c20eb4f",
+      "display_name": "Adibani",
+      "gm": "Satyaveer Kumar",
+      "gc": "Jaison s",
+      "spend_7d": 4334,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6aba20a54a197eb6c6974d68",
+      "display_name": "Blyss",
+      "gm": "Aitesam Khan",
+      "gc": "SHRADHA KUMARI",
+      "spend_7d": 4327,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69d79e361a8c21f3c24f1804",
+      "display_name": "Gopal Mangukiya",
+      "gm": "Aastha Jha",
+      "gc": "Tuleshwar Sahu",
+      "spend_7d": 4302,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a97f094e3d2629f9b4771b7",
+      "display_name": "Raj Digital",
+      "gm": "Umesh Sahu",
+      "gc": "Naina Kumari",
+      "spend_7d": 4264,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69fd869f317e68f10ef6dfcf",
+      "display_name": "Gems forever",
+      "gm": "Satyaveer Kumar",
+      "gc": "Jaison s",
+      "spend_7d": 4249,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6aa0f7d5e3d2629f9bc26afa",
+      "display_name": "Fairdeal1",
+      "gm": "Maloo Pratibha",
+      "gc": "Anshika Bansal",
+      "spend_7d": 4237,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a059863c38d8cd59361069e",
+      "display_name": "Rashmi",
+      "gm": "Mayank Nagar",
+      "gc": "Patil Jayesh",
+      "spend_7d": 4237,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6ad2067cd488cd0ea45d2f4b",
+      "display_name": "Raez Mart",
+      "gm": "Rebecca Raechel Anil",
+      "gc": "sushil kumartiwari",
+      "spend_7d": 4237,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a0ab7b879519fdf35875f19",
+      "display_name": "Farhat Khan",
+      "gm": "Shubham Goyal",
+      "gc": "ishu kumar",
+      "spend_7d": 4206,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a9548a6b442516a18629049",
+      "display_name": "Dev Digital",
+      "gm": "Aashirbad Sabat",
+      "gc": "Harshita Gupta",
+      "spend_7d": 4204,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a82d8bd659225f540c3ed04",
+      "display_name": "Foxnstyle",
+      "gm": "Aniket Bhujang",
+      "gc": "shumail rehman",
+      "spend_7d": 4178,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69cbbda5317e68f10e038d13",
+      "display_name": "voskimini",
+      "gm": "mohammed moin",
+      "gc": "tanushi dubey",
+      "spend_7d": 4152,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6aae207a6da12fe93f8e27f5",
+      "display_name": "Crafty heavan",
+      "gm": "Aakash A",
+      "gc": "Pushp Raj",
+      "spend_7d": 4140,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6aa54cb5abcf3087acbc9478",
+      "display_name": "Norvelle consumer products",
+      "gm": "Bhavana Ahirwar",
+      "gc": "disha basu",
+      "spend_7d": 4079,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a3281e0d7fb150538a3b1c2",
+      "display_name": "The Chickankari Studio",
+      "gm": "Yash Sureshbhai",
+      "gc": "Hardik Grover",
+      "spend_7d": 4074,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6abca60cbef13dbb21c6a2bc",
+      "display_name": "9689",
+      "gm": "Umesh Sahu",
+      "gc": "Priyal Gupta",
+      "spend_7d": 4053,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6ab282dff7e3e62094a03e87",
+      "display_name": "Tvam Sand Wax",
+      "gm": "Aitesam Khan",
+      "gc": "Priyanshu Raj",
+      "spend_7d": 3992,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a02ea008effca550ddbe491",
+      "display_name": "kasak",
+      "gm": "Aaruni Vaidya",
+      "gc": "SANDIPAN SARKAR",
+      "spend_7d": 3988,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6954c95af39bb4204a8ff47c",
+      "display_name": "Balomel",
+      "gm": "Aashirbad Sabat",
+      "gc": "Shivam Kumar",
+      "spend_7d": 3987,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69be529e2f5804a1f64ab7e2",
+      "display_name": "3dkarizma",
+      "gm": "Anshika Satpathy",
+      "gc": "Piyush Dubey",
+      "spend_7d": 3962,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6abbbb321a15ab80298bb563",
+      "display_name": "LORRISE",
+      "gm": "Rebecca Raechel Anil",
+      "gc": "Aarushi Kumar",
+      "spend_7d": 3899,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6aae8516abcf3087ac3d6fe7",
+      "display_name": "FloriGo",
+      "gm": "Maloo Pratibha",
+      "gc": "Anshika Bansal",
+      "spend_7d": 3853,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6abdec18e87a144b4d34b7c9",
+      "display_name": "Shreeya Farm",
+      "gm": "Bhavana Ahirwar",
+      "gc": "Shubham Kumar",
+      "spend_7d": 3841,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69c0f6bdf578fd375b1eb07a",
+      "display_name": "Raazivatrendyfinds",
+      "gm": "PRIYANSHU NANDAN",
+      "gc": "LEHAR GUPTA",
+      "spend_7d": 3836,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a01b4c8c2b2b82172d79a50",
+      "display_name": "viren chheda",
+      "gm": "Mayank Nagar",
+      "gc": "Patil Jayesh",
+      "spend_7d": 3824,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6ac362a0e87a144b4d849033",
+      "display_name": "ARYA JYOTI",
+      "gm": "Mayank Nagar",
+      "gc": "Ashutosh ranjan",
+      "spend_7d": 3797,
+      "status": "Auto",
+      "ts_date": "2026-11-30"
+    },
+    {
+      "seller_id": "6a7ec60bc291e6c3f2d06f13",
+      "display_name": "Kraceevi- Born Gorgeous",
+      "gm": "PRIYANSHU NANDAN",
+      "gc": "Tanvi Parihar",
+      "spend_7d": 3775,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "691c53a8510393681c74a31a",
+      "display_name": "Abaan TRADER",
+      "gm": "Anshika Satpathy",
+      "gc": "Sachin Srivastava",
+      "spend_7d": 3761,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a86a730c291e6c3f2414981",
+      "display_name": "EKS",
+      "gm": "Aakash A",
+      "gc": "Pushp Raj",
+      "spend_7d": 3751,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a7b2675234c5c99825424d7",
+      "display_name": "RAAH - THE BOOKSTORE",
+      "gm": "SWASTIKA MAITY",
+      "gc": "Richa Pandey",
+      "spend_7d": 3737,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69df31b8bf9b1483433668b0",
+      "display_name": "Maxoil Enterprises",
+      "gm": "Aitesam Khan",
+      "gc": "Priyanshu Raj",
+      "spend_7d": 3734,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a410306d1c9608e536e8b44",
+      "display_name": "YOOLFRESSH",
+      "gm": "Vatsal Sharma",
+      "gc": "Shivon Bansal",
+      "spend_7d": 3734,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69da09f304daa5367c0b5be0",
+      "display_name": "Vardhman Handloom",
+      "gm": "Aastha Jha",
+      "gc": "Tuleshwar Sahu",
+      "spend_7d": 3731,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "697de666827f1d811cbc167f",
+      "display_name": "vinod rawat",
+      "gm": "Aastha Jha",
+      "gc": "Sankhajit Ghosh",
+      "spend_7d": 3686,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a60ed03ec928a365f78659a",
+      "display_name": "Royal Mart",
+      "gm": "Aastha Jha",
+      "gc": "Tuleshwar Sahu",
+      "spend_7d": 3682,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69e0b649d9003cd1d39c0be3",
+      "display_name": "Parth beladiya",
+      "gm": "Aitesam Khan",
+      "gc": "SHRADHA KUMARI",
+      "spend_7d": 3674,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a5b4c247d93d56a6c3aaaa7",
+      "display_name": "mcl outfits",
+      "gm": "Aakash A",
+      "gc": "Komal Giri",
+      "spend_7d": 3637,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "68c93eed317e68f10e7aa1d6",
+      "display_name": "Ethnic Vibes",
+      "gm": "Bhavana Ahirwar",
+      "gc": "disha basu",
+      "spend_7d": 3630,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a86b305c291e6c3f24233ea",
+      "display_name": "Jachkriz Studio",
+      "gm": "Aitesam Khan",
+      "gc": "Priyanshu Raj",
+      "spend_7d": 3619,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a48fe45e76a997f7bc5799b",
+      "display_name": "imro foods",
+      "gm": "Bhavana Ahirwar",
+      "gc": "Somoshri Sarkar",
+      "spend_7d": 3618,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "69ef5b66317e68f10ec889e5",
+      "display_name": "Chitra M",
+      "gm": "Yash Sureshbhai",
+      "gc": "Ayushi Sonkar",
+      "spend_7d": 3600,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a63301a9d4eaaf22d288863",
+      "display_name": "thejadoun",
+      "gm": "Aashirbad Sabat",
+      "gc": "Piyush Patil",
+      "spend_7d": 3587,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6ab232284d72a42657652195",
+      "display_name": "The Aura Living Store",
+      "gm": "Yash Sureshbhai",
+      "gc": "Ayushi Sonkar",
+      "spend_7d": 3570,
+      "status": "Pending",
+      "ts_date": ""
+    },
+    {
+      "seller_id": "6a3e6ca6ce0ad70d05258dba",
+      "display_name": "Maanvii",
+      "gm": "Rebecca Raechel Anil",
+      "gc": "sushil kumartiwari",
+      "spend_7d": 3536,
+      "status": "Pending",
+      "ts_date": ""
+    }
+  ],
+  "priority": [
+    {
+      "seller_id": "6a9ff3d4e3d2629f9bb59ca8",
+      "display_name": "FASIO",
+      "gm": "Mayank Nagar",
+      "gc": "Patil Jayesh",
+      "w1_spend": 145942,
+      "w1_profit": 0.8,
+      "w2_profit": 1.1,
+      "mon": "",
+      "tue": "",
+      "wed": "",
+      "thu": "",
+      "fri": "",
+      "sat": "",
+      "sun": "",
+      "priority": true
+    },
+    {
+      "seller_id": "6a733808b88a713cefe30422",
+      "display_name": "Himalayan amrit",
+      "gm": "Aastha Jha",
+      "gc": "Parth Mohanty",
+      "w1_spend": 104622,
+      "w1_profit": 3.3,
+      "w2_profit": 5,
+      "mon": "",
+      "tue": "",
+      "wed": "",
+      "thu": "",
+      "fri": "",
+      "sat": "",
+      "sun": "",
+      "priority": true
+    },
+    {
+      "seller_id": "6a45244c317e68f10e1a0c12",
+      "display_name": "Bablu Bhai Jewels",
+      "gm": "Mayank Nagar",
+      "gc": "Patil Jayesh",
+      "w1_spend": 94836,
+      "w1_profit": 23.4,
+      "w2_profit": 6.4,
+      "mon": "",
+      "tue": "",
+      "wed": "",
+      "thu": "",
+      "fri": "",
+      "sat": "",
+      "sun": "",
+      "priority": true
+    },
+    {
+      "seller_id": "6aacec3cabcf3087ac1f73d5",
+      "display_name": "Rainbow Furnishings",
+      "gm": "Aastha Jha",
+      "gc": "Jitu Raj",
+      "w1_spend": 86974,
+      "w1_profit": 10.5,
+      "w2_profit": 20.9,
+      "mon": "",
+      "tue": "",
+      "wed": "",
+      "thu": "",
+      "fri": "",
+      "sat": "",
+      "sun": "",
+      "priority": true
+    },
+    {
+      "seller_id": "6a72fb414d3f770bbaae372b",
+      "display_name": "Dr Wellness",
+      "gm": "Aastha Jha",
+      "gc": "Parth Mohanty",
+      "w1_spend": 81134,
+      "w1_profit": 30.6,
+      "w2_profit": 34.1,
+      "mon": "",
+      "tue": "",
+      "wed": "",
+      "thu": "",
+      "fri": "",
+      "sat": "",
+      "sun": "",
+      "priority": true
+    },
+    {
+      "seller_id": "6a8d7f51497189634b968730",
+      "display_name": "Kulvira",
+      "gm": "Aniket Bhujang",
+      "gc": "shumail rehman",
+      "w1_spend": 70291,
+      "w1_profit": 3.1,
+      "w2_profit": 8.7,
+      "mon": "",
+      "tue": "",
+      "wed": "",
+      "thu": "",
+      "fri": "",
+      "sat": "",
+      "sun": "",
+      "priority": true
+    },
+    {
+      "seller_id": "6a7446344d3f770bbac33ead",
+      "display_name": "Readyourbook",
+      "gm": "Aniket Bhujang",
+      "gc": "Saurabh Kumar",
+      "w1_spend": 59822,
+      "w1_profit": -3.5,
+      "w2_profit": -14.2,
+      "mon": "",
+      "tue": "",
+      "wed": "",
+      "thu": "",
+      "fri": "",
+      "sat": "",
+      "sun": "",
+      "priority": true
+    },
+    {
+      "seller_id": "6a9a748de3d2629f9b6d2d7d",
+      "display_name": "voolio",
+      "gm": "Aitesam Khan",
+      "gc": "SHRADHA KUMARI",
+      "w1_spend": 59217,
+      "w1_profit": 9.3,
+      "w2_profit": 4,
+      "mon": "",
+      "tue": "",
+      "wed": "",
+      "thu": "",
+      "fri": "",
+      "sat": "",
+      "sun": "",
+      "priority": true
+    },
+    {
+      "seller_id": "69c4eeaa317e68f10e2ab99e",
+      "display_name": "VARTIK",
+      "gm": "PRIYANSHU NANDAN",
+      "gc": "LEHAR GUPTA",
+      "w1_spend": 53853,
+      "w1_profit": 3.5,
+      "w2_profit": 2.5,
+      "mon": "",
+      "tue": "",
+      "wed": "",
+      "thu": "",
+      "fri": "",
+      "sat": "",
+      "sun": "",
+      "priority": true
+    },
+    {
+      "seller_id": "6a903391e3d2629f9bdc8f4c",
+      "display_name": "JAYANTA MOHANTY",
+      "gm": "Aakash A",
+      "gc": "Pushp Raj",
+      "w1_spend": 51252,
+      "w1_profit": -4.4,
+      "w2_profit": -17.3,
+      "mon": "",
+      "tue": "",
+      "wed": "",
+      "thu": "",
+      "fri": "",
+      "sat": "",
+      "sun": "",
+      "priority": true
+    },
+    {
+      "seller_id": "6aabd495ae9568e283d7f3f4",
+      "display_name": "Jaiwasi Heritage",
+      "gm": "Bhavana Ahirwar",
+      "gc": "disha basu",
+      "w1_spend": 49204,
+      "w1_profit": 17.2,
+      "w2_profit": 18.3,
+      "mon": "",
+      "tue": "",
+      "wed": "",
+      "thu": "",
+      "fri": "",
+      "sat": "",
+      "sun": "",
+      "priority": true
+    },
+    {
+      "seller_id": "6a143b2a378a78ee16eb0862",
+      "display_name": "Himalaya International",
+      "gm": "Mayank Nagar",
+      "gc": "Patil Jayesh",
+      "w1_spend": 47208,
+      "w1_profit": 1.1,
+      "w2_profit": 1,
+      "mon": "",
+      "tue": "",
+      "wed": "",
+      "thu": "",
+      "fri": "",
+      "sat": "",
+      "sun": "",
+      "priority": true
+    },
+    {
+      "seller_id": "6a1439f2317e68f10e4fd19b",
+      "display_name": "jyoti",
+      "gm": "PRIYANSHU NANDAN",
+      "gc": "LEHAR GUPTA",
+      "w1_spend": 46243,
+      "w1_profit": 1.5,
+      "w2_profit": 6.8,
+      "mon": "",
+      "tue": "",
+      "wed": "",
+      "thu": "",
+      "fri": "",
+      "sat": "",
+      "sun": "",
+      "priority": true
+    },
+    {
+      "seller_id": "6a7c66ebc291e6c3f2abe048",
+      "display_name": "italianvega.co",
+      "gm": "Aastha Jha",
+      "gc": "Tuleshwar Sahu",
+      "w1_spend": 44179,
+      "w1_profit": 12.6,
+      "w2_profit": 20.9,
+      "mon": "",
+      "tue": "",
+      "wed": "",
+      "thu": "",
+      "fri": "",
+      "sat": "",
+      "sun": "",
+      "priority": true
+    },
+    {
+      "seller_id": "6a8991c48b2450b7154d8b36",
+      "display_name": "Akshita Traders",
+      "gm": "Satyaveer Kumar",
+      "gc": "Anushka Agrawal",
+      "w1_spend": 42269,
+      "w1_profit": 17.2,
+      "w2_profit": 13.9,
+      "mon": "",
+      "tue": "",
+      "wed": "",
+      "thu": "",
+      "fri": "",
+      "sat": "",
+      "sun": "",
+      "priority": true
+    },
+    {
+      "seller_id": "6a4384b8d1c9608e538dfec6",
+      "display_name": "oxbee",
+      "gm": "Shubham Goyal",
+      "gc": "ishu kumar",
+      "w1_spend": 39011,
+      "w1_profit": -1,
+      "w2_profit": -23.7,
+      "mon": "",
+      "tue": "",
+      "wed": "",
+      "thu": "",
+      "fri": "",
+      "sat": "",
+      "sun": "",
+      "priority": true
+    },
+    {
+      "seller_id": "6a3e71b541713deb3fd240a0",
+      "display_name": "AGARWAL FOODS",
+      "gm": "Aashirbad Sabat",
+      "gc": "Harshita Gupta",
+      "w1_spend": 32374,
+      "w1_profit": -4.5,
+      "w2_profit": 4.6,
+      "mon": "",
+      "tue": "",
+      "wed": "",
+      "thu": "",
+      "fri": "",
+      "sat": "",
+      "sun": "",
+      "priority": true
+    },
+    {
+      "seller_id": "6a2bd62c0e942182aef7b86a",
+      "display_name": "Yamm Organics",
+      "gm": "Aakash A",
+      "gc": "Pushp Raj",
+      "w1_spend": 30214,
+      "w1_profit": 17.9,
+      "w2_profit": 20.5,
+      "mon": "",
+      "tue": "",
+      "wed": "",
+      "thu": "",
+      "fri": "",
+      "sat": "",
+      "sun": "",
+      "priority": true
+    },
+    {
+      "seller_id": "6a9fe381e3d2629f9bb39e2f",
+      "display_name": "Shivom",
+      "gm": "Aastha Jha",
+      "gc": "Sankhajit Ghosh",
+      "w1_spend": 29402,
+      "w1_profit": 12.9,
+      "w2_profit": 8.9,
+      "mon": "",
+      "tue": "",
+      "wed": "",
+      "thu": "",
+      "fri": "",
+      "sat": "",
+      "sun": "",
+      "priority": true
+    },
+    {
+      "seller_id": "6a64abfaec928a365fb00773",
+      "display_name": "Avinoha",
+      "gm": "Aniket Bhujang",
+      "gc": "shumail rehman",
+      "w1_spend": 28967,
+      "w1_profit": -3.6,
+      "w2_profit": 3.1,
+      "mon": "",
+      "tue": "",
+      "wed": "",
+      "thu": "",
+      "fri": "",
+      "sat": "",
+      "sun": "",
+      "priority": true
+    },
+    {
+      "seller_id": "6a69a0c29d4eaaf22d81b386",
+      "display_name": "Martand enterprise",
+      "gm": "Aastha Jha",
+      "gc": "Jitu Raj",
+      "w1_spend": 113068,
+      "w1_profit": 18.7,
+      "w2_profit": 22.8,
+      "mon": "Auto",
+      "tue": "",
+      "wed": "",
+      "thu": "",
+      "fri": "",
+      "sat": "",
+      "sun": "",
+      "priority": false
+    },
+    {
+      "seller_id": "6ad0d69dd488cd0ea44b0d5b",
+      "display_name": "Guruved Ayurved",
+      "gm": "Aastha Jha",
+      "gc": "Jitu Raj",
+      "w1_spend": 53989,
+      "w1_profit": 22.4,
+      "w2_profit": 15.9,
+      "mon": "Auto",
+      "tue": "",
+      "wed": "",
+      "thu": "",
+      "fri": "",
+      "sat": "",
+      "sun": "",
+      "priority": false
+    }
+  ]
+}

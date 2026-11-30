@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HITs TS Tracker</title>
+<style>
+:root{--bg:#fbfaf8;--fg:#1f1d1a;--muted:#6b6760;--panel:#ffffff;--line:#e4e0d9;--ok:#2f7d4f;--warn:#b86a12;--bad:#b3362b;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171614;--fg:#efece6;--muted:#9a958b;--panel:#1f1d1b;--line:#33302c;--ok:#5fc08a;--warn:#e0a04a;--bad:#ef7a6e;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:24px max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:24px}
+h1{font:400 28px/1.2 Georgia,"Times New Roman",serif;margin:0}
+h2{font-size:16px;font-weight:600;margin:0 0 8px}
+.sub{color:var(--muted);margin:4px 0 0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0}
+.lab{font-size:12px;color:var(--muted)}
+.val{font:400 32px/1.2 Georgia,serif;font-variant-numeric:tabular-nums;margin-top:4px}
+.tile.done .val{color:var(--ok)}.tile.pend .val{color:var(--warn)}
+.subs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.note{font-size:12px;color:var(--muted);margin-top:2px}
+.bar{display:flex;height:16px;border-radius:8px;overflow:hidden;background:var(--line)}
+.bar .fill{background:var(--ok)}
+.barcap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:6px}
+.filters{display:flex;gap:12px;flex-wrap:wrap;margin:4px 0 8px}
+.fl{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+select{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 8px;max-width:100%}
+.tw{overflow:auto;border:1px solid var(--line);border-radius:8px;max-height:560px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:12px;color:var(--muted);font-weight:600;position:sticky;top:0;background:var(--panel)}
+th.grp{text-align:center;color:var(--ok)}
+.n{text-align:right}
+td.warn{color:var(--warn);font-weight:600}
+td.id{font-family:ui-monospace,monospace;font-size:12px;color:var(--muted)}
+.cnt{font:inherit;font-variant-numeric:tabular-nums;color:var(--fg);background:transparent;border:1px solid var(--line);border-radius:6px;padding:1px 10px;min-width:36px;cursor:pointer}
+.cnt:hover{border-color:var(--muted)}.cnt:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.cnt.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+tr.detail td{background:var(--bg);white-space:normal;padding:12px}
+.dh{font-weight:600;margin-bottom:8px}
+table.sub-t{border:1px solid var(--line)}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600}
+.pill.hot{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+tr.prio td{background:color-mix(in srgb,var(--warn) 10%,transparent)}
+details{color:var(--muted);font-size:12px}details p{margin:6px 0}
+#status{padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>HITs TS Tracker</h1>
+    <p class="sub" id="takeaway">Loading…</p>
+    <p class="sub" id="meta"></p>
+  </header>
+  <div id="status" hidden></div>
+  <div id="app" hidden>
+    <section class="tiles" id="tiles"></section>
+    <section id="progress" style="margin-top:24px"></section>
+    <section id="gm-wise" style="margin-top:24px"></section>
+    <section id="gc-wise" style="margin-top:24px"></section>
+    <section id="priority-list" style="margin-top:24px"></section>
+    <section id="pending-list" style="margin-top:24px"></section>
+    <details id="defs" style="margin-top:24px"><summary>How these are counted</summary>
+      <p><b>Eligible:</b> HITs sellers (team = HITS, no good-seller tag) whose Meta + Google spend over the last 7 days is at least ₹3,500 before tax.</p>
+      <p><b>TS done:</b> eligible sellers with at least one TS logged this week, Monday to Sunday (IST). A TS logged by Hitesh Agarwal counts as Auto TS, any other as Manual TS. A seller with both is counted once, as Manual, so Auto plus Manual equals total done. Ideally every eligible seller gets one each week.</p>
+      <p><b>Priority:</b> HITs sellers with at least ₹28,000 marketing spend (pre-tax) and profit above -5% in the previous Monday to Sunday week (W-1). A seller stays Priority until a TS is logged for them this week.</p>
+      <p><b>GM and GC:</b> the growth manager and growth consultant mapped to the seller. Data refreshes every 4 hours from 11 am IST.</p>
+    </details>
+  </div>
+</div>
+<script>
+const fmt = new Intl.NumberFormat('en-IN');
+const DAYS = ['mon','tue','wed','thu','fri','sat','sun'];
+const state = { gm_wise:{name:''}, gc_wise:{name:''}, prio:{gm:'',gc:''}, pend:{gm:'',gc:''} };
+const openRow = { gm_wise:null, gc_wise:null };
+let D = null;
+
+function h(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k === 'class') e.className = v;
+    else if (k.startsWith('on')) e[k] = v;
+    else e.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) { if (k == null) continue; e.append(k.nodeType ? k : document.createTextNode(String(k))); }
+  return e;
+}
+const matchFor = (list) => (r) => Object.keys(state[list]).every((k) => !state[list][k] || r[k] === state[list][k]);
+const names = (rows, key) => [...new Set(rows.map((r) => r[key]).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+const fmtDate = (iso) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+function group(sellers, key) {
+  const m = new Map();
+  for (const s of sellers) {
+    const r = m.get(s[key]) || { name: s[key], eligible: 0, auto_ts: 0, manual_ts: 0, pending: 0 };
+    r.eligible++;
+    if (s.status === 'Auto') r.auto_ts++; else if (s.status === 'Manual') r.manual_ts++; else r.pending++;
+    m.set(s[key], r);
+  }
+  return [...m.values()];
+}
+
+function select(list, key, label, options, redraw) {
+  const sel = h('select', { 'aria-label': label }, h('option', { value: '' }, 'All'), options.map((n) => h('option', { value: n }, n)));
+  sel.value = state[list][key];
+  sel.onchange = () => { state[list][key] = sel.value; redraw(); };
+  return h('label', { class: 'fl' }, label.split(' ').pop(), sel);
+}
+
+function statusPill(status) { return h('span', { class: 'pill ' + (status === 'Pending' ? 'hot' : 'ok') }, status); }
+
+function renderTeam(secId, list, title, who, key) {
+  const sec = document.getElementById(secId);
+  const rowsAll = group(D.sellers, key);
+  const body = h('tbody');
+  const draw = () => {
+    const rows = rowsAll.filter(matchFor(list)).sort((a, b) => b.eligible - a.eligible || b.pending - a.pending);
+    const titles = { eligible: 'Eligible sellers', auto_ts: 'Auto TS done', manual_ts: 'Manual TS done', pending: 'Pending TS' };
+    const statusOf = { auto_ts: 'Auto', manual_ts: 'Manual', pending: 'Pending' };
+    const out = [];
+    for (const r of rows) {
+      const o = openRow[list];
+      const tr = h('tr');
+      for (const [k, c] of [['name', ''], ['eligible', 'n'], ['auto_ts', 'n'], ['manual_ts', 'n'], ['pending', 'n']]) {
+        const td = h('td', { class: c + (k === 'pending' && r[k] > 0 ? ' warn' : '') });
+        if (k === 'name') td.textContent = r[k];
+        else if (r[k] > 0) {
+          const isOpen = !!o && o.name === r.name && o.field === k;
+          td.append(h('button', { type: 'button', class: 'cnt' + (isOpen ? ' on' : ''), 'aria-expanded': String(isOpen), 'aria-label': `${titles[k]} for ${r.name}: ${r[k]}. Show sellers`,
+            onclick: () => { openRow[list] = isOpen ? null : { name: r.name, field: k }; draw(); } }, fmt.format(r[k])));
+        } else td.textContent = '0';
+        tr.append(td);
+      }
+      out.push(tr);
+      if (o && o.name === r.name) {
+        const sellers = D.sellers.filter((s) => s[key] === r.name && (o.field === 'eligible' || s.status === statusOf[o.field])).sort((a, b) => b.spend_7d - a.spend_7d);
+        const other = key === 'gm' ? 'gc' : 'gm';
+        out.push(h('tr', { class: 'detail' }, h('td', { colspan: '5' },
+          h('div', { class: 'dh' }, `${titles[o.field]} for ${r.name} (${sellers.length})`),
+          h('table', { class: 'sub-t' },
+            h('thead', {}, h('tr', {}, h('th', {}, 'Seller'), h('th', {}, other.toUpperCase()), h('th', { class: 'n' }, '7-day spend (₹, pre-tax)'), h('th', {}, 'TS status'), h('th', {}, 'TS date'))),
+            h('tbody', {}, sellers.map((s) => h('tr', {}, h('td', {}, s.display_name), h('td', {}, s[other]), h('td', { class: 'n' }, fmt.format(s.spend_7d)), h('td', {}, statusPill(s.status)), h('td', {}, s.ts_date || '–'))))))));
+      }
+    }
+    body.replaceChildren(...out);
+  };
+  sec.replaceChildren(
+    h('h2', {}, title),
+    h('div', { class: 'filters' }, select(list, 'name', who, names(rowsAll, 'name'), draw)),
+    h('p', { class: 'sub' }, 'Click any number to see which sellers it covers, for example the Auto TS sellers of a ' + who + '.'),
+    h('div', { class: 'tw' }, h('table', {},
+      h('thead', {}, h('tr', {}, h('th', { rowspan: '2' }, who), h('th', { rowspan: '2', class: 'n' }, 'Total eligible sellers for TS'), h('th', { colspan: '2', class: 'grp' }, 'Total TS done'), h('th', { rowspan: '2', class: 'n' }, 'Total pending TS')),
+        h('tr', {}, h('th', { class: 'n' }, 'Auto TS'), h('th', { class: 'n' }, 'Manual TS'))),
+      body)));
+  draw();
+}
+
+function renderPriority() {
+  const sec = document.getElementById('priority-list');
+  const body = h('tbody');
+  const total = D.priority.length, pend = D.priority.filter((r) => r.priority === true).length;
+  const draw = () => {
+    const rows = D.priority.filter(matchFor('prio')).sort((a, b) => (b.priority === true) - (a.priority === true) || b.w1_spend - a.w1_spend);
+    const pct = (v) => (v == null ? '–' : Number(v).toFixed(1) + '%');
+    body.replaceChildren(...rows.map((r) => h('tr', { class: r.priority === true ? 'prio' : '' },
+      h('td', {}, h('span', { class: 'pill ' + (r.priority === true ? 'hot' : 'ok') }, r.priority === true ? 'Priority' : 'Done')),
+      h('td', {}, r.display_name), h('td', {}, r.gm), h('td', {}, r.gc),
+      h('td', { class: 'n' }, fmt.format(r.w1_spend)), h('td', { class: 'n' }, pct(r.w1_profit)), h('td', { class: 'n' }, pct(r.w2_profit)),
+      DAYS.map((d) => h('td', {}, r[d] || '–')))));
+  };
+  sec.replaceChildren(
+    h('h2', {}, 'Priority sellers for TS, day wise'),
+    h('div', { class: 'filters' }, select('prio', 'gm', 'Filter priority list by GM', names(D.priority, 'gm'), draw), select('prio', 'gc', 'Filter priority list by GC', names(D.priority, 'gc'), draw)),
+    h('p', { class: 'sub' }, `${pend} of ${total} priority sellers have no TS yet this week. Priority sellers had at least ₹28,000 pre-tax spend and profit above -5% last week.`),
+    h('div', { class: 'tw' }, h('table', {},
+      h('thead', {}, h('tr', {}, ['Priority', 'Seller', 'GM', 'GC'].map((x) => h('th', {}, x)), h('th', { class: 'n' }, 'W-1 spend (₹, pre-tax)'), h('th', { class: 'n' }, 'W-1 profit %'), h('th', { class: 'n' }, 'W-2 profit %'), DAYS.map((d) => h('th', {}, d[0].toUpperCase() + d.slice(1))))),
+      body)));
+  draw();
+}
+
+function renderPending() {
+  const sec = document.getElementById('pending-list');
+  const pending = D.sellers.filter((s) => s.status === 'Pending');
+  const body = h('tbody');
+  const draw = () => {
+    const rows = pending.filter(matchFor('pend')).sort((a, b) => b.spend_7d - a.spend_7d);
+    body.replaceChildren(...rows.map((r) => h('tr', {}, h('td', {}, r.display_name), h('td', {}, r.gm), h('td', {}, r.gc), h('td', { class: 'n' }, fmt.format(r.spend_7d)), h('td', { class: 'id' }, r.seller_id))));
+  };
+  sec.replaceChildren(
+    h('h2', {}, 'Sellers still needing a TS this week, highest spend first'),
+    h('div', { class: 'filters' }, select('pend', 'gm', 'Filter pending list by GM', names(pending, 'gm'), draw), select('pend', 'gc', 'Filter pending list by GC', names(pending, 'gc'), draw)),
+    h('div', { class: 'tw' }, h('table', {},
+      h('thead', {}, h('tr', {}, h('th', {}, 'Seller'), h('th', {}, 'GM'), h('th', {}, 'GC'), h('th', { class: 'n' }, '7-day spend (₹, pre-tax)'), h('th', {}, 'Seller ID'))),
+      body)));
+  draw();
+}
+
+function nextRefresh(now) {
+  // Refresh runs at 01:30, 05:30, 09:30, 13:30, 17:30, 21:30 UTC = 7:00, 11:00, 15:00, 19:00, 23:00, 3:00 IST.
+  const slots = [1, 5, 9, 13, 17, 21].map((hr) => { const d = new Date(now); d.setUTCHours(hr, 30, 0, 0); return d; });
+  const nxt = slots.find((d) => d > now) || new Date(slots[0].getTime() + 86400000);
+  return nxt;
+}
+const ist = (d) => d.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'short', day: '2-digit', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
+
+function render() {
+  const S = D.sellers, eligible = S.length;
+  const auto = S.filter((s) => s.status === 'Auto').length, manual = S.filter((s) => s.status === 'Manual').length;
+  const done = auto + manual, pending = eligible - done;
+  document.getElementById('takeaway').textContent = `Of ${fmt.format(eligible)} HITs sellers who need a TS this week, ${fmt.format(done)} are done and ${fmt.format(pending)} are still pending.`;
+  document.getElementById('meta').textContent = `Week ${fmtDate(D.week_start)} to ${fmtDate(D.week_end)} (Monday to Sunday). Every eligible account should get a TS in the week. Updated ${ist(new Date(D.generated_at))} IST, next update ${ist(nextRefresh(new Date()))} IST.`;
+  document.getElementById('tiles').replaceChildren(
+    h('div', { class: 'tile' }, h('div', { class: 'lab' }, 'Total eligible sellers for TS'), h('div', { class: 'val' }, fmt.format(eligible)), h('div', { class: 'note' }, `7-day spend ≥ ₹3,500 pre-tax, of ${fmt.format(D.total_sellers)} HITs sellers`)),
+    h('div', { class: 'tile done' }, h('div', { class: 'lab' }, 'Total TS done'),
+      h('div', { class: 'subs' }, h('div', {}, h('div', { class: 'val' }, fmt.format(auto)), h('div', { class: 'note' }, 'Auto TS this week')), h('div', {}, h('div', { class: 'val' }, fmt.format(manual)), h('div', { class: 'note' }, 'Manual TS'))),
+      h('div', { class: 'note' }, `${fmt.format(done)} in total`)),
+    h('div', { class: 'tile pend' }, h('div', { class: 'lab' }, 'Total pending TS'), h('div', { class: 'val' }, fmt.format(pending)), h('div', { class: 'note' }, 'Eligible minus done')));
+  const rate = eligible ? done / eligible : 0;
+  document.getElementById('progress').replaceChildren(
+    h('h2', {}, 'Completion of eligible sellers'),
+    h('div', { class: 'bar', role: 'img', 'aria-label': 'Share of eligible sellers with a TS done' }, h('div', { class: 'fill', style: `width:${rate * 100}%` })),
+    h('div', { class: 'barcap' }, h('span', {}, `${Math.round(rate * 100)}% done`), h('span', {}, `${Math.round((eligible / D.total_sellers) * 100)}% of all sellers are eligible`)));
+  renderTeam('gm-wise', 'gm_wise', 'GM wise accounts', 'GM', 'gm');
+  renderTeam('gc-wise', 'gc_wise', 'GC wise accounts', 'GC', 'gc');
+  renderPriority();
+  renderPending();
+}
+
+async function load() {
+  const status = document.getElementById('status');
+  try {
+    const src = new URLSearchParams(location.search).get('data') || '/api/data';
+    const res = await fetch(src, { cache: 'no-store' });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error || 'Could not load data');
+    D = body;
+    status.hidden = true;
+    document.getElementById('app').hidden = false;
+    render();
+  } catch (e) {
+    document.getElementById('takeaway').textContent = '';
+    status.hidden = false;
+    status.textContent = String(e.message || e);
+  }
+}
+load();
+setInterval(load, 15 * 60 * 1000);
+</script>
+</body>
+</html>

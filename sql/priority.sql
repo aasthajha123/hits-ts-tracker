@@ -1,0 +1,59 @@
+-- Priority sellers: >= 28,000 pre-tax spend and profit > -5% in W-1 (previous Monday-Sunday week),
+-- with W-2 profit and the TS logged on each day of the current week. priority = no TS yet this week.
+WITH wk AS (SELECT DATE_TRUNC(CURRENT_DATE('Asia/Kolkata'), ISOWEEK) ws),
+base AS (
+  SELECT DISTINCT CAST(seller_id AS STRING) seller_id
+  FROM `blitzscale-prod-project.csv_upload.hit_master_data`
+  WHERE UPPER(team) = 'HITS' AND good_seller IS NULL
+),
+w1 AS (
+  SELECT CAST(seller_id AS STRING) seller_id,
+    SUM(IF(year_week = FORMAT_DATE('%G%V', DATE_SUB((SELECT ws FROM wk), INTERVAL 7 DAY)), marketing_spend, 0)) w1_spend,
+    SAFE_DIVIDE(SUM(IF(year_week = FORMAT_DATE('%G%V', DATE_SUB((SELECT ws FROM wk), INTERVAL 7 DAY)), profit_loss_abs2, 0)),
+                SUM(IF(year_week = FORMAT_DATE('%G%V', DATE_SUB((SELECT ws FROM wk), INTERVAL 7 DAY)), nmv, 0)))*100 w1_profit,
+    SAFE_DIVIDE(SUM(IF(year_week = FORMAT_DATE('%G%V', DATE_SUB((SELECT ws FROM wk), INTERVAL 14 DAY)), profit_loss_abs2, 0)),
+                SUM(IF(year_week = FORMAT_DATE('%G%V', DATE_SUB((SELECT ws FROM wk), INTERVAL 14 DAY)), nmv, 0)))*100 w2_profit
+  FROM `nushop.gc_view_3`
+  WHERE year_week IN (FORMAT_DATE('%G%V', DATE_SUB((SELECT ws FROM wk), INTERVAL 7 DAY)), FORMAT_DATE('%G%V', DATE_SUB((SELECT ws FROM wk), INTERVAL 14 DAY)))
+  GROUP BY 1
+),
+wf AS (
+  SELECT short_id, system_user_id FROM `nushop.troubleshoot_workflow_report`
+  WHERE DATE(created_at,'Asia/Kolkata') >= DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 90 DAY)
+),
+tsd AS (
+  SELECT CAST(c.seller_id AS STRING) seller_id, DATE(c.createdat,'Asia/Kolkata') d,
+    IF(LOGICAL_OR(IFNULL(t.system_user_id,'') != '64d156455a26610014b266a9'), 'Manual', 'Auto') typ
+  FROM `blitzscale-prod-project.nushop.troubleshoots_actions_completions` c
+  LEFT JOIN wf t ON c.troubleshoot_workflow_short_id = t.short_id
+  WHERE DATE(c.createdat,'Asia/Kolkata') >= (SELECT ws FROM wk)
+  GROUP BY 1,2
+),
+dd AS (
+  SELECT seller_id,
+    MAX(IF(d=(SELECT ws FROM wk), typ, NULL)) mon,
+    MAX(IF(d=DATE_ADD((SELECT ws FROM wk), INTERVAL 1 DAY), typ, NULL)) tue,
+    MAX(IF(d=DATE_ADD((SELECT ws FROM wk), INTERVAL 2 DAY), typ, NULL)) wed,
+    MAX(IF(d=DATE_ADD((SELECT ws FROM wk), INTERVAL 3 DAY), typ, NULL)) thu,
+    MAX(IF(d=DATE_ADD((SELECT ws FROM wk), INTERVAL 4 DAY), typ, NULL)) fri,
+    MAX(IF(d=DATE_ADD((SELECT ws FROM wk), INTERVAL 5 DAY), typ, NULL)) sat,
+    MAX(IF(d=DATE_ADD((SELECT ws FROM wk), INTERVAL 6 DAY), typ, NULL)) sun
+  FROM tsd GROUP BY 1
+),
+mgr AS (
+  SELECT CAST(sm.seller_id AS STRING) seller_id,
+    ANY_VALUE(IF(sm.manager_type='growth_manager', REGEXP_REPLACE(TRIM(CONCAT(u.first_name,' ',IFNULL(u.last_name,''))), r'\s+', ' '), NULL)) gm,
+    ANY_VALUE(IF(sm.manager_type='growth_consultant', REGEXP_REPLACE(TRIM(CONCAT(u.first_name,' ',IFNULL(u.last_name,''))), r'\s+', ' '), NULL)) gc
+  FROM nushop.seller_managers sm JOIN nushop.users u ON u._id = sm.manager_id
+  WHERE sm.manager_type IN ('growth_manager','growth_consultant')
+  GROUP BY 1
+)
+SELECT b.seller_id, TRIM(s.display_name) display_name, IFNULL(m.gm,'Unassigned') gm, IFNULL(m.gc,'Unassigned') gc,
+  CAST(ROUND(w1.w1_spend) AS INT64) w1_spend, ROUND(w1.w1_profit,1) w1_profit, ROUND(w1.w2_profit,1) w2_profit,
+  IFNULL(dd.mon,'') mon, IFNULL(dd.tue,'') tue, IFNULL(dd.wed,'') wed, IFNULL(dd.thu,'') thu, IFNULL(dd.fri,'') fri, IFNULL(dd.sat,'') sat, IFNULL(dd.sun,'') sun,
+  (dd.seller_id IS NULL) priority
+FROM base b JOIN w1 ON w1.seller_id=b.seller_id AND w1.w1_spend >= 28000 AND w1.w1_profit > -5
+LEFT JOIN dd ON dd.seller_id=b.seller_id
+LEFT JOIN nushop.sellers s ON s._id=b.seller_id
+LEFT JOIN mgr m ON m.seller_id=b.seller_id
+ORDER BY (dd.seller_id IS NULL) DESC, w1.w1_spend DESC
