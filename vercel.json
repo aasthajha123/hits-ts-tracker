@@ -1,8 +1,5 @@
 {
   "functions": {
     "api/refresh.js": { "maxDuration": 300, "includeFiles": "sql/**" }
-  },
-  "crons": [
-    { "path": "/api/refresh", "schedule": "30 1,5,9,13,17,21 * * *" }
-  ]
+  }
 }
