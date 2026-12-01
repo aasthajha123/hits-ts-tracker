@@ -70,7 +70,30 @@ export default async function handler(req, res) {
       allowOverwrite: true,
       cacheControlMaxAge: 60,
     });
-    return res.status(200).json({ ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, url: blob.url });
+    // ARR section: its own try/catch so an ARR problem never blocks the TS data above.
+    let arrInfo = null;
+    try {
+      const arrRows = await runQuery(headers, sql('arr.sql'));
+      const gms = [...new Set(arrRows.map((r) => r.gm))].sort();
+      const gcs = [...new Set(arrRows.map((r) => r.gc))].sort();
+      const arr = { asof: arrRows.length ? arrRows[0].asof : null, gms, gcs, sel: [], rows: [] };
+      arrRows.forEach((r, i) => {
+        arr.sel.push([r.name, Number(r.handover), gms.indexOf(r.gm), gcs.indexOf(r.gc), 0]);
+        for (const m of JSON.parse(r.months)) arr.rows.push([i, m.ym, m.arr]);
+      });
+      await put('ts-tracker/arr.json', JSON.stringify(arr), {
+        access: 'public',
+        contentType: 'application/json',
+        addRandomSuffix: false,
+        allowOverwrite: true,
+        cacheControlMaxAge: 60,
+      });
+      arrInfo = { sellers: arr.sel.length, asof: arr.asof };
+    } catch (arrErr) {
+      console.error(arrErr);
+      arrInfo = { error: String(arrErr.message || arrErr) };
+    }
+    return res.status(200).json({ ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, url: blob.url });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: String(err.message || err) });
