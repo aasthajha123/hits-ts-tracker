@@ -25,11 +25,17 @@ async function authHeaders() {
   return { 'x-metabase-session': body.id };
 }
 
-async function runQuery(headers, query) {
+async function runQuery(headers, query, db = METABASE_DB_ID) {
+  // Saved-question references like {{#7643}} need a card template tag.
+  const tags = {};
+  for (const m of query.matchAll(/[{][{]#([0-9]+)[^}]*[}][}]/g)) {
+    tags['#' + m[1]] = { type: 'card', 'card-id': Number(m[1]), name: '#' + m[1], 'display-name': '#' + m[1] };
+  }
+  const native = Object.keys(tags).length ? { query, 'template-tags': tags } : { query };
   const res = await fetch(`${METABASE_URL}/api/dataset`, {
     method: 'POST',
     headers: { ...headers, 'content-type': 'application/json' },
-    body: JSON.stringify({ database: METABASE_DB_ID, type: 'native', native: { query } }),
+    body: JSON.stringify({ database: db, type: 'native', native }),
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok || body.error || body.status === 'failed' || !body.data) {
@@ -110,7 +116,30 @@ export default async function handler(req, res) {
       console.error(arrErr);
       arrInfo = { error: String(arrErr.message || arrErr) };
     }
-    return res.status(200).json({ ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, url: blob.url });
+    // Management board: own try/catch too. It reads saved questions, so it runs on the database those questions belong to.
+    let mgmtInfo = null;
+    try {
+      const mRows = await runQuery(headers, sql('mgmt.sql'), Number(process.env.METABASE_MGMT_DB_ID || 6));
+      const mgmt = {
+        generated_at: new Date().toISOString(),
+        rows: mRows.map((r) => ({
+          id: r.seller_id, name: r.name, gl: r.gl, gm: r.gm, best: r.best, w1: r.w1,
+          w1spend: r.w1_spend, spend7: r.spend7, s7: r.s7, prior: r.prior, hit5k: Number(r.hit2) === 1,
+        })),
+      };
+      await put('ts-tracker/mgmt.json', JSON.stringify(mgmt), {
+        access: 'public',
+        contentType: 'application/json',
+        addRandomSuffix: false,
+        allowOverwrite: true,
+        cacheControlMaxAge: 60,
+      });
+      mgmtInfo = { accounts: mgmt.rows.length };
+    } catch (mErr) {
+      console.error(mErr);
+      mgmtInfo = { error: String(mErr.message || mErr) };
+    }
+    return res.status(200).json({ ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, url: blob.url });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: String(err.message || err) });
