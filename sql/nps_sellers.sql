@@ -1,12 +1,17 @@
 -- NPS tracker: sellers with a signal on the latest day, packed one row per GL as a JSON array.
 -- Keys: n = seller name, g = GM, b = bucket (promoter/watch/detractor), r = predicted rating, l = last-month rating,
 -- s = summary (watch and detractor only).
-WITH roster AS (
+WITH base AS (
+  SELECT DISTINCT CAST(seller_id AS STRING) seller_id
+  FROM `blitzscale-prod-project.csv_upload.hit_master_data`
+  WHERE UPPER(team) = 'HITS' AND good_seller IS NULL
+),
+roster AS (
   SELECT seller_id, poc_id,
     REGEXP_REPLACE(TRIM(poc_name), r'\s+', ' ') gl,
     IF(TRIM(gm_name) IN ('-', ''), 'Unassigned', REGEXP_REPLACE(TRIM(gm_name), r'\s+', ' ')) gm
   FROM `poc_nps.roster`
-  WHERE poc_role = 'gc'
+  WHERE poc_role = 'gc' AND CAST(seller_id AS STRING) IN (SELECT seller_id FROM base)
   QUALIFY ROW_NUMBER() OVER (PARTITION BY seller_id ORDER BY uploaded_at DESC) = 1
 ),
 good_days AS (
