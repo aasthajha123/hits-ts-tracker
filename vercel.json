@@ -1,5 +1,11 @@
 {
   "functions": {
     "api/refresh.js": { "maxDuration": 300, "includeFiles": "sql/**" }
-  }
+  },
+  "rewrites": [
+    { "source": "/arr/data.json", "destination": "/api/data?set=arr" },
+    { "source": "/data.json", "destination": "/api/data?set=arr" },
+    { "source": "/arr", "destination": "https://hits-arr-vs-target.vercel.app/" },
+    { "source": "/arr/", "destination": "https://hits-arr-vs-target.vercel.app/" }
+  ]
 }
