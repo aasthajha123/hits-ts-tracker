@@ -72,7 +72,7 @@ details{color:var(--muted);font-size:12px}details p{margin:6px 0}
       <p><b>Eligible:</b> HITs sellers (team = HITS, no good-seller tag) whose Meta + Google spend over the last 7 days is at least ₹3,500 before tax.</p>
       <p><b>TS done:</b> eligible sellers with at least one TS logged this week, Monday to Sunday (IST). A TS logged by Hitesh Agarwal counts as Auto TS, any other as Manual TS. A seller with both is counted once, as Manual, so Auto plus Manual equals total done. Ideally every eligible seller gets one each week.</p>
       <p><b>Priority:</b> HITs sellers with at least ₹28,000 marketing spend (pre-tax) and profit above -5% in the previous Monday to Sunday week (W-1). A seller stays Priority until a TS is logged for them this week.</p>
-      <p><b>GM and GC:</b> the growth manager and growth consultant mapped to the seller. Data refreshes every 4 hours from 11 am IST.</p>
+      <p><b>GM and GL:</b> the growth manager and growth lead mapped to the seller. Data refreshes every 4 hours from 11 am IST.</p>
     </details>
   </div>
 </div>
@@ -178,10 +178,10 @@ function renderPriority() {
   };
   sec.replaceChildren(
     h('h2', {}, 'Priority sellers for TS, day wise'),
-    h('div', { class: 'filters' }, select('prio', 'gm', 'Filter priority list by GM', names(D.priority, 'gm'), draw), select('prio', 'gc', 'Filter priority list by GC', names(D.priority, 'gc'), draw)),
+    h('div', { class: 'filters' }, select('prio', 'gm', 'Filter priority list by GM', names(D.priority, 'gm'), draw), select('prio', 'gc', 'Filter priority list by GL', names(D.priority, 'gc'), draw)),
     h('p', { class: 'sub' }, `${pend} of ${total} priority sellers have no TS yet this week. Priority sellers had at least ₹28,000 pre-tax spend and profit above -5% last week.`),
     h('div', { class: 'tw' }, h('table', {},
-      h('thead', {}, h('tr', {}, ['Priority', 'Seller', 'GM', 'GC'].map((x) => h('th', {}, x)), h('th', { class: 'n' }, 'W-1 spend (₹, pre-tax)'), h('th', { class: 'n' }, 'W-1 profit %'), h('th', { class: 'n' }, 'W-2 profit %'), DAYS.map((d) => h('th', {}, d[0].toUpperCase() + d.slice(1))))),
+      h('thead', {}, h('tr', {}, ['Priority', 'Seller', 'GM', 'GL'].map((x) => h('th', {}, x)), h('th', { class: 'n' }, 'W-1 spend (₹, pre-tax)'), h('th', { class: 'n' }, 'W-1 profit %'), h('th', { class: 'n' }, 'W-2 profit %'), DAYS.map((d) => h('th', {}, d[0].toUpperCase() + d.slice(1))))),
       body)));
   draw();
 }
@@ -196,9 +196,9 @@ function renderPending() {
   };
   sec.replaceChildren(
     h('h2', {}, 'Sellers still needing a TS this week, highest spend first'),
-    h('div', { class: 'filters' }, select('pend', 'gm', 'Filter pending list by GM', names(pending, 'gm'), draw), select('pend', 'gc', 'Filter pending list by GC', names(pending, 'gc'), draw)),
+    h('div', { class: 'filters' }, select('pend', 'gm', 'Filter pending list by GM', names(pending, 'gm'), draw), select('pend', 'gc', 'Filter pending list by GL', names(pending, 'gc'), draw)),
     h('div', { class: 'tw' }, h('table', {},
-      h('thead', {}, h('tr', {}, h('th', {}, 'Seller'), h('th', {}, 'GM'), h('th', {}, 'GC'), h('th', { class: 'n' }, '7-day spend (₹, pre-tax)'), h('th', {}, 'Seller ID'))),
+      h('thead', {}, h('tr', {}, h('th', {}, 'Seller'), h('th', {}, 'GM'), h('th', {}, 'GL'), h('th', { class: 'n' }, '7-day spend (₹, pre-tax)'), h('th', {}, 'Seller ID'))),
       body)));
   draw();
 }
@@ -229,7 +229,7 @@ function render() {
     h('div', { class: 'bar', role: 'img', 'aria-label': 'Share of eligible sellers with a TS done' }, h('div', { class: 'fill', style: `width:${rate * 100}%` })),
     h('div', { class: 'barcap' }, h('span', {}, `${Math.round(rate * 100)}% done`), h('span', {}, `${Math.round((eligible / D.total_sellers) * 100)}% of all sellers are eligible`)));
   renderTeam('gm-wise', 'gm_wise', 'GM wise accounts', 'GM', 'gm');
-  renderTeam('gc-wise', 'gc_wise', 'GC wise accounts', 'GC', 'gc');
+  renderTeam('gc-wise', 'gc_wise', 'GL wise accounts', 'GL', 'gc');
   renderPriority();
   renderPending();
 }
@@ -269,6 +269,21 @@ setInterval(load, 15 * 60 * 1000);
   }
   bT.onclick = function () { show('ts'); };
   bA.onclick = function () { show('arr'); };
+  // The ARR page is served from the same origin, so relabel its GC wording as GL.
+  f.addEventListener('load', function () {
+    try {
+      var doc = f.contentDocument; if (!doc || !doc.body) return;
+      var fix = function () {
+        var w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT), n;
+        while ((n = w.nextNode())) {
+          var t = n.nodeValue;
+          if (/\bGC\b/.test(t)) n.nodeValue = t.replace(/GC is the growth consultant/g, 'GL is the growth lead').replace(/\bGC\b/g, 'GL');
+        }
+      };
+      fix();
+      new MutationObserver(fix).observe(doc.body, { childList: true, subtree: true, characterData: true });
+    } catch (e) {}
+  });
   if (location.hash === '#arr') show('arr');
 })();
 </script>
