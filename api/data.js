@@ -3,7 +3,7 @@ import { head } from '@vercel/blob';
 
 export default async function handler(req, res) {
   try {
-    const info = await head(({ arr: 'ts-tracker/arr.json', arrdaily: 'ts-tracker/arrdaily.json', mgmt: 'ts-tracker/mgmt.json' })[req.query && req.query.set] || 'ts-tracker/data.json');
+    const info = await head(({ arr: 'ts-tracker/arr.json', arrdaily: 'ts-tracker/arrdaily.json', mgmt: 'ts-tracker/mgmt.json', nps: 'ts-tracker/nps.json' })[req.query && req.query.set] || 'ts-tracker/data.json');
     const upstream = await fetch(info.url, { cache: 'no-store' });
     if (!upstream.ok) throw new Error(`Blob fetch failed (${upstream.status})`);
     const text = await upstream.text();
