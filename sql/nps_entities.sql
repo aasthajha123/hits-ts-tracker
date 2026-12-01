@@ -1,13 +1,18 @@
 -- NPS tracker (Metabase question 18504 = poc_nps.seller_days + roster). One row per GL (growth consultant POC) and per GM.
 -- NPS = (promoters - detractors) / sellers with a signal, as a percentage. Same formula as poc_nps.poc_days.predicted_nps.
 -- Last-month NPS = (last_month_rating >= 9 minus last_month_rating <= 4) / sellers with a last-month rating; this reproduces poc_days.last_month_nps.
--- Runs on Metabase database 3. Days with fewer than 1,000 sellers (the early pilot) are left out.
-WITH roster AS (
+-- Only sellers in HITS master data with team = HITS and no good-seller tag. Runs on Metabase database 3. Days with fewer than 1,000 sellers (the early pilot) are left out.
+WITH base AS (
+  SELECT DISTINCT CAST(seller_id AS STRING) seller_id
+  FROM `blitzscale-prod-project.csv_upload.hit_master_data`
+  WHERE UPPER(team) = 'HITS' AND good_seller IS NULL
+),
+roster AS (
   SELECT seller_id, poc_id,
     REGEXP_REPLACE(TRIM(poc_name), r'\s+', ' ') gl,
     IF(TRIM(gm_name) IN ('-', ''), 'Unassigned', REGEXP_REPLACE(TRIM(gm_name), r'\s+', ' ')) gm
   FROM `poc_nps.roster`
-  WHERE poc_role = 'gc'
+  WHERE poc_role = 'gc' AND CAST(seller_id AS STRING) IN (SELECT seller_id FROM base)
   QUALIFY ROW_NUMBER() OVER (PARTITION BY seller_id ORDER BY uploaded_at DESC) = 1
 ),
 good_days AS (
