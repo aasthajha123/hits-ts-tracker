@@ -45,9 +45,15 @@ table.sub-t{border:1px solid var(--line)}
 tr.prio td{background:color-mix(in srgb,var(--warn) 10%,transparent)}
 details{color:var(--muted);font-size:12px}details p{margin:6px 0}
 #status{padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.tabs{display:flex;gap:6px;max-width:1200px;margin:0 auto;padding:12px 16px 0}
+.tabs button{font:inherit;font-weight:600;padding:8px 16px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--muted);cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+#arrFrame{display:block;width:100%;height:calc(100vh - 56px);border:0;min-height:700px}
 </style>
 </head>
 <body>
+<div class="tabs" role="tablist"><button id="tabTS" aria-pressed="true">TS Tracker</button><button id="tabARR" aria-pressed="false">ARR vs Target</button></div>
+<div id="tsPane">
 <div class="wrap">
   <header>
     <h1>HITs TS Tracker</h1>
@@ -247,6 +253,24 @@ async function load() {
 }
 load();
 setInterval(load, 15 * 60 * 1000);
+</script>
+</div>
+<div id="arrPane" hidden><iframe id="arrFrame" title="ARR vs Target" data-src="https://hits-arr-vs-target.vercel.app"></iframe></div>
+<script>
+(function () {
+  var ts = document.getElementById('tsPane'), arr = document.getElementById('arrPane'), f = document.getElementById('arrFrame');
+  var bT = document.getElementById('tabTS'), bA = document.getElementById('tabARR');
+  function show(w) {
+    var a = w === 'arr';
+    ts.hidden = a; arr.hidden = !a;
+    bT.setAttribute('aria-pressed', String(!a)); bA.setAttribute('aria-pressed', String(a));
+    if (a && !f.getAttribute('src')) f.src = f.dataset.src;
+    try { history.replaceState(null, '', a ? '#arr' : location.pathname + location.search); } catch (e) {}
+  }
+  bT.onclick = function () { show('ts'); };
+  bA.onclick = function () { show('arr'); };
+  if (location.hash === '#arr') show('arr');
+})();
 </script>
 </body>
 </html>
