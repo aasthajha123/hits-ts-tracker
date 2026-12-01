@@ -48,7 +48,33 @@ details{color:var(--muted);font-size:12px}details p{margin:6px 0}
 .tabs{display:flex;gap:6px;max-width:1200px;margin:0 auto;padding:12px 16px 0}
 .tabs button{font:inherit;font-weight:600;padding:8px 16px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--muted);cursor:pointer}
 .tabs button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
-#arrFrame{display:block;width:100%;height:calc(100vh - 56px);border:0;min-height:700px}
+#arrFrame{display:block;width:100%;height:calc(100vh - 110px);border:0;min-height:700px}
+[hidden]{display:none!important}
+.subtabs{display:flex;gap:6px;max-width:1200px;margin:0 auto;padding:12px 16px 0}
+.subtabs button{font:inherit;padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--muted);cursor:pointer}
+.subtabs button[aria-pressed="true"]{background:var(--panel);color:var(--fg);border-color:var(--fg)}
+#dailyPane{max-width:1200px;margin:0 auto;padding:12px 16px 40px}
+#dailyPane h2{margin:8px 0 4px;font-size:20px}
+.dctl{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:12px 0}
+.dctl label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+.dctl select{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--fg)}
+.dseg button{font:inherit;padding:6px 14px;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer}
+.dseg button:first-child{border-radius:8px 0 0 8px}
+.dseg button:last-child{border-radius:0 8px 8px 0;border-left:0}
+.dseg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.dtiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:12px 0}
+.dtile{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:12px 14px}
+.dtile .k{font-size:12px;color:var(--muted)}
+.dtile .v{font-size:26px;font-weight:600;margin:2px 0}
+.dtile .n{font-size:12px;color:var(--muted)}
+.dscroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.dw{border-collapse:collapse;font-size:13px;white-space:nowrap}
+.dw th,.dw td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right}
+.dw th:first-child,.dw td:first-child{text-align:left;position:sticky;left:0;background:var(--panel);z-index:1}
+.dw tr.g{cursor:pointer;font-weight:600}
+.dw tr.s td{color:var(--muted)}
+.dw tr.tot td{font-weight:700}
+.dw th.dd{color:var(--muted);font-weight:500}
 </style>
 </head>
 <body>
@@ -255,7 +281,21 @@ load();
 setInterval(load, 15 * 60 * 1000);
 </script>
 </div>
-<div id="arrPane" hidden><iframe id="arrFrame" title="ARR vs Target" data-src="/arr/"></iframe></div>
+<div id="arrPane" hidden>
+  <div class="subtabs"><button id="stDaily" aria-pressed="true">Day-wise ARR</button><button id="stTarget" aria-pressed="false">ARR vs Target</button></div>
+  <div id="dailyPane">
+    <h2>Day-wise ARR</h2>
+    <p class="sub" id="dNote">Loading…</p>
+    <div class="dctl">
+      <div><label>View by</label><span class="dseg"><button id="dGM" aria-pressed="true">GM</button><button id="dGL" aria-pressed="false">GL</button></span></div>
+      <div><label for="dMon">Month</label><select id="dMon"></select></div>
+      <div><label for="dGMf">GM filter</label><select id="dGMf"></select></div>
+    </div>
+    <div class="dtiles" id="dTiles"></div>
+    <div class="dscroll"><table class="dw" id="dTbl"></table></div>
+  </div>
+  <iframe id="arrFrame" title="ARR vs Target" data-src="/arr/" hidden></iframe>
+</div>
 <script>
 (function () {
   var ts = document.getElementById('tsPane'), arr = document.getElementById('arrPane'), f = document.getElementById('arrFrame');
@@ -285,6 +325,107 @@ setInterval(load, 15 * 60 * 1000);
     } catch (e) {}
   });
   if (location.hash === '#arr') show('arr');
+})();
+</script>
+<script>
+(function () {
+  var D = null, days = [], by = 'GM', mon = 0, open = {};
+  var $ = function (id) { return document.getElementById(id); };
+  var fmt = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
+  var MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function f(n) { return n ? fmt.format(n) : '–'; }
+  function ymLabel(ym) { return MN[ym % 100 - 1] + ' ' + Math.floor(ym / 100); }
+  function dLabel(iso) { var p = iso.split('-'); return +p[2] + ' ' + MN[+p[1] - 1]; }
+  var st = $('stDaily'), sg = $('stTarget'), dp = $('dailyPane'), fr = $('arrFrame');
+  function sub(w) {
+    var t = w === 'target';
+    dp.hidden = t; fr.hidden = !t;
+    st.setAttribute('aria-pressed', String(!t)); sg.setAttribute('aria-pressed', String(t));
+  }
+  st.onclick = function () { sub('daily'); };
+  sg.onclick = function () { sub('target'); };
+
+  function init() {
+    var p = D.start.split('-').map(Number), t0 = Date.UTC(p[0], p[1] - 1, p[2]), n = D.sel.length ? D.sel[0][3].length : 0;
+    days = [];
+    for (var i = 0; i < n; i++) {
+      var x = new Date(t0 + i * 864e5);
+      days.push({ ym: x.getUTCFullYear() * 100 + x.getUTCMonth() + 1, d: x.getUTCDate(), iso: x.toISOString().slice(0, 10) });
+    }
+    var ms = [];
+    days.forEach(function (d) { if (ms.indexOf(d.ym) < 0) ms.push(d.ym); });
+    ms.sort(function (a, b) { return b - a; });
+    mon = ms[0];
+    $('dMon').innerHTML = ms.map(function (m) { return '<option value="' + m + '">' + ymLabel(m) + '</option>'; }).join('');
+    $('dGMf').innerHTML = '<option value="">All GMs</option>' + D.gms.slice().sort().map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('');
+    $('dNote').textContent = 'Total ARR (arr_overall) of all HITS accounts per day, grouped by GM or GL. Data up to ' + dLabel(D.asof) + '. Today can look low because the day\'s ARR is still coming in. Click a row to see its accounts.';
+  }
+
+  function render() {
+    if (!D || days.length < 2) return;
+    var gmf = $('dGMf').value, idx = [], last = days.length - 1;
+    days.forEach(function (d, i) { if (d.ym === mon) idx.push(i); });
+    var nd = idx.length || 1;
+    function avg(a) { var s = 0; idx.forEach(function (i) { s += a[i]; }); return s / nd; }
+    var groups = {}, all = new Array(days.length).fill(0), cnt = 0;
+    D.sel.forEach(function (s) {
+      var gm = D.gms[s[1]], gl = D.gcs[s[2]];
+      if (gmf && gm !== gmf) return;
+      var k = by === 'GM' ? gm : gl;
+      var g = groups[k] || (groups[k] = { k: k, a: new Array(days.length).fill(0), list: [] });
+      var a = s[3];
+      for (var i = 0; i < a.length; i++) { g.a[i] += a[i]; all[i] += a[i]; }
+      g.list.push({ name: s[0], other: by === 'GM' ? gl : gm, a: a });
+      cnt++;
+    });
+    var gs = Object.keys(groups).map(function (k) { return groups[k]; });
+    gs.forEach(function (g) {
+      g.avg = avg(g.a);
+      g.list.forEach(function (x) { x.avg = avg(x.a); });
+      g.list.sort(function (a, b) { return b.avg - a.avg; });
+    });
+    gs.sort(function (a, b) { return b.avg - a.avg; });
+
+    $('dTiles').innerHTML = [
+      ['Today (' + dLabel(days[last].iso) + ')', f(all[last]), 'sum of ' + cnt + ' accounts, may still be filling in'],
+      ['Yesterday (' + dLabel(days[last - 1].iso) + ')', f(all[last - 1]), 'sum of all accounts'],
+      ['Monthly average ARR (' + ymLabel(mon) + ')', fmt.format(avg(all)), 'all accounts together, average per day over ' + nd + ' days'],
+      ['Accounts', String(cnt), gs.length + ' ' + by + ' groups']
+    ].map(function (t) { return '<div class="dtile"><div class="k">' + t[0] + '</div><div class="v">' + t[1] + '</div><div class="n">' + t[2] + '</div></div>'; }).join('');
+
+    function cells(a, av) {
+      return '<td>' + f(a[last]) + '</td><td>' + f(a[last - 1]) + '</td><td>' + (av ? fmt.format(av) : '–') + '</td>' +
+        idx.map(function (i) { return '<td>' + f(a[i]) + '</td>'; }).join('');
+    }
+    var h = '<thead><tr><th>' + by + '</th><th>Accounts</th><th>Today</th><th>Yesterday</th><th>Month avg</th>' +
+      idx.map(function (i) { return '<th class="dd">' + days[i].d + '</th>'; }).join('') + '</tr></thead><tbody>';
+    h += '<tr class="tot"><td>All</td><td>' + cnt + '</td>' + cells(all, avg(all)) + '</tr>';
+    gs.forEach(function (g) {
+      var key = by + '|' + g.k, isOpen = !!open[key];
+      h += '<tr class="g" data-k="' + encodeURIComponent(key) + '"><td>' + (isOpen ? '▾ ' : '▸ ') + esc(g.k) + '</td><td>' + g.list.length + '</td>' + cells(g.a, g.avg) + '</tr>';
+      if (isOpen) g.list.forEach(function (x) {
+        h += '<tr class="s"><td>' + esc(x.name) + ' <small>(' + (by === 'GM' ? 'GL ' : 'GM ') + esc(x.other) + ')</small></td><td></td>' + cells(x.a, x.avg) + '</tr>';
+      });
+    });
+    $('dTbl').innerHTML = h + '</tbody>';
+  }
+
+  $('dTbl').addEventListener('click', function (e) {
+    var tr = e.target.closest('tr.g'); if (!tr) return;
+    var k = decodeURIComponent(tr.dataset.k);
+    open[k] = !open[k]; render();
+  });
+  function setBy(v) { by = v; $('dGM').setAttribute('aria-pressed', String(v === 'GM')); $('dGL').setAttribute('aria-pressed', String(v === 'GL')); render(); }
+  $('dGM').onclick = function () { setBy('GM'); };
+  $('dGL').onclick = function () { setBy('GL'); };
+  $('dMon').onchange = function (e) { mon = +e.target.value; render(); };
+  $('dGMf').onchange = render;
+
+  fetch('/api/data?set=arrdaily')
+    .then(function (r) { if (!r.ok) throw new Error('No day-wise ARR data yet. It appears after the next refresh.'); return r.json(); })
+    .then(function (d) { D = d; init(); render(); })
+    .catch(function (e) { $('dNote').textContent = String(e.message || e); });
 })();
 </script>
 </body>
