@@ -89,10 +89,21 @@ details{color:var(--muted);font-size:12px}details p{margin:6px 0}
 #mgmtPane .wrap{padding-bottom:40px}
 #mgmtPane details{margin-top:16px;color:var(--muted);font-size:12.5px}
 #mgmtPane details p{margin:6px 0}
+.mgp.bad{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
+.dw .okc{color:var(--ok)}
+#npsPane .wrap{padding-bottom:40px}
+#npsPane details{margin-top:16px;color:var(--muted);font-size:12.5px}
+#npsPane details p{margin:6px 0}
+.dw tr.g td.nm{white-space:normal;min-width:170px}
+.nsl{white-space:normal;text-align:left;padding:4px 10px 10px 26px}
+.nsl div{display:flex;gap:10px;align-items:baseline;padding:5px 0;border-bottom:1px dashed var(--line);font-weight:400;color:var(--fg)}
+.nsl .r{min-width:90px}
+.nsl .nn{min-width:120px;font-variant-numeric:tabular-nums;color:var(--muted)}
+.nsl small{display:block;color:var(--muted);font-size:12px}
 </style>
 </head>
 <body>
-<div class="tabs" role="tablist"><button id="tabTS" aria-pressed="true">TS Tracker</button><button id="tabARR" aria-pressed="false">ARR vs Target</button><button id="tabMgmt" aria-pressed="false">Management Board</button></div>
+<div class="tabs" role="tablist"><button id="tabTS" aria-pressed="true">TS Tracker</button><button id="tabARR" aria-pressed="false">ARR vs Target</button><button id="tabMgmt" aria-pressed="false">Management Board</button><button id="tabNps" aria-pressed="false">NPS Tracker</button></div>
 <div id="tsPane">
 <div class="wrap">
   <header>
@@ -294,6 +305,30 @@ async function load() {
 load();
 setInterval(load, 15 * 60 * 1000);
 </script>
+</div>
+<div id="npsPane" hidden>
+  <div class="wrap">
+    <header>
+      <h1>NPS Tracker</h1>
+      <p class="sub">Predicted NPS by GM and GL from the Seller Pulse model (question 18504). NPS is promoters minus detractors, as a % of sellers with a signal.</p>
+      <p class="sub" id="npAsof">Loading…</p>
+    </header>
+    <div class="dtiles" id="npStats"></div>
+    <div class="dctl">
+      <div><label>View by</label><span class="dseg"><button id="npGM" aria-pressed="true">GM</button><button id="npGL" aria-pressed="false">GL</button></span></div>
+      <div><label for="npGMf">GM filter</label><select id="npGMf"></select></div>
+      <div><label for="npMin">Sellers with a signal</label><select id="npMin"><option value="0">Any</option><option value="10">10 or more</option><option value="25">25 or more</option></select></div>
+    </div>
+    <div class="dscroll"><table class="dw" id="npTbl"></table></div>
+    <details>
+      <summary>How the columns are worked out</summary>
+      <p><b>Who is covered.</b> The same sellers as the rest of this dashboard: HITS master data with team = HITS and no good-seller tag. GL and GM come from the Seller Pulse roster. HITS sellers that are not in Seller Pulse are not counted.</p>
+      <p><b>Buckets.</b> The model gives each seller a predicted rating each day: Promoter, Watch or Detractor. Sellers with no recent signal have no rating and are left out of the NPS.</p>
+      <p><b>NPS.</b> (Promoters minus Detractors) divided by (Promoters + Watch + Detractors), times 100. This matches the predicted NPS in the Seller Pulse POC table.</p>
+      <p><b>Last month.</b> Same formula on each seller's actual last-month rating: 9 or 10 is a promoter, 1 to 4 is a detractor, divided by sellers with a last-month rating. Change is NPS minus last month.</p>
+      <p><b>Day columns.</b> NPS for each day since 12 Nov. Days before that covered only a small pilot group and are left out. Click a row to see its sellers, lowest rating first.</p>
+    </details>
+  </div>
 </div>
 <div id="mgmtPane" hidden>
   <div class="wrap">
@@ -549,6 +584,101 @@ setInterval(load, 15 * 60 * 1000);
       render();
     })
     .catch(function (e) { $('mgAsof').textContent = String(e.message || e); });
+})();
+</script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var D = null, by = 'GM', gmf = '', minN = 0, sortK = 'nps', sortDir = 1, open = {}, all = [];
+  var MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var tN = $('tabNps'), tT = $('tabTS'), tA = $('tabARR'), tM = $('tabMgmt'), pN = $('npsPane'), pT = $('tsPane'), pA = $('arrPane'), pM = $('mgmtPane');
+  function showN() {
+    pT.hidden = true; pA.hidden = true; pM.hidden = true; pN.hidden = false;
+    [tT, tA, tM].forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
+    tN.setAttribute('aria-pressed', 'true');
+    try { history.replaceState(null, '', '#nps'); } catch (e) {}
+  }
+  function hideN() { pN.hidden = true; tN.setAttribute('aria-pressed', 'false'); }
+  tN.addEventListener('click', showN);
+  [tT, tA, tM].forEach(function (b) { b.addEventListener('click', hideN); });
+  if (location.hash === '#nps') showN();
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function nps(p, w, x) { var t = p + w + x; return t ? 100 * (p - x) / t : null; }
+  function f1(v) { return v == null ? '–' : (Math.round(v * 10) / 10).toFixed(1); }
+  function sg(v) { return v == null ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Math.round(v * 10) / 10).toFixed(1); }
+  function cls(v) { return v == null ? '' : v >= 20 ? 'okc' : v < 0 ? 'neg' : ''; }
+  function dLabel(iso) { var p = iso.split('-'); return +p[2] + ' ' + MN[+p[1] - 1]; }
+  function pill(b) { return '<span class="mgp ' + (b === 'promoter' ? 'up' : b === 'watch' ? 'opt' : 'bad') + '">' + (b === 'promoter' ? 'Promoter' : b === 'watch' ? 'Watch' : 'Detractor') + '</span>'; }
+
+  function render() {
+    if (!D) return;
+    var L = D.days.length - 1, T0 = Math.max(0, L - 13);
+    var ents = D.entities.filter(function (e) { return e.level === by && (!gmf || (by === 'GM' ? e.name === gmf : e.gm === gmf)); }).map(function (e) {
+      var c = e.d[L], rated = c[0] + c[1] + c[2], n = nps(c[0], c[1], c[2]), lm = e.lm[2] ? 100 * (e.lm[0] - e.lm[1]) / e.lm[2] : null;
+      return { e: e, c: c, name: e.name, total: rated + c[3], rated: rated, p: c[0], w: c[1], x: c[2], nps: n, lm: lm, delta: (n != null && lm != null) ? n - lm : null };
+    }).filter(function (r) { return r.rated >= minN; });
+    ents.sort(function (a, b) {
+      var x = a[sortK], y = b[sortK];
+      if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
+      if (typeof x === 'string') return sortDir * x.localeCompare(y);
+      return sortDir * (x - y);
+    });
+    var tp = 0, tw = 0, tx = 0, tn = 0, lp = 0, ld = 0, ln = 0;
+    ents.forEach(function (r) { tp += r.p; tw += r.w; tx += r.x; tn += r.c[3]; lp += r.e.lm[0]; ld += r.e.lm[1]; ln += r.e.lm[2]; });
+    var tNps = nps(tp, tw, tx), tLm = ln ? 100 * (lp - ld) / ln : null;
+    $('npStats').innerHTML = [
+      ['NPS', f1(tNps), 'sellers with a signal: ' + (tp + tw + tx) + (tLm != null ? ' | last month ' + f1(tLm) : '')],
+      ['Promoters', String(tp), 'highest predicted ratings'],
+      ['Watch', String(tw), 'in between'],
+      ['Detractors', String(tx), 'lowest predicted ratings'],
+      ['No recent signal', String(tn), 'not in the NPS']
+    ].map(function (t) { return '<div class="dtile"><div class="k">' + t[0] + '</div><div class="v">' + t[1] + '</div><div class="n">' + t[2] + '</div></div>'; }).join('');
+
+    var cols = [['name', by, 1], ['total', 'Sellers'], ['rated', 'With signal'], ['p', 'Promoters'], ['w', 'Watch'], ['x', 'Detractors'], ['nps', 'NPS'], ['lm', 'Last month'], ['delta', 'Change']];
+    var h = '<thead><tr>' + cols.map(function (c) { return '<th class="srt' + (c[2] ? ' l' : '') + '" data-k="' + c[0] + '">' + c[1] + (sortK === c[0] ? (sortDir > 0 ? ' ↑' : ' ↓') : '') + '</th>'; }).join('') +
+      D.days.slice(T0).map(function (d) { return '<th class="dd">' + dLabel(d) + '</th>'; }).join('') + '</tr></thead><tbody>';
+    var ncols = cols.length + (D.days.length - T0);
+    ents.forEach(function (r) {
+      var key = by + '|' + r.name, isOpen = !!open[key];
+      h += '<tr class="g" data-k="' + encodeURIComponent(key) + '"><td class="l nm">' + (isOpen ? '▾ ' : '▸ ') + esc(r.name) + '</td><td>' + r.total + '</td><td>' + r.rated + '</td><td>' + r.p + '</td><td>' + r.w + '</td><td>' + r.x +
+        '</td><td class="' + cls(r.nps) + '">' + f1(r.nps) + '</td><td>' + f1(r.lm) + '</td><td class="' + (r.delta != null && r.delta < 0 ? 'neg' : '') + '">' + sg(r.delta) + '</td>' +
+        r.e.d.slice(T0).map(function (c) { var v = nps(c[0], c[1], c[2]); return '<td class="' + cls(v) + '">' + f1(v) + '</td>'; }).join('') + '</tr>';
+      if (isOpen) {
+        var list = all.filter(function (s) { return by === 'GL' ? s.gl === r.name : s.g === r.name; });
+        h += '<tr class="s"><td class="nsl" colspan="' + ncols + '">' + (list.length ? list.map(function (s) {
+          return '<div><span class="r">' + pill(s.b) + '</span><span class="nn">rating ' + s.r.toFixed(2) + (s.l != null ? ' | last month ' + s.l : '') + '</span><span>' + esc(s.n) + ' <small>' + (by === 'GM' ? 'GL ' + esc(s.gl) : 'GM ' + esc(s.g)) + (s.s ? ' — ' + esc(s.s) : '') + '</small></span></div>';
+        }).join('') : 'No sellers with a signal.') + '</td></tr>';
+      }
+    });
+    $('npTbl').innerHTML = h + '</tbody>';
+  }
+
+  $('npTbl').addEventListener('click', function (e) {
+    var th = e.target.closest('th.srt');
+    if (th) { var k = th.dataset.k; if (sortK === k) sortDir = -sortDir; else { sortK = k; sortDir = 1; } render(); return; }
+    var tr = e.target.closest('tr.g'); if (!tr) return;
+    var key = decodeURIComponent(tr.dataset.k); open[key] = !open[key]; render();
+  });
+  function setBy(v) {
+    by = v; $('npGM').setAttribute('aria-pressed', String(v === 'GM')); $('npGL').setAttribute('aria-pressed', String(v === 'GL')); render();
+  }
+  $('npGM').onclick = function () { setBy('GM'); };
+  $('npGL').onclick = function () { setBy('GL'); };
+  $('npGMf').onchange = function (e) { gmf = e.target.value; render(); };
+  $('npMin').onchange = function (e) { minN = +e.target.value; render(); };
+
+  fetch('/api/data?set=nps')
+    .then(function (r) { if (!r.ok) throw new Error('No NPS data yet. It appears after the next refresh.'); return r.json(); })
+    .then(function (d) {
+      D = d;
+      d.sellers.forEach(function (g) { g.list.forEach(function (s) { all.push({ gl: g.gl, n: s.n, g: s.g, b: s.b, r: s.r, l: s.l, s: s.s }); }); });
+      var gms = d.entities.filter(function (e) { return e.level === 'GM'; }).map(function (e) { return e.name; }).sort();
+      $('npGMf').innerHTML = '<option value="">All GMs</option>' + gms.map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('');
+      $('npAsof').textContent = 'Latest day ' + dLabel(d.asof) + ' ' + d.asof.slice(0, 4) + '. Refreshes every 4 hours with the rest of the dashboard.';
+      render();
+    })
+    .catch(function (e) { $('npAsof').textContent = String(e.message || e); });
 })();
 </script>
 </body>
