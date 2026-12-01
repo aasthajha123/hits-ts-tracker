@@ -88,7 +88,24 @@ export default async function handler(req, res) {
         allowOverwrite: true,
         cacheControlMaxAge: 60,
       });
-      arrInfo = { sellers: arr.sel.length, asof: arr.asof };
+      const dRows = await runQuery(headers, sql('arr_daily.sql'));
+      const dgms = [...new Set(dRows.map((r) => r.gm))].sort();
+      const dgcs = [...new Set(dRows.map((r) => r.gc))].sort();
+      const daily = {
+        asof: dRows.length ? dRows[0].asof : null,
+        start: dRows.length ? dRows[0].start_date : null,
+        gms: dgms,
+        gcs: dgcs,
+        sel: dRows.map((r) => [r.name, dgms.indexOf(r.gm), dgcs.indexOf(r.gc), JSON.parse(r.a)]),
+      };
+      await put('ts-tracker/arrdaily.json', JSON.stringify(daily), {
+        access: 'public',
+        contentType: 'application/json',
+        addRandomSuffix: false,
+        allowOverwrite: true,
+        cacheControlMaxAge: 60,
+      });
+      arrInfo = { sellers: arr.sel.length, asof: arr.asof, daily_sellers: daily.sel.length };
     } catch (arrErr) {
       console.error(arrErr);
       arrInfo = { error: String(arrErr.message || arrErr) };
