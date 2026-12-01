@@ -139,7 +139,37 @@ export default async function handler(req, res) {
       console.error(mErr);
       mgmtInfo = { error: String(mErr.message || mErr) };
     }
-    return res.status(200).json({ ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, url: blob.url });
+    // NPS tracker (Seller Pulse, Metabase question 18504): own try/catch, runs on the database that holds poc_nps.
+    let npsInfo = null;
+    try {
+      const nDb = Number(process.env.METABASE_NPS_DB_ID || 3);
+      const [eRows, sRows] = await Promise.all([
+        runQuery(headers, sql('nps_entities.sql'), nDb),
+        runQuery(headers, sql('nps_sellers.sql'), nDb),
+      ]);
+      const nDays = [...new Set(eRows.flatMap((r) => JSON.parse(r.days).map((x) => x.d)))].sort();
+      const nps = {
+        asof: eRows.length ? eRows[0].asof : null,
+        days: nDays,
+        entities: eRows.map((r) => {
+          const byDay = Object.fromEntries(JSON.parse(r.days).map((x) => [x.d, [x.p, x.w, x.x, x.n]]));
+          return { level: r.level, name: r.name, gm: r.gm, d: nDays.map((d) => byDay[d] || [0, 0, 0, 0]), lm: [r.lmp, r.lmd, r.lmn] };
+        }),
+        sellers: sRows.map((r) => ({ gl: r.gl, list: JSON.parse(r.sellers) })),
+      };
+      await put('ts-tracker/nps.json', JSON.stringify(nps), {
+        access: 'public',
+        contentType: 'application/json',
+        addRandomSuffix: false,
+        allowOverwrite: true,
+        cacheControlMaxAge: 60,
+      });
+      npsInfo = { entities: nps.entities.length, gls_with_sellers: nps.sellers.length, asof: nps.asof };
+    } catch (nErr) {
+      console.error(nErr);
+      npsInfo = { error: String(nErr.message || nErr) };
+    }
+    return res.status(200).json({ ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, nps: npsInfo, url: blob.url });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: String(err.message || err) });
