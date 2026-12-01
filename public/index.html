@@ -75,10 +75,24 @@ details{color:var(--muted);font-size:12px}details p{margin:6px 0}
 .dw tr.s td{color:var(--muted)}
 .dw tr.tot td{font-weight:700}
 .dw th.dd{color:var(--muted);font-weight:500}
+.dw td.l,.dw th.l{text-align:left}
+.dw th.srt{cursor:pointer}
+.dw .neg{color:var(--bad)}
+.dw .idc{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--muted)}
+.dw small.pr{display:block;color:var(--muted);font-size:11px}
+.mgp{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:600;font-size:12px}
+.mgp.up{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.mgp.opt{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.mgp.na{color:var(--muted)}
+.mgchip{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--panel);color:var(--muted);padding:6px 12px;border-radius:999px;cursor:pointer}
+.mgchip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+#mgmtPane .wrap{padding-bottom:40px}
+#mgmtPane details{margin-top:16px;color:var(--muted);font-size:12.5px}
+#mgmtPane details p{margin:6px 0}
 </style>
 </head>
 <body>
-<div class="tabs" role="tablist"><button id="tabTS" aria-pressed="true">TS Tracker</button><button id="tabARR" aria-pressed="false">ARR vs Target</button></div>
+<div class="tabs" role="tablist"><button id="tabTS" aria-pressed="true">TS Tracker</button><button id="tabARR" aria-pressed="false">ARR vs Target</button><button id="tabMgmt" aria-pressed="false">Management Board</button></div>
 <div id="tsPane">
 <div class="wrap">
   <header>
@@ -281,6 +295,32 @@ load();
 setInterval(load, 15 * 60 * 1000);
 </script>
 </div>
+<div id="mgmtPane" hidden>
+  <div class="wrap">
+    <header>
+      <h1>HITS Management Board</h1>
+      <p class="sub">HITS accounts spending ₹26k or more pre-tax on Meta in the last 7 complete days, with last week's P&amp;L and the S/GMV signal.</p>
+      <p class="sub" id="mgAsof">Loading…</p>
+    </header>
+    <div class="dtiles" id="mgStats"></div>
+    <div class="dctl">
+      <div><label>Status</label><span><button class="mgchip" data-f="all" aria-pressed="true">All</button> <button class="mgchip" data-f="up" aria-pressed="false">Scale up</button> <button class="mgchip" data-f="opt" aria-pressed="false">Optimise</button></span></div>
+      <div><label for="mgGM">GM</label><select id="mgGM"><option value="">All GMs</option></select></div>
+      <div><label for="mgH5">5k hit</label><select id="mgH5"><option value="">All</option><option value="Already hit 5k">Already hit 5k</option><option value="Potential">Potential</option></select></div>
+    </div>
+    <div class="dscroll"><table class="dw" id="mgTbl"></table></div>
+    <details>
+      <summary>How the columns are worked out</summary>
+      <p><b>Who is listed.</b> Sellers in HITS master data with team = HITS and no good-seller tag, whose pre-tax Meta spend over the last 7 complete days is ₹26,000 or more.</p>
+      <p><b>Best pnl.</b> Highest W-1 net P&amp;L % across gc_view_3, the Facebook P&amp;L question (7643) and the Google P&amp;L question (7644), counting a source only if its W-1 spend was ₹1,500 or more. If none qualifies, the gc_view_3 value is shown. Question 5355's source is left out because this login cannot read it, so a few sellers may differ from question 11011.</p>
+      <p><b>W-1 spend and W-1 pnl.</b> Marketing spend before tax and net P&amp;L % for the last full ISO week, from gc_view_3.</p>
+      <p><b>Last 7d S/GMV.</b> Meta spend divided by GMV over the last 7 complete days, same method as question 10773. Lower is better. The line under the status is the S/GMV of the 7 days before.</p>
+      <p><b>Status.</b> Scale up only when the last 7d S/GMV is lower than the 7 days before it and W-1 pnl is 5% or more. Everything else is Optimise.</p>
+      <p><b>5k hit.</b> Already hit 5k where hit2 = 1 in HITS master data; everything else shows as Potential.</p>
+      <p><b>GL and GM.</b> From the seller-manager mapping (GL is the growth consultant).</p>
+    </details>
+  </div>
+</div>
 <div id="arrPane" hidden>
   <div class="subtabs"><button id="stDaily" aria-pressed="true">Day-wise ARR</button><button id="stTarget" aria-pressed="false">ARR vs Target</button></div>
   <div id="dailyPane">
@@ -426,6 +466,89 @@ setInterval(load, 15 * 60 * 1000);
     .then(function (r) { if (!r.ok) throw new Error('No day-wise ARR data yet. It appears after the next refresh.'); return r.json(); })
     .then(function (d) { D = d; init(); render(); })
     .catch(function (e) { $('dNote').textContent = String(e.message || e); });
+})();
+</script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var D = null, sort = { k: 's7', dir: 1 }, filt = 'all', gmf = '', h5 = '';
+  var tM = $('tabMgmt'), tT = $('tabTS'), tA = $('tabARR'), pM = $('mgmtPane'), pT = $('tsPane'), pA = $('arrPane');
+  function showM() {
+    pT.hidden = true; pA.hidden = true; pM.hidden = false;
+    tT.setAttribute('aria-pressed', 'false'); tA.setAttribute('aria-pressed', 'false'); tM.setAttribute('aria-pressed', 'true');
+    try { history.replaceState(null, '', '#mgmt'); } catch (e) {}
+  }
+  function hideM() { pM.hidden = true; tM.setAttribute('aria-pressed', 'false'); }
+  tM.addEventListener('click', showM); tT.addEventListener('click', hideM); tA.addEventListener('click', hideM);
+  if (location.hash === '#mgmt') showM();
+
+  var cols = [['name', 'Seller name', 1], ['id', 'Seller ID', 1], ['gl', 'GL name', 1], ['gm', 'GM name', 1], ['w1spend', 'W-1 spend (pre-tax)', 0],
+    ['best', 'Best pnl', 0], ['w1', 'W-1 pnl', 0], ['s7', 'Last 7d S/GMV', 0], ['status', 'Status', 1], ['hitL', '5k hit', 1]];
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function pct(v) { return v == null ? '—' : v.toFixed(1) + '%'; }
+  function status(r) { if (r.s7 == null || r.prior == null || r.w1 == null) return 'na'; return (r.s7 < r.prior && r.w1 >= 5) ? 'up' : 'opt'; }
+
+  function render() {
+    if (!D) return;
+    var rows = D.rows.map(function (r) {
+      var o = {}; for (var k in r) o[k] = r[k];
+      o.status = status(r); o.hitL = r.hit5k ? 'Already hit 5k' : 'Potential'; return o;
+    });
+    var view = rows.filter(function (r) { return (filt === 'all' || r.status === filt) && (!gmf || r.gm === gmf) && (!h5 || r.hitL === h5); });
+    view.sort(function (a, b) {
+      var x = a[sort.k], y = b[sort.k];
+      if (x == null) return 1; if (y == null) return -1;
+      if (typeof x === 'string') return sort.dir * x.localeCompare(y);
+      return sort.dir * (x - y);
+    });
+    var up = rows.filter(function (r) { return r.status === 'up'; }).length, opt = rows.filter(function (r) { return r.status === 'opt'; }).length;
+    $('mgStats').innerHTML = [['Accounts', rows.length], ['Scale up', up], ['Optimise', opt]].map(function (a) {
+      return '<div class="dtile"><div class="k">' + a[0] + '</div><div class="v">' + a[1] + '</div></div>';
+    }).join('');
+    var h = '<thead><tr>' + cols.map(function (c) {
+      return '<th class="srt' + (c[2] ? ' l' : '') + '" data-k="' + c[0] + '">' + c[1] + (sort.k === c[0] ? (sort.dir > 0 ? ' ↑' : ' ↓') : '') + '</th>';
+    }).join('') + '</tr></thead><tbody>';
+    view.forEach(function (r) {
+      h += '<tr>' + cols.map(function (c) {
+        var k = c[0], cls = c[2] ? 'l' : '', v = r[k];
+        if (k === 'status') {
+          var t = r.status === 'up' ? 'Scale up' : r.status === 'opt' ? 'Optimise' : 'No signal';
+          return '<td class="l"><span class="mgp ' + r.status + '">' + t + '</span>' + (r.prior != null ? '<small class="pr">Prior 7d S/GMV ' + r.prior.toFixed(1) + '%</small>' : '') + '</td>';
+        }
+        if (k === 'best' || k === 'w1') return '<td class="' + (v != null && v < 0 ? 'neg' : '') + '">' + pct(v) + '</td>';
+        if (k === 's7') return '<td>' + pct(v) + '</td>';
+        if (k === 'w1spend') return '<td>' + (v == null ? '—' : '₹' + v.toLocaleString('en-IN')) + '</td>';
+        if (k === 'id') return '<td class="l idc">' + esc(v) + '</td>';
+        return '<td class="' + cls + '">' + (v == null ? '—' : esc(v)) + '</td>';
+      }).join('') + '</tr>';
+    });
+    $('mgTbl').innerHTML = h + '</tbody>';
+  }
+
+  $('mgTbl').addEventListener('click', function (e) {
+    var th = e.target.closest('th'); if (!th) return;
+    var k = th.dataset.k; sort = sort.k === k ? { k: k, dir: -sort.dir } : { k: k, dir: 1 }; render();
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.mgchip'), function (b) {
+    b.addEventListener('click', function () {
+      filt = b.dataset.f;
+      Array.prototype.forEach.call(document.querySelectorAll('.mgchip'), function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      render();
+    });
+  });
+  $('mgGM').onchange = function (e) { gmf = e.target.value; render(); };
+  $('mgH5').onchange = function (e) { h5 = e.target.value; render(); };
+
+  fetch('/api/data?set=mgmt')
+    .then(function (r) { if (!r.ok) throw new Error('No management board data yet. It appears after the next refresh.'); return r.json(); })
+    .then(function (d) {
+      D = d;
+      var gms = []; d.rows.forEach(function (r) { if (r.gm && gms.indexOf(r.gm) < 0) gms.push(r.gm); }); gms.sort();
+      $('mgGM').innerHTML = '<option value="">All GMs</option>' + gms.map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('');
+      $('mgAsof').textContent = 'Updated ' + new Date(d.generated_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }) + ' IST. Refreshes every 4 hours with the rest of the dashboard.';
+      render();
+    })
+    .catch(function (e) { $('mgAsof').textContent = String(e.message || e); });
 })();
 </script>
 </body>
