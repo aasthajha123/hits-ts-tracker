@@ -75,6 +75,7 @@ details{color:var(--muted);font-size:12px}details p{margin:6px 0}
 .dw tr.s td{color:var(--muted)}
 .dw tr.tot td{font-weight:700}
 .dw th.dd{color:var(--muted);font-weight:500}
+.dw td.gok{color:var(--ok);font-weight:700;background:color-mix(in srgb,var(--ok) 14%,transparent)}
 .dw td.l,.dw th.l{text-align:left}
 .dw th.srt{cursor:pointer}
 .dw .neg{color:var(--bad)}
@@ -434,7 +435,7 @@ setInterval(load, 15 * 60 * 1000);
     mon = ms[0];
     $('dMon').innerHTML = ms.map(function (m) { return '<option value="' + m + '">' + ymLabel(m) + '</option>'; }).join('');
     $('dGMf').innerHTML = '<option value="">All GMs</option>' + D.gms.slice().sort().map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('');
-    $('dNote').textContent = 'Total ARR (arr_overall) of all HITS accounts per day, grouped by GM or GL. Data up to ' + dLabel(D.asof) + '. Today can look low because the day\'s ARR is still coming in. Click a row to see its accounts.';
+    $('dNote').textContent = 'Total ARR (arr_overall) of all HITS accounts per day, grouped by GM or GL. Data up to ' + dLabel(D.asof) + '. Today can look low because the day\'s ARR is still coming in. Click a row to see its accounts. In the GL view, ARR of 100,000 or more is shown in green.';
   }
 
   function render() {
@@ -469,16 +470,17 @@ setInterval(load, 15 * 60 * 1000);
       ['Accounts', String(cnt), gs.length + ' ' + by + ' groups']
     ].map(function (t) { return '<div class="dtile"><div class="k">' + t[0] + '</div><div class="v">' + t[1] + '</div><div class="n">' + t[2] + '</div></div>'; }).join('');
 
-    function cells(a, av) {
-      return '<td>' + f(a[last]) + '</td><td>' + f(a[last - 1]) + '</td><td>' + (av ? fmt.format(av) : '–') + '</td>' +
-        idx.map(function (i) { return '<td>' + f(a[i]) + '</td>'; }).join('');
+    function cells(a, av, hl) {
+      function c(v, txt) { return '<td' + (hl && v >= 100000 ? ' class="gok"' : '') + '>' + txt + '</td>'; }
+      return c(a[last], f(a[last])) + c(a[last - 1], f(a[last - 1])) + c(av, av ? fmt.format(av) : '–') +
+        idx.map(function (i) { return c(a[i], f(a[i])); }).join('');
     }
     var h = '<thead><tr><th>' + by + '</th><th>Accounts</th><th>Today</th><th>Yesterday</th><th>Month avg</th>' +
       idx.map(function (i) { return '<th class="dd">' + days[i].d + '</th>'; }).join('') + '</tr></thead><tbody>';
     h += '<tr class="tot"><td>All</td><td>' + cnt + '</td>' + cells(all, avg(all)) + '</tr>';
     gs.forEach(function (g) {
       var key = by + '|' + g.k, isOpen = !!open[key];
-      h += '<tr class="g" data-k="' + encodeURIComponent(key) + '"><td>' + (isOpen ? '▾ ' : '▸ ') + esc(g.k) + '</td><td>' + g.list.length + '</td>' + cells(g.a, g.avg) + '</tr>';
+      h += '<tr class="g" data-k="' + encodeURIComponent(key) + '"><td>' + (isOpen ? '▾ ' : '▸ ') + esc(g.k) + '</td><td>' + g.list.length + '</td>' + cells(g.a, g.avg, by === 'GL') + '</tr>';
       if (isOpen) g.list.forEach(function (x) {
         h += '<tr class="s"><td>' + esc(x.name) + ' <small>(' + (by === 'GM' ? 'GL ' : 'GM ') + esc(x.other) + ')</small></td><td></td>' + cells(x.a, x.avg) + '</tr>';
       });
