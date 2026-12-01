@@ -326,7 +326,7 @@ setInterval(load, 15 * 60 * 1000);
       <p><b>Buckets.</b> The model gives each seller a predicted rating each day: Promoter, Watch or Detractor. Sellers with no recent signal have no rating and are left out of the NPS.</p>
       <p><b>NPS.</b> (Promoters minus Detractors) divided by (Promoters + Watch + Detractors), times 100. This matches the predicted NPS in the Seller Pulse POC table.</p>
       <p><b>Last month.</b> Same formula on each seller's actual last-month rating: 9 or 10 is a promoter, 1 to 4 is a detractor, divided by sellers with a last-month rating. Change is NPS minus last month.</p>
-      <p><b>Day columns.</b> NPS for each day since 12 Nov. Days before that covered only a small pilot group and are left out. Click a row to see its sellers, lowest rating first.</p>
+      <p><b>Sellers.</b> Click a row to see its sellers, lowest rating first.</p>
     </details>
   </div>
 </div>
@@ -636,14 +636,12 @@ setInterval(load, 15 * 60 * 1000);
     ].map(function (t) { return '<div class="dtile"><div class="k">' + t[0] + '</div><div class="v">' + t[1] + '</div><div class="n">' + t[2] + '</div></div>'; }).join('');
 
     var cols = [['name', by, 1], ['total', 'Sellers'], ['rated', 'With signal'], ['p', 'Promoters'], ['w', 'Watch'], ['x', 'Detractors'], ['nps', 'NPS'], ['lm', 'Last month'], ['delta', 'Change']];
-    var h = '<thead><tr>' + cols.map(function (c) { return '<th class="srt' + (c[2] ? ' l' : '') + '" data-k="' + c[0] + '">' + c[1] + (sortK === c[0] ? (sortDir > 0 ? ' ↑' : ' ↓') : '') + '</th>'; }).join('') +
-      D.days.slice(T0).map(function (d) { return '<th class="dd">' + dLabel(d) + '</th>'; }).join('') + '</tr></thead><tbody>';
-    var ncols = cols.length + (D.days.length - T0);
+    var h = '<thead><tr>' + cols.map(function (c) { return '<th class="srt' + (c[2] ? ' l' : '') + '" data-k="' + c[0] + '">' + c[1] + (sortK === c[0] ? (sortDir > 0 ? ' ↑' : ' ↓') : '') + '</th>'; }).join('') + '</tr></thead><tbody>';
+    var ncols = cols.length;
     ents.forEach(function (r) {
       var key = by + '|' + r.name, isOpen = !!open[key];
       h += '<tr class="g" data-k="' + encodeURIComponent(key) + '"><td class="l nm">' + (isOpen ? '▾ ' : '▸ ') + esc(r.name) + '</td><td>' + r.total + '</td><td>' + r.rated + '</td><td>' + r.p + '</td><td>' + r.w + '</td><td>' + r.x +
-        '</td><td class="' + cls(r.nps) + '">' + f1(r.nps) + '</td><td>' + f1(r.lm) + '</td><td class="' + (r.delta != null && r.delta < 0 ? 'neg' : '') + '">' + sg(r.delta) + '</td>' +
-        r.e.d.slice(T0).map(function (c) { var v = nps(c[0], c[1], c[2]); return '<td class="' + cls(v) + '">' + f1(v) + '</td>'; }).join('') + '</tr>';
+        '</td><td class="' + cls(r.nps) + '">' + f1(r.nps) + '</td><td>' + f1(r.lm) + '</td><td class="' + (r.delta != null && r.delta < 0 ? 'neg' : '') + '">' + sg(r.delta) + '</td></tr>';
       if (isOpen) {
         var list = all.filter(function (s) { return by === 'GL' ? s.gl === r.name : s.g === r.name; });
         h += '<tr class="s"><td class="nsl" colspan="' + ncols + '">' + (list.length ? list.map(function (s) {
