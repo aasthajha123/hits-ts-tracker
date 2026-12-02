@@ -193,12 +193,28 @@ function renderTeam(secId, list, title, who, key) {
       }
       out.push(tr);
       if (o && o.name === r.name) {
-        const sellers = D.sellers.filter((s) => s[key] === r.name && (o.field === 'eligible' || s.status === statusOf[o.field])).sort((a, b) => b.spend_7d - a.spend_7d);
         const other = key === 'gm' ? 'gc' : 'gm';
+        const base = D.sellers.filter((s) => s[key] === r.name && (o.field === 'eligible' || s.status === statusOf[o.field]));
+        const opts = [...new Set(base.map((s) => s[other]).filter(Boolean))].sort((x, y) => x.localeCompare(y));
+        if (o.f && !opts.includes(o.f)) o.f = '';
+        const sk = o.sk || 'spend_7d', sd = o.sd || -1;
+        const sellers = base.filter((s) => !o.f || s[other] === o.f).sort((x, y) => {
+          const a = x[sk], b = y[sk];
+          if (typeof a === 'number' || typeof b === 'number') return sd * ((a || 0) - (b || 0));
+          return sd * String(a || '').localeCompare(String(b || ''));
+        });
+        const otherLab = other === 'gc' ? 'GL' : 'GM';
+        const fsel = h('select', { 'aria-label': 'Filter by ' + otherLab }, h('option', { value: '' }, 'All'), opts.map((n) => h('option', { value: n }, n)));
+        fsel.value = o.f || '';
+        fsel.onchange = () => { o.f = fsel.value; draw(); };
+        const th = (lab, k, c) => h('th', { class: 'srt' + (c ? ' ' + c : ''), style: 'cursor:pointer', title: 'Click to sort',
+          onclick: () => { if ((o.sk || 'spend_7d') === k) o.sd = -(o.sd || -1); else { o.sk = k; o.sd = k === 'spend_7d' ? -1 : 1; } draw(); } },
+          lab + (sk === k ? (sd > 0 ? ' ↑' : ' ↓') : ''));
         out.push(h('tr', { class: 'detail' }, h('td', { colspan: '5' },
           h('div', { class: 'dh' }, `${titles[o.field]} for ${r.name} (${sellers.length})`),
+          h('div', { class: 'filters' }, h('label', { class: 'fl' }, otherLab, fsel)),
           h('table', { class: 'sub-t' },
-            h('thead', {}, h('tr', {}, h('th', {}, 'Seller'), h('th', {}, other.toUpperCase()), h('th', { class: 'n' }, '7-day spend (₹, pre-tax)'), h('th', {}, 'TS status'), h('th', {}, 'TS date'))),
+            h('thead', {}, h('tr', {}, th('Seller', 'display_name'), th(otherLab, other), th('7-day spend (₹, pre-tax)', 'spend_7d', 'n'), th('TS status', 'status'), th('TS date', 'ts_date'))),
             h('tbody', {}, sellers.map((s) => h('tr', {}, h('td', {}, s.display_name), h('td', {}, s[other]), h('td', { class: 'n' }, fmt.format(s.spend_7d)), h('td', {}, statusPill(s.status)), h('td', {}, s.ts_date || '–'))))))));
       }
     }
