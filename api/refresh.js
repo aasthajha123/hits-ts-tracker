@@ -45,6 +45,10 @@ async function runQuery(headers, query, db = METABASE_DB_ID) {
   return body.data.rows.map((row) => Object.fromEntries(cols.map((c, i) => [c, row[i]])));
 }
 
+// Manual GM overrides: GL (lower case) -> GM. Applied to every dashboard section except NPS.
+const GM_OVERRIDE = { 'harsh pratapsingh': 'Umesh Sahu' };
+const fixGm = (rows, glKey = 'gc') => { for (const r of rows) { const g = GM_OVERRIDE[String(r[glKey] || '').toLowerCase()]; if (g) r.gm = g; } return rows; };
+
 export default async function handler(req, res) {
   const secret = process.env.CRON_SECRET;
   if (!secret || req.headers.authorization !== `Bearer ${secret}`) {
@@ -61,6 +65,7 @@ export default async function handler(req, res) {
       runQuery(headers, sql('sellers.sql')),
       runQuery(headers, sql('priority.sql')),
     ]);
+    fixGm(sellers); fixGm(priority);
     const data = {
       generated_at: new Date().toISOString(),
       week_start: meta[0].week_start,
@@ -79,7 +84,7 @@ export default async function handler(req, res) {
     // ARR section: its own try/catch so an ARR problem never blocks the TS data above.
     let arrInfo = null;
     try {
-      const arrRows = await runQuery(headers, sql('arr.sql'));
+      const arrRows = fixGm(await runQuery(headers, sql('arr.sql')));
       const gms = [...new Set(arrRows.map((r) => r.gm))].sort();
       const gcs = [...new Set(arrRows.map((r) => r.gc))].sort();
       const arr = { asof: arrRows.length ? arrRows[0].asof : null, gms, gcs, sel: [], rows: [] };
@@ -94,7 +99,7 @@ export default async function handler(req, res) {
         allowOverwrite: true,
         cacheControlMaxAge: 60,
       });
-      const dRows = await runQuery(headers, sql('arr_daily.sql'));
+      const dRows = fixGm(await runQuery(headers, sql('arr_daily.sql')));
       const dgms = [...new Set(dRows.map((r) => r.gm))].sort();
       const dgcs = [...new Set(dRows.map((r) => r.gc))].sort();
       const daily = {
@@ -119,7 +124,7 @@ export default async function handler(req, res) {
     // Management board: own try/catch too. It reads saved questions, so it runs on the database those questions belong to.
     let mgmtInfo = null;
     try {
-      const mRows = await runQuery(headers, sql('mgmt.sql'), Number(process.env.METABASE_MGMT_DB_ID || 6));
+      const mRows = fixGm(await runQuery(headers, sql('mgmt.sql'), Number(process.env.METABASE_MGMT_DB_ID || 6)), 'gl');
       const mgmt = {
         generated_at: new Date().toISOString(),
         rows: mRows.map((r) => ({
