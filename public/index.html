@@ -101,6 +101,34 @@ details{color:var(--muted);font-size:12px}details p{margin:6px 0}
 .nsl .r{min-width:90px}
 .nsl .nn{min-width:120px;font-variant-numeric:tabular-nums;color:var(--muted)}
 .nsl small{display:block;color:var(--muted);font-size:12px}
+#cohPane{max-width:1200px;margin:0 auto;padding:12px 16px 40px}
+#cohPane h2{margin:8px 0 4px;font-size:20px}
+#cohPane h3{margin:24px 0 4px;font-size:16px}
+.dscroll.tall{max-height:34rem;overflow:auto}
+.coh tr.cr{cursor:pointer;font-weight:600}
+.coh tr.cr.sel td:first-child{box-shadow:inset 3px 0 0 var(--fg)}
+.coh tr.tgt td{color:var(--muted);font-style:italic}
+.coh tr.act td{font-size:12px;font-weight:600;background:color-mix(in srgb,var(--fg) 5%,transparent)}
+.coh tr.sr td{font-size:12px;color:var(--fg)}
+.coh tr.sr.dr td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
+#cohPane td.ok{background:color-mix(in srgb,var(--ok) 18%,transparent)}
+#cohPane td.warn{background:color-mix(in srgb,var(--warn) 18%,transparent)}
+#cohPane td.bad{background:color-mix(in srgb,var(--bad) 15%,transparent)}
+#cohPane td.nil{color:var(--muted)}
+#cohPane td.flag{color:var(--bad);font-weight:700}
+#cohPane .dw td:first-child{max-width:16rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cohPane .dw th{white-space:nowrap}
+#cohPane .tm tr.tot td{font-weight:700;border-top:2px solid var(--line)}
+#cohPane .tm tr.det>td{text-align:left;background:color-mix(in srgb,var(--fg) 4%,transparent)}
+#cohPane button.cnt{font:inherit;background:none;border:0;color:inherit;cursor:pointer;text-decoration:underline dotted}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{font:inherit;font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.clg{display:flex;flex-wrap:wrap;gap:14px;color:var(--muted);font-size:12px;margin:4px 0}
+.clg i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+.clg i.dash{background:none;border-top:2px dashed var(--muted);height:0;vertical-align:3px}
+.cchart{position:relative;min-height:280px}
+.ctip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.15)}
 </style>
 </head>
 <body>
@@ -374,7 +402,7 @@ setInterval(load, 15 * 60 * 1000);
   </div>
 </div>
 <div id="arrPane" hidden>
-  <div class="subtabs"><button id="stDaily" aria-pressed="true">Day-wise ARR</button><button id="stTarget" aria-pressed="false">ARR vs Target</button></div>
+  <div class="subtabs"><button id="stDaily" aria-pressed="true">Day-wise ARR</button><button id="stTarget" aria-pressed="false">ARR vs Target</button><button id="stCoh" aria-pressed="false">HIT1 Cohorts</button></div>
   <div id="dailyPane">
     <h2>Day-wise ARR</h2>
     <p class="sub" id="dNote">Loading…</p>
@@ -386,6 +414,7 @@ setInterval(load, 15 * 60 * 1000);
     <div class="dtiles" id="dTiles"></div>
     <div class="dscroll"><table class="dw" id="dTbl"></table></div>
   </div>
+  <div id="cohPane" hidden><p class="sub">Loading…</p></div>
   <iframe id="arrFrame" title="ARR vs Target" data-src="/arr/" hidden></iframe>
 </div>
 <script>
@@ -695,6 +724,190 @@ setInterval(load, 15 * 60 * 1000);
       render();
     })
     .catch(function (e) { $('npAsof').textContent = String(e.message || e); });
+})();
+</script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var cp = $('cohPane'), stC = $('stCoh'), st = $('stDaily'), sg = $('stTarget'), dp = $('dailyPane'), fr = $('arrFrame');
+  var D = null, d = null, loading = false, sel = null, open = {}, tOpen = {};
+  var MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var nf = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
+  var cf = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function money(v) { return nf.format(Math.round(v)); }
+  function ymL(k) { k = String(k); return MN[+k.slice(4, 6) - 1] + ' ' + k.slice(0, 4); }
+  function monthAt(k, m) { var y = +String(k).slice(0, 4), mo = +String(k).slice(4, 6) - 1 + m; return MN[((mo % 12) + 12) % 12]; }
+  function pct(v) { return (v >= 0 ? '+' : '') + Math.round(v * 100) + '%'; }
+  function tone(v, t) { return (v == null || !t) ? '' : v / t >= 1 ? 'ok' : v / t >= 0.75 ? 'warn' : 'bad'; }
+  function lastM(c) { for (var i = 12; i >= 0; i--) if (c.m[i] != null) return i; return -1; }
+  function td(txt, cls) { return '<td' + (cls ? ' class="' + cls + '"' : '') + '>' + txt + '</td>'; }
+
+  function show() {
+    cp.hidden = false; dp.hidden = true; fr.hidden = true;
+    stC.setAttribute('aria-pressed', 'true'); st.setAttribute('aria-pressed', 'false'); sg.setAttribute('aria-pressed', 'false');
+    if (!D && !loading) load(); else render();
+  }
+  function hide() { cp.hidden = true; stC.setAttribute('aria-pressed', 'false'); }
+  stC.addEventListener('click', show);
+  st.addEventListener('click', hide);
+  sg.addEventListener('click', hide);
+
+  function load() {
+    loading = true;
+    fetch('/api/data?set=cohorts').then(function (r) { if (!r.ok) throw new Error('No cohort data yet (' + r.status + ')'); return r.json(); })
+      .then(function (j) { D = j; loading = false; derive(); render(); })
+      .catch(function (e) { loading = false; cp.innerHTML = '<p class="sub">' + esc(e.message) + '</p>'; });
+  }
+
+  function derive() {
+    var byK = {}; D.cohorts.forEach(function (c) { byK[c.k] = c; });
+    var drops = [];
+    D.sellers.forEach(function (s) {
+      var c = byK[s.k]; if (!c) return;
+      var last = lastM(c); if (last < 1) return;
+      var prev = s.a[last - 1] || 0, now = s.a[last] || 0;
+      if (prev >= 1000 && now <= prev * 0.5) drops.push({ s: s, k: s.k, last: last, prev: prev, now: now, change: (now - prev) / prev, lost: prev - now });
+    });
+    drops.sort(function (a, b) { return b.lost - a.lost; });
+    var overall = [], ov = [];
+    for (var i = 0; i <= 12; i++) {
+      var has = D.cohorts.filter(function (c) { return c.m[i] != null; });
+      var n = has.reduce(function (a, c) { return a + c.n; }, 0);
+      overall.push(n ? has.reduce(function (a, c) { return a + c.m[i] * c.n; }, 0) / n : null);
+    }
+    var on = 0, nt = 0;
+    D.cohorts.forEach(function (c) { var m = lastM(c); if (m >= 0 && D.target[m] != null) { nt++; if (c.m[m] >= D.target[m]) on++; } });
+    var active = D.sellers.filter(function (s) { return s.c > 0; }).length;
+    d = { byK: byK, drops: drops, overall: overall, on: on, nt: nt, active: active, arr: D.sellers.reduce(function (a, s) { return a + (s.c || 0); }, 0) };
+    if (!byK[sel]) {
+      var w = D.cohorts.filter(function (c) { return c.m[3] != null; });
+      sel = (w.length ? w[w.length - 1] : D.cohorts[D.cohorts.length - 1]).k; open[sel] = true;
+    }
+  }
+
+  function render() {
+    if (!D || !d) return;
+    var T = D.target, maxM = 0; D.cohorts.forEach(function (c) { maxM = Math.max(maxM, lastM(c)); });
+    var cols = []; for (var i = 0; i <= maxM; i++) cols.push(i);
+    var dropN = {}; d.drops.forEach(function (x) { dropN[x.k] = (dropN[x.k] || 0) + 1; });
+    var h = '<h2>HIT1 seller ARR by cohort</h2>';
+    h += '<p class="sub">' + d.on + ' of ' + d.nt + ' HIT cohorts are at or above target in their latest month. Click a cohort to see its sellers. Updated every refresh (4-hourly).</p>';
+    h += '<div class="dtiles">' +
+      '<div class="dtile"><div class="k">HIT sellers with ARR</div><div class="v">' + nf.format(D.sellers.length) + '</div><div class="n">across ' + D.cohorts.length + ' cohorts</div></div>' +
+      '<div class="dtile"><div class="k">Run-rate ARR, latest month</div><div class="v">' + cf.format(d.arr) + '</div><div class="n">' + ymL(D.latest) + ' to date, all HIT sellers</div></div>' +
+      '<div class="dtile"><div class="k">Sellers with ARR this month</div><div class="v">' + nf.format(d.active) + '</div><div class="n">' + Math.round(d.active / D.sellers.length * 100) + '% of all HIT sellers</div></div></div>';
+    h += '<h3>Average ARR per seller, by months since HIT</h3><p class="sub">Each row is a HIT cohort (first HIT month). Cells are coloured against the target row: green at or above, amber 75–99%, red below 75%. Target runs to m6. Sellers are listed by orders, most first. ⚑ marks a big ARR drop in the latest month.</p>';
+    h += '<div class="dscroll"><table class="dw coh"><thead><tr><th>Cohort</th><th>Sellers</th><th>Big drops</th>' + cols.map(function (i) { return '<th>m' + i + '</th>'; }).join('') + '</tr></thead><tbody>';
+    h += '<tr class="tgt"><td>Target</td><td></td><td></td>' + cols.map(function (i) { return td(T[i] == null ? '' : money(T[i])); }).join('') + '</tr>';
+    D.cohorts.forEach(function (c) {
+      var isOpen = !!open[c.k];
+      h += '<tr class="cr' + (c.k === sel ? ' sel' : '') + '" data-k="' + c.k + '" tabindex="0" aria-expanded="' + isOpen + '"><td>' + (isOpen ? '▾ ' : '▸ ') + ymL(c.k) + '</td>' + td(nf.format(c.n)) + td(dropN[c.k] ? '⚑ ' + dropN[c.k] : '', dropN[c.k] ? 'flag' : '') +
+        cols.map(function (i) { return td(c.m[i] == null ? '' : money(c.m[i]), tone(c.m[i], T[i])); }).join('') + '</tr>';
+      if (!isOpen) return;
+      var last = lastM(c), ss = D.sellers.filter(function (s) { return s.k === c.k; });
+      h += '<tr class="act"><td>Active sellers</td><td></td><td></td>' + cols.map(function (i) {
+        if (i > last) return td('');
+        var a = ss.filter(function (s) { return s.a[i] > 0; }).length; return td(a + ' (' + Math.round(a / c.n * 100) + '%)');
+      }).join('') + '</tr>';
+      var dm = {}; d.drops.forEach(function (x) { dm[x.s.i] = x; });
+      ss.forEach(function (s) {
+        var x = dm[s.i];
+        h += '<tr class="sr' + (x ? ' dr' : '') + '"><td title="' + esc(s.i) + '">' + esc(s.n || s.i) + '</td><td></td>' + td(x ? '⚑ ' + pct(x.change) : '', x ? 'flag' : '') +
+          cols.map(function (i) { return i > last ? td('') : s.a[i] == null ? td('', 'nil') : td(money(s.a[i]), tone(s.a[i], T[i])); }).join('') + '</tr>';
+      });
+    });
+    h += '</tbody></table></div>';
+
+    h += '<h3>' + d.drops.length + ' sellers with a big ARR drop</h3><p class="sub">Across all cohorts: ARR in the latest month fell to half or less of the month before, where the month before was at least 1,000. No ARR counts as 0. Sorted by ARR lost. The latest month (' + ymL(D.latest) + ') counts only through the last full week, annualised.</p>';
+    h += '<div class="dscroll tall"><table class="dw"><thead><tr><th>Seller</th><th>Cohort</th><th>Months</th><th>ARR before</th><th>ARR now</th><th>Change</th><th>ARR lost</th><th>Orders</th></tr></thead><tbody>' +
+      d.drops.map(function (x) { return '<tr><td title="' + esc(x.s.i) + '">' + esc(x.s.n || x.s.i) + '</td>' + td(ymL(x.k)) + td('m' + (x.last - 1) + ' → m' + x.last + ' (' + monthAt(x.k, x.last) + ')') + td(money(x.prev)) + td(money(x.now)) + td(pct(x.change), 'bad') + td(money(x.lost)) + td(nf.format(x.s.o || 0)) + '</tr>'; }).join('') + '</tbody></table></div>';
+
+    h += '<h3>Big drops by team: HITS vs Revenue</h3><p class="sub">The sellers from the big-drop list, split by their team in the HIT master data. Revenue team means the team is blank in the master data (the seller is in a cohort through hit2 = 1 only). Click a seller count to see those sellers.</p>';
+    var groups = {}, order = [];
+    d.drops.forEach(function (x) { if (!groups[x.k]) { groups[x.k] = []; order.push(x.k); } groups[x.k].push(x); });
+    order.sort();
+    var rows = order.map(function (k) { return [k, groups[k]]; }).concat([['Total', d.drops]]);
+    function split(list, t) { return list.filter(function (x) { return t === 'all' || (t === 'HITS') === (x.s.t === 'HITS'); }); }
+    function lostSum(l) { return l.reduce(function (a, x) { return a + x.lost; }, 0); }
+    h += '<div class="dscroll"><table class="dw tm"><thead><tr><th>Cohort</th><th>HITS sellers</th><th>HITS ARR lost</th><th>Revenue sellers</th><th>Revenue ARR lost</th><th>Total sellers</th><th>Total ARR lost</th></tr></thead><tbody>';
+    rows.forEach(function (r) {
+      var k = r[0], l = r[1];
+      function cc(t) { var sl = split(l, t), key = k + '|' + t, o = !!tOpen[key]; return td(sl.length ? '<button class="cnt" data-b="' + key + '">' + sl.length + (o ? ' ▾' : ' ▸') + '</button>' : '0') + td(money(lostSum(sl))); }
+      h += '<tr' + (k === 'Total' ? ' class="tot"' : '') + '>' + td(k === 'Total' ? 'All cohorts' : ymL(k)) + cc('HITS') + cc('Revenue') + cc('all') + '</tr>';
+      ['HITS', 'Revenue', 'all'].forEach(function (t) {
+        if (!tOpen[k + '|' + t]) return;
+        var sl = split(l, t);
+        h += '<tr class="det"><td colspan="7"><div class="sub">' + (t === 'all' ? 'All' : t) + ' sellers with a big drop' + (k === 'Total' ? ', all cohorts' : ', ' + ymL(k) + ' cohort') + ' · most ARR lost first</div><table class="dw"><thead><tr><th>Seller</th>' + (k === 'Total' ? '<th>Cohort</th>' : '') + '<th>ARR before</th><th>ARR now</th><th>Change</th><th>ARR lost</th></tr></thead><tbody>' +
+          sl.map(function (x) { return '<tr><td>' + esc(x.s.n || x.s.i) + '</td>' + (k === 'Total' ? td(ymL(x.k)) : '') + td(money(x.prev)) + td(money(x.now)) + td(pct(x.change), 'bad') + td(money(x.lost)) + '</tr>'; }).join('') + '</tbody></table></td></tr>';
+      });
+    });
+    h += '</tbody></table></div>';
+
+    h += '<h3>Cohort curves against target</h3><p class="sub">Average ARR per seller at each month since HIT. The Overall line is all cohorts combined, weighted by sellers. Pick a cohort to highlight it; hover to compare every cohort at that month. The latest month (' + ymL(D.latest) + ') is partial, annualised.</p>';
+    h += '<div class="chips">' + D.cohorts.map(function (c) { return '<button class="chip" data-k="' + c.k + '" aria-pressed="' + (c.k === sel) + '">' + ymL(c.k) + '</button>'; }).join('') + '</div>';
+    h += '<div class="clg"><span><i style="background:#c0701a"></i>Overall (all cohorts)</span><span><i style="background:#2f6fdb"></i>' + ymL(sel) + ' cohort</span><span><i class="dash"></i>Target</span><span><i style="background:#b9b4aa"></i>Other cohorts</span></div>';
+    h += '<div class="cchart" id="cohChart"></div>';
+    h += '<p class="sub">ARR = profit × 365 ÷ (80 × days in the month), the same formula as Metabase card 11020. The current month counts only through the last full week, annualised. Cohort = team HITS or hit2 = 1 in the HIT master data, excluding good sellers.</p>';
+    cp.innerHTML = h;
+    drawChart(maxM);
+  }
+
+  function drawChart(maxM) {
+    var box = $('cohChart'); if (!box) return;
+    var W = Math.max(300, box.clientWidth || 640), H = 300, m = { t: 16, r: 70, b: 40, l: 56 };
+    var T = D.target, ov = d.overall, real = D.cohorts;
+    var all = [];
+    real.forEach(function (c) { c.m.forEach(function (v) { if (v != null) all.push(v); }); });
+    T.concat(ov).forEach(function (v) { if (v != null) all.push(v); });
+    var yMax = Math.max.apply(null, all) * 1.05 || 1;
+    var x = function (i) { return m.l + (maxM ? i / maxM : 0) * (W - m.l - m.r); };
+    var y = function (v) { return H - m.b - v / yMax * (H - m.b - m.t); };
+    function path(arr) { var s = '', pen = false; for (var i = 0; i <= maxM; i++) { if (arr[i] == null) continue; s += (pen ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(arr[i]).toFixed(1); pen = true; } return s; }
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="display:block">';
+    for (var t = 0; t <= 5; t++) { var v = yMax * t / 5; svg += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="var(--line)"/><text x="' + (m.l - 6) + '" y="' + y(v) + '" dy="0.32em" text-anchor="end" fill="var(--muted)" font-size="11">' + cf.format(v) + '</text>'; }
+    for (var i = 0; i <= maxM; i += (W < 480 ? 2 : 1)) svg += '<text x="' + x(i) + '" y="' + (H - m.b + 16) + '" text-anchor="middle" fill="var(--muted)" font-size="11">m' + i + '</text>';
+    svg += '<text x="' + ((m.l + W - m.r) / 2) + '" y="' + (H - 4) + '" text-anchor="middle" fill="var(--muted)" font-size="11">Months since HIT</text>';
+    real.forEach(function (c) { if (c.k !== sel) svg += '<path d="' + path(c.m) + '" fill="none" stroke="#b9b4aa" stroke-width="1.5"/>'; });
+    svg += '<path d="' + path(T) + '" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 4"/>';
+    svg += '<path d="' + path(ov) + '" fill="none" stroke="#c0701a" stroke-width="2.5"/>';
+    var sc = d.byK[sel];
+    svg += '<path d="' + path(sc.m) + '" fill="none" stroke="#2f6fdb" stroke-width="2.5"/>';
+    for (var j = 0; j <= maxM; j++) if (sc.m[j] != null) svg += '<circle cx="' + x(j) + '" cy="' + y(sc.m[j]) + '" r="3.5" fill="#2f6fdb"/>';
+    function endLab(arr, txt, fill) { for (var q = maxM; q >= 0; q--) if (arr[q] != null) return '<text x="' + (x(q) + 8) + '" y="' + y(arr[q]) + '" dy="0.32em" fill="' + fill + '" font-size="11" font-weight="600">' + txt + '</text>'; return ''; }
+    svg += endLab(T, 'Target', 'var(--muted)') + endLab(sc.m, ymL(sel).slice(0, 3) + ' ' + sel.slice(2, 4), '#2f6fdb') + endLab(ov, 'Overall', '#c0701a');
+    svg += '<line id="cohHover" y1="' + m.t + '" y2="' + (H - m.b) + '" stroke="var(--muted)" visibility="hidden"/>';
+    svg += '<rect id="cohHit" x="' + m.l + '" y="' + m.t + '" width="' + (W - m.l - m.r) + '" height="' + (H - m.t - m.b) + '" fill="transparent"/></svg><div class="ctip" id="cohTip" hidden></div>';
+    box.innerHTML = svg;
+    var hit = $('cohHit'), hv = $('cohHover'), tip = $('cohTip');
+    hit.addEventListener('mousemove', function (ev) {
+      var r = box.querySelector('svg').getBoundingClientRect(), px = (ev.clientX - r.left) * (W / r.width), best = 0, bd = 1e9;
+      for (var i = 0; i <= maxM; i++) { var dd = Math.abs(x(i) - px); if (dd < bd) { bd = dd; best = i; } }
+      hv.setAttribute('x1', x(best)); hv.setAttribute('x2', x(best)); hv.setAttribute('visibility', 'visible');
+      var tg = T[best], rows = [];
+      real.forEach(function (c) { if (c.m[best] != null) rows.push({ n: ymL(c.k), v: c.m[best], me: c.k === sel }); });
+      rows.sort(function (a, b) { return b.v - a.v; });
+      var out = '<div class="sub">m' + best + ' · ARR per seller</div>';
+      if (tg != null) out += '<div><b>Target ' + money(tg) + '</b></div>';
+      if (ov[best] != null) out += '<div style="color:#c0701a"><b>Overall ' + money(ov[best]) + (tg ? ' (' + Math.round(ov[best] / tg * 100) + '%)' : '') + '</b></div>';
+      rows.forEach(function (r) { out += '<div' + (r.me ? ' style="color:#2f6fdb;font-weight:700"' : '') + '>' + r.n + '  ' + money(r.v) + (tg ? ' (' + Math.round(r.v / tg * 100) + '%)' : '') + '</div>'; });
+      tip.innerHTML = out; tip.hidden = false;
+      var sx = r.width / W, left = x(best) * sx + 12;
+      if (left + tip.offsetWidth > r.width) left = x(best) * sx - tip.offsetWidth - 12;
+      tip.style.left = Math.max(0, left) + 'px'; tip.style.top = (m.t * sx) + 'px';
+    });
+    hit.addEventListener('mouseleave', function () { tip.hidden = true; hv.setAttribute('visibility', 'hidden'); });
+  }
+
+  cp.addEventListener('click', function (e) {
+    var tr = e.target.closest('tr.cr'), b = e.target.closest('button.cnt'), ch = e.target.closest('button.chip');
+    if (b) { tOpen[b.dataset.b] = !tOpen[b.dataset.b]; render(); return; }
+    if (ch) { sel = ch.dataset.k; render(); return; }
+    if (tr) { var k = tr.dataset.k; if (open[k]) delete open[k]; else { open[k] = true; sel = k; } render(); }
+  });
+  cp.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('tr.cr')) { e.preventDefault(); e.target.click(); } });
+  var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (!cp.hidden && D) render(); }, 150); });
+  if (location.hash === '#cohorts') { $('tabARR').click(); show(); }
 })();
 </script>
 </body>
