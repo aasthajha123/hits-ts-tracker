@@ -144,6 +144,27 @@ export default async function handler(req, res) {
       console.error(mErr);
       mgmtInfo = { error: String(mErr.message || mErr) };
     }
+    // HIT1 seller ARR cohorts (Metabase card 11020 logic): own try/catch, runs on database 6.
+    let cohInfo = null;
+    try {
+      const cRows = await runQuery(headers, sql('cohorts.sql'), Number(process.env.METABASE_MGMT_DB_ID || 6));
+      const MS = Array.from({ length: 13 }, (_, i) => i);
+      const cohorts = { generated_at: new Date().toISOString(), latest: cRows.length ? cRows[0].latest : null,
+        target: [1859, 4035, 4960, 5824, 6647, 6971, 7435, null, null, null, null, null, null],
+        cohorts: cRows.map((r) => ({ k: r.hit_year_month, n: r.seller_count, m: MS.map((i) => r['m' + i]) })),
+        sellers: cRows.flatMap((r) => JSON.parse(r.sellers).map((x) => ({ i: x.i, n: x.n, k: r.hit_year_month, t: x.t, a: MS.map((i) => x['a' + i]), o: x.o, g: x.g, c: x.c }))) };
+      await put('ts-tracker/cohorts.json', JSON.stringify(cohorts), {
+        access: 'public',
+        contentType: 'application/json',
+        addRandomSuffix: false,
+        allowOverwrite: true,
+        cacheControlMaxAge: 60,
+      });
+      cohInfo = { cohorts: cohorts.cohorts.length, sellers: cohorts.sellers.length, latest: cohorts.latest };
+    } catch (cErr) {
+      console.error(cErr);
+      cohInfo = { error: String(cErr.message || cErr) };
+    }
     // NPS tracker (Seller Pulse, Metabase question 18504): own try/catch, runs on the database that holds poc_nps.
     let npsInfo = null;
     try {
@@ -174,7 +195,7 @@ export default async function handler(req, res) {
       console.error(nErr);
       npsInfo = { error: String(nErr.message || nErr) };
     }
-    return res.status(200).json({ ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, nps: npsInfo, url: blob.url });
+    return res.status(200).json({ ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, nps: npsInfo, url: blob.url });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: String(err.message || err) });
