@@ -1,8 +1,7 @@
 -- Flagging: HITS accounts (team = HITS, no good-seller tag) that spent on engagement campaigns in the last 3 days (today included)
 -- and had no sales campaign spend in the same window. Runs on Metabase database 23. Spend is pre-tax Meta spend from fb_marketing_insights.
--- eng3 / eng1 = engagement spend over the last 3 days (today included) / yesterday; eng_reach3 = engagement reach over the last 3 days (summed daily reach).
--- b_now = current total daily budget (campaigns + ad sets, latest hourly snapshot, same source as the Scaling Opportunity tab).
--- sales30 = OUTCOME_SALES spend over the last 30 days and last_sales = last day with sales spend, to separate accounts that stopped sales from ones that never ran it.
+-- spend3 = total spend over the last 3 days (today included). b_now = current total daily budget (campaigns + ad sets, latest hourly snapshot, same source as the Scaling Opportunity tab).
+-- payment_mode = who pays for the ads, from the seller's latest spend row in nushop.marketing_spends (logic of Metabase question 19154): Seller paid (seller_paid) or Nushop paid (nushop_postpaid).
 WITH nowt AS (
   SELECT CURRENT_DATE('Asia/Kolkata') d
 ),
@@ -23,11 +22,9 @@ f AS (
 agg AS (
   SELECT seller_id,
     SUM(IF(objective = 'OUTCOME_ENGAGEMENT' AND dt >= DATE_SUB(nowt.d, INTERVAL 3 DAY), spend, 0)) eng3,
-    SUM(IF(objective = 'OUTCOME_ENGAGEMENT' AND dt = DATE_SUB(nowt.d, INTERVAL 1 DAY), spend, 0)) eng1,
-    SUM(IF(objective = 'OUTCOME_ENGAGEMENT' AND dt >= DATE_SUB(nowt.d, INTERVAL 3 DAY), reach, 0)) eng_reach3,
+    SUM(IF(dt >= DATE_SUB(nowt.d, INTERVAL 3 DAY), spend, 0)) spend3,
     SUM(IF(objective = 'OUTCOME_SALES' AND dt >= DATE_SUB(nowt.d, INTERVAL 3 DAY), spend, 0)) sales3,
-    SUM(IF(objective = 'OUTCOME_SALES', spend, 0)) sales30,
-    MAX(IF(objective = 'OUTCOME_SALES' AND spend > 0, dt, NULL)) last_sales
+    COUNT(*) AS n_rows
   FROM f CROSS JOIN nowt
   GROUP BY 1
 ),
@@ -77,6 +74,17 @@ b_now AS (
   WHERE hr <= CURRENT_DATETIME('Asia/Kolkata') AND hr >= DATETIME_SUB(CURRENT_DATETIME('Asia/Kolkata'), INTERVAL 3 HOUR)
   QUALIFY ROW_NUMBER() OVER (PARTITION BY seller_id ORDER BY hr DESC) = 1
 ),
+pm AS (
+  SELECT CAST(seller_id AS STRING) seller_id,
+    CASE spend_type WHEN 'seller_paid' THEN 'Seller paid' WHEN 'nushop_postpaid' THEN 'Nushop paid' END AS payment_mode
+  FROM `blitzscale-prod-project.nushop.marketing_spends`
+  WHERE date IS NOT NULL
+    AND date < TIMESTAMP(DATE_ADD(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY), 'Asia/Kolkata')
+    AND spend > 0
+    AND spend_type IN ('seller_paid', 'nushop_postpaid')
+    AND CAST(seller_id AS STRING) IN (SELECT seller_id FROM sel)
+  QUALIFY ROW_NUMBER() OVER (PARTITION BY seller_id ORDER BY date DESC, _id DESC) = 1
+),
 mgr AS (
   SELECT CAST(sm.seller_id AS STRING) seller_id,
     ANY_VALUE(IF(sm.manager_type='growth_manager', REGEXP_REPLACE(TRIM(CONCAT(u.first_name,' ',IFNULL(u.last_name,''))), r'\s+', ' '), NULL)) gm,
@@ -95,16 +103,14 @@ SELECT a.seller_id,
   IFNULL(NULLIF(TRIM(gc.company), ''), IFNULL(TRIM(s.display_name), a.seller_id)) name,
   IFNULL(m.gl, 'Unassigned') gl,
   IFNULL(m.gm, 'Unassigned') gm,
-  CAST(ROUND(a.eng3) AS INT64) eng3,
-  CAST(ROUND(a.eng1) AS INT64) eng1,
-  CAST(a.eng_reach3 AS INT64) eng_reach3,
   CAST(ROUND(bn.budget) AS INT64) b_now,
-  CAST(ROUND(a.sales30) AS INT64) sales30,
-  CAST(a.last_sales AS STRING) last_sales
+  CAST(ROUND(a.spend3) AS INT64) spend3,
+  IFNULL(pm.payment_mode, 'No recorded spend') payment_mode
 FROM agg a
 LEFT JOIN gc ON gc.seller_id = a.seller_id
 LEFT JOIN b_now bn ON bn.seller_id = a.seller_id
+LEFT JOIN pm ON pm.seller_id = a.seller_id
 LEFT JOIN mgr m ON m.seller_id = a.seller_id
 LEFT JOIN `nushop.sellers` s ON s._id = a.seller_id
 WHERE a.eng3 > 0 AND a.sales3 = 0
-ORDER BY a.eng3 DESC
+ORDER BY a.spend3 DESC
