@@ -421,12 +421,17 @@ setInterval(load, 15 * 60 * 1000);
         <div><label for="flGL">GL</label><select id="flGL"><option value="">All GLs</option></select></div>
       </div>
       <div class="dscroll"><table class="dw" id="flTbl"></table></div>
+      <h2 style="font-size:20px;margin:28px 0 4px">Negative remittance</h2>
+      <p class="sub">HITS sellers (no good-seller tag) whose latest payment cycle shows a negative remittance of more than &#8377;10,000, meaning they owe that amount.</p>
+      <div class="dtiles" id="flNegStats"></div>
+      <div class="dscroll"><table class="dw" id="flNegTbl"></table></div>
       <details>
         <summary>How the columns are worked out</summary>
         <p><b>Who is listed.</b> Sellers in HITS master data (team = HITS, no good-seller tag) with engagement campaign spend in the last 3 days, today included, and no sales campaign spend in the same 3 days. Campaign type comes from the Meta campaign objective (engagement vs sales).</p>
         <p><b>Spend last 3 days.</b> Total pre-tax Meta spend over the last 3 days, today included.</p>
         <p><b>Budget.</b> Total daily budget across the seller's campaigns and ad sets from the latest hourly snapshot, the same source as the Scaling Opportunity tab. The default view shows accounts under &#8377;500; accounts with no budget data are left out of it but appear under All.</p>
         <p><b>Paid by.</b> Seller paid or Nushop paid, taken from the seller's latest spend record (the logic of Metabase question 19154). Shows No recorded spend if there is none.</p>
+        <p><b>Negative remittance.</b> The pending payable amount on the seller's latest payment cycle (nushop payment cycles, the data behind the Seller Remittance View). It is listed when that amount is below minus 10,000. The GM and GL filters above apply to this table too; the budget button does not.</p>
       </details>
     </div>
   </div>
@@ -1108,7 +1113,43 @@ setInterval(load, 15 * 60 * 1000);
     });
     if (!view.length) h += '<tr><td class="l" colspan="' + cols.length + '">No accounts match.</td></tr>';
     $('flTbl').innerHTML = h + '</tbody>';
+    renderNeg();
   }
+
+  var negSort = { k: 'neg_amount', dir: 1 };
+  var negCols = [['seller_id', 'Seller ID', 1], ['name', 'Seller name', 1], ['gl', 'GL', 1], ['gm', 'GM', 1], ['neg_amount', 'Negative remittance', 0], ['cycle_end', 'Latest cycle ended', 1]];
+  function negInr(v) { return v == null ? '—' : (v < 0 ? '-' : '') + '₹' + Math.abs(Math.round(v)).toLocaleString('en-IN'); }
+  function renderNeg() {
+    if (!D) return;
+    if (!D.neg_rows) { $('flNegStats').innerHTML = ''; $('flNegTbl').innerHTML = '<tbody><tr><td class="l">Negative remittance data is not available yet. It appears after the next refresh.</td></tr></tbody>'; return; }
+    var view = D.neg_rows.filter(function (r) { return (!gmf || r.gm === gmf) && (!glf || r.gl === glf); });
+    view.sort(function (a, b) {
+      var x = a[negSort.k], y = b[negSort.k];
+      if (x == null) return 1; if (y == null) return -1;
+      if (typeof x === 'string') return negSort.dir * x.localeCompare(y);
+      return negSort.dir * (x - y);
+    });
+    var total = view.reduce(function (a, r) { return a + (r.neg_amount || 0); }, 0);
+    $('flNegStats').innerHTML = [['Sellers with negative remittance', view.length, 'Latest cycle below minus ₹10,000'], ['Total negative remittance', negInr(total), 'Sum for the sellers shown']].map(function (a) {
+      return '<div class="dtile"><div class="k">' + a[0] + '</div><div class="v">' + a[1] + '</div><div class="n">' + a[2] + '</div></div>';
+    }).join('');
+    var h = '<thead><tr>' + negCols.map(function (c) {
+      return '<th class="srt' + (c[2] ? ' l' : '') + '" data-k="' + c[0] + '">' + c[1] + (negSort.k === c[0] ? (negSort.dir > 0 ? ' ↑' : ' ↓') : '') + '</th>';
+    }).join('') + '</tr></thead><tbody>';
+    view.forEach(function (r) {
+      h += '<tr>' + negCols.map(function (c) {
+        var k = c[0], v = r[k];
+        if (k === 'neg_amount') return '<td class="neg">' + negInr(v) + '</td>';
+        return '<td class="l">' + (v == null ? '—' : esc(v)) + '</td>';
+      }).join('') + '</tr>';
+    });
+    if (!view.length) h += '<tr><td class="l" colspan="' + negCols.length + '">No sellers match.</td></tr>';
+    $('flNegTbl').innerHTML = h + '</tbody>';
+  }
+  $('flNegTbl').addEventListener('click', function (e) {
+    var th = e.target.closest('th'); if (!th) return;
+    var k = th.dataset.k; negSort = negSort.k === k ? { k: k, dir: -negSort.dir } : { k: k, dir: (k === 'neg_amount' || k === 'name' || k === 'gl' || k === 'gm' || k === 'seller_id' || k === 'cycle_end') ? 1 : -1 }; renderNeg();
+  });
 
   $('flTbl').addEventListener('click', function (e) {
     var th = e.target.closest('th'); if (!th) return;
