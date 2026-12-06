@@ -978,8 +978,7 @@ setInterval(load, 15 * 60 * 1000);
       if (typeof x === 'string') return sort.dir * x.localeCompare(y);
       return sort.dir * (x - y);
     });
-    var flagBudget = rows.filter(function (r) { return r.status === 'flag'; }).reduce(function (a, r) { return a + (r.b_now || 0); }, 0);
-    $('scStats').innerHTML = [['Profitable accounts', rows.length, 'W-1 profit 5% or more'], ['Scale opportunity', cnt.flag, 'Better than breakeven, not scaled'], ['Already scaled', cnt.done, 'Budget up 10%+ since Sat 7 pm'], ['Not better than breakeven', cnt.no, 'Last 3d or yesterday at or above'], ['Budget on flagged', inr(flagBudget), 'Current daily budget, flagged accounts']].map(function (a) {
+    $('scStats').innerHTML = [['Profitable accounts', rows.length, 'W-1 profit 5% or more'], ['Scale opportunity', cnt.flag, 'Better than breakeven, not scaled'], ['Already scaled', cnt.done, 'Budget up 10%+ since Sat 7 pm'], ['Not better than breakeven', cnt.no, 'Last 3d or yesterday at or above']].map(function (a) {
       return '<div class="dtile"><div class="k">' + a[0] + '</div><div class="v">' + a[1] + '</div><div class="n">' + a[2] + '</div></div>';
     }).join('');
     var h = '<thead><tr>' + cols.map(function (c) {
