@@ -424,9 +424,9 @@ setInterval(load, 15 * 60 * 1000);
       <details>
         <summary>How the columns are worked out</summary>
         <p><b>Who is listed.</b> Sellers in HITS master data (team = HITS, no good-seller tag) with engagement campaign spend in the last 3 days, today included, and no sales campaign spend in the same 3 days. Campaign type comes from the Meta campaign objective (engagement vs sales).</p>
-        <p><b>Engagement spend and reach.</b> Pre-tax Meta spend on engagement campaigns over the last 3 days and yesterday. Reach is the sum of daily reach over the last 3 days, a rough count of how many people the ads were shown to.</p>
-        <p><b>Current budget.</b> Total daily budget across the seller's campaigns and ad sets from the latest hourly snapshot, the same source as the Scaling Opportunity tab. The default view shows accounts under &#8377;500; accounts with no budget data are left out of it but appear under All.</p>
-        <p><b>Sales history.</b> Sales campaign spend over the last 30 days and the last day it was running, so you can tell accounts that stopped sales from ones that never ran it.</p>
+        <p><b>Spend last 3 days.</b> Total pre-tax Meta spend over the last 3 days, today included.</p>
+        <p><b>Budget.</b> Total daily budget across the seller's campaigns and ad sets from the latest hourly snapshot, the same source as the Scaling Opportunity tab. The default view shows accounts under &#8377;500; accounts with no budget data are left out of it but appear under All.</p>
+        <p><b>Paid by.</b> Seller paid or Nushop paid, taken from the seller's latest spend record (the logic of Metabase question 19154). Shows No recorded spend if there is none.</p>
       </details>
     </div>
   </div>
@@ -1076,8 +1076,8 @@ setInterval(load, 15 * 60 * 1000);
   tF.addEventListener('click', showF);
   others.forEach(function (o) { var b = $(o[0]); if (b) b.addEventListener('click', hideF); });
 
-  var D = null, filt = 'low', gmf = '', glf = '', sort = { k: 'eng3', dir: -1 };
-  var cols = [['name', 'Seller', 1], ['gl', 'GL', 1], ['gm', 'GM', 1], ['b_now', 'Current budget', 0], ['eng3', 'Engagement spend 3d', 0], ['eng1', 'Engagement spend yesterday', 0], ['eng_reach3', 'Reach 3d', 0], ['sales30', 'Sales spend 30d', 0], ['last_sales', 'Last sales spend', 1]];
+  var D = null, filt = 'low', gmf = '', glf = '', sort = { k: 'spend3', dir: -1 };
+  var cols = [['seller_id', 'Seller ID', 1], ['name', 'Seller name', 1], ['gl', 'GL', 1], ['gm', 'GM', 1], ['b_now', 'Budget', 0], ['spend3', 'Spend last 3 days', 0], ['payment_mode', 'Paid by', 1]];
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function inr(v) { return v == null ? '—' : '₹' + Math.round(v).toLocaleString('en-IN'); }
   function num(v) { return v == null ? '—' : Math.round(v).toLocaleString('en-IN'); }
@@ -1093,8 +1093,7 @@ setInterval(load, 15 * 60 * 1000);
       if (typeof x === 'string') return sort.dir * x.localeCompare(y);
       return sort.dir * (x - y);
     });
-    var never = rows.filter(function (r) { return !(r.sales30 > 0); }).length;
-    $('flStats').innerHTML = [['Engagement-only accounts', rows.length, 'No sales spend in the last 3 days'], ['Budget under ₹500', rows.filter(low).length, 'Current daily budget'], ['Never ran sales (30d)', never, 'No sales spend in 30 days'], ['Stopped sales', rows.length - never, 'Sales spend earlier in the 30 days']].map(function (a) {
+    $('flStats').innerHTML = [['Engagement-only accounts', rows.length, 'No sales spend in the last 3 days'], ['Budget under ₹500', rows.filter(low).length, 'Current daily budget']].map(function (a) {
       return '<div class="dtile"><div class="k">' + a[0] + '</div><div class="v">' + a[1] + '</div><div class="n">' + a[2] + '</div></div>';
     }).join('');
     var h = '<thead><tr>' + cols.map(function (c) {
@@ -1103,9 +1102,7 @@ setInterval(load, 15 * 60 * 1000);
     view.forEach(function (r) {
       h += '<tr>' + cols.map(function (c) {
         var k = c[0], v = r[k];
-        if (k === 'b_now' || k === 'eng3' || k === 'eng1' || k === 'sales30') return '<td>' + inr(v) + '</td>';
-        if (k === 'eng_reach3') return '<td>' + num(v) + '</td>';
-        if (k === 'last_sales') return '<td class="l">' + (v ? esc(v) : 'Not in 30d') + '</td>';
+        if (k === 'b_now' || k === 'spend3') return '<td>' + inr(v) + '</td>';
         return '<td class="l">' + (v == null ? '—' : esc(v)) + '</td>';
       }).join('') + '</tr>';
     });
@@ -1115,7 +1112,7 @@ setInterval(load, 15 * 60 * 1000);
 
   $('flTbl').addEventListener('click', function (e) {
     var th = e.target.closest('th'); if (!th) return;
-    var k = th.dataset.k; sort = sort.k === k ? { k: k, dir: -sort.dir } : { k: k, dir: (k === 'name' || k === 'gl' || k === 'gm' || k === 'last_sales') ? 1 : -1 }; render();
+    var k = th.dataset.k; sort = sort.k === k ? { k: k, dir: -sort.dir } : { k: k, dir: (k === 'name' || k === 'gl' || k === 'gm' || k === 'seller_id' || k === 'payment_mode') ? 1 : -1 }; render();
   });
   Array.prototype.forEach.call(document.querySelectorAll('.flchip'), function (b) {
     b.addEventListener('click', function () {
