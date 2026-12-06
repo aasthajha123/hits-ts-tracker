@@ -3,6 +3,7 @@
 // Metabase login: either METABASE_API_KEY, or METABASE_USERNAME + METABASE_PASSWORD.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { createHash } from 'node:crypto';
 import { put } from '@vercel/blob';
 
 const METABASE_URL = (process.env.METABASE_URL || '').replace(/\/$/, '');
@@ -152,6 +153,23 @@ export default async function handler(req, res) {
       scInfo = { accounts: scRows.length };
     } catch (sErr) { console.error(sErr); scInfo = { error: String(sErr.message || sErr) }; }
 
+    // Flagging (private): HITS accounts running only engagement campaigns. Stored under a name derived from CRON_SECRET; served only with the access code.
+    let flInfo = null;
+    try {
+      const flRows = fixGm(await runQuery(headers, sql('flagging.sql')), 'gl');
+      const flName = createHash('sha256').update(process.env.CRON_SECRET + ':flagging').digest('hex').slice(0, 24);
+      await put(`ts-tracker/flagging-${flName}.json`, JSON.stringify({ generated_at: new Date().toISOString(), rows: flRows }), {
+        access: 'public',
+        contentType: 'application/json',
+        addRandomSuffix: false,
+        allowOverwrite: true,
+        cacheControlMaxAge: 60,
+      });
+      flInfo = { accounts: flRows.length };
+    } catch (fErr) {
+      console.error(fErr);
+      flInfo = { error: String(fErr.message || fErr) };
+    }
     // HIT1 seller ARR cohorts (Metabase card 11020 logic): own try/catch, runs on database 6.
     let cohInfo = null;
     try {
@@ -203,7 +221,7 @@ export default async function handler(req, res) {
       console.error(nErr);
       npsInfo = { error: String(nErr.message || nErr) };
     }
-    return res.status(200).json({ ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, scaling: scInfo, nps: npsInfo, url: blob.url });
+    return res.status(200).json({ ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, scaling: scInfo, flagging: flInfo, nps: npsInfo, url: blob.url });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: String(err.message || err) });
