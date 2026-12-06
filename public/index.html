@@ -425,6 +425,9 @@ setInterval(load, 15 * 60 * 1000);
       <div id="flSecNeg" hidden>
       <p class="sub">HITS sellers (no good-seller tag) whose latest payment cycle shows a negative remittance of more than &#8377;10,000, meaning they owe that amount.</p>
       <div class="dtiles" id="flNegStats"></div>
+      <h3 style="font-size:15px;margin:16px 0 6px">GM-wise negative remittance</h3>
+      <div class="dscroll"><table class="dw" id="flNegGm"></table></div>
+      <h3 style="font-size:15px;margin:16px 0 6px">Sellers</h3>
       <div class="dscroll"><table class="dw" id="flNegTbl"></table></div>
       </div>
       <details>
@@ -1119,7 +1122,7 @@ setInterval(load, 15 * 60 * 1000);
   }
 
   var negSort = { k: 'neg_amount', dir: 1 };
-  var negCols = [['seller_id', 'Seller ID', 1], ['name', 'Seller name', 1], ['gl', 'GL', 1], ['gm', 'GM', 1], ['neg_amount', 'Negative remittance', 0], ['cycle_end', 'Latest cycle ended', 1]];
+  var negCols = [['seller_id', 'Seller ID', 1], ['name', 'Seller name', 1], ['gl', 'GL', 1], ['gm', 'GM', 1], ['payment_mode', 'Paid by', 1], ['neg_amount', 'Negative remittance', 0], ['cycle_end', 'Latest cycle ended', 1]];
   function negInr(v) { return v == null ? '—' : (v < 0 ? '-' : '') + '₹' + Math.abs(Math.round(v)).toLocaleString('en-IN'); }
   function renderNeg() {
     if (!D) return;
@@ -1135,6 +1138,21 @@ setInterval(load, 15 * 60 * 1000);
     $('flNegStats').innerHTML = [['Sellers with negative remittance', view.length, 'Latest cycle below minus ₹10,000'], ['Total negative remittance', negInr(total), 'Sum for the sellers shown']].map(function (a) {
       return '<div class="dtile"><div class="k">' + a[0] + '</div><div class="v">' + a[1] + '</div><div class="n">' + a[2] + '</div></div>';
     }).join('');
+    var g = {};
+    view.forEach(function (r) {
+      var k = r.gm || 'Unassigned', o = g[k] || (g[k] = { gm: k, n: 0, tot: 0, sp: 0, np: 0, ot: 0 }), a = r.neg_amount || 0;
+      o.n++; o.tot += a;
+      if (r.payment_mode === 'Seller paid') o.sp += a; else if (r.payment_mode === 'Nushop paid') o.np += a; else o.ot += a;
+    });
+    var gms = Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) { return a.tot - b.tot; });
+    var gt = { n: 0, tot: 0, sp: 0, np: 0, ot: 0 };
+    gms.forEach(function (o) { gt.n += o.n; gt.tot += o.tot; gt.sp += o.sp; gt.np += o.np; gt.ot += o.ot; });
+    function gmRow(label, o, bold) {
+      var c = bold ? ' style="font-weight:600"' : '';
+      return '<tr' + c + '><td class="l">' + esc(label) + '</td><td>' + o.n + '</td><td class="neg">' + negInr(o.tot) + '</td><td>' + negInr(o.sp) + '</td><td>' + negInr(o.np) + '</td><td>' + negInr(o.ot) + '</td></tr>';
+    }
+    $('flNegGm').innerHTML = '<thead><tr><th class="l">GM</th><th>Sellers</th><th>Total negative remittance</th><th>Seller paid</th><th>Nushop paid</th><th>No spend record</th></tr></thead><tbody>' +
+      (gms.length ? gms.map(function (o) { return gmRow(o.gm, o, false); }).join('') + gmRow('All GMs', gt, true) : '<tr><td class="l" colspan="6">No sellers match.</td></tr>') + '</tbody>';
     var h = '<thead><tr>' + negCols.map(function (c) {
       return '<th class="srt' + (c[2] ? ' l' : '') + '" data-k="' + c[0] + '">' + c[1] + (negSort.k === c[0] ? (negSort.dir > 0 ? ' ↑' : ' ↓') : '') + '</th>';
     }).join('') + '</tr></thead><tbody>';
