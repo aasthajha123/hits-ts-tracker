@@ -414,17 +414,19 @@ setInterval(load, 15 * 60 * 1000);
     </form>
     <div id="flBody" hidden>
       <p class="sub" id="flAsof"></p>
+      <div class="dctl"><div><label>Section</label><span><button class="mgchip flsec" data-s="eng" aria-pressed="true">Low spend flag</button> <button class="mgchip flsec" data-s="neg" aria-pressed="false">Negative remittance</button></span></div></div>
       <div class="dtiles" id="flStats"></div>
       <div class="dctl">
-        <div><label>Show</label><span><button class="mgchip flchip" data-f="low" aria-pressed="true">Budget under &#8377;500</button> <button class="mgchip flchip" data-f="all" aria-pressed="false">All engagement-only accounts</button></span></div>
+        <div id="flShowBox"><label>Show</label><span><button class="mgchip flchip" data-f="low" aria-pressed="true">Budget under &#8377;500</button> <button class="mgchip flchip" data-f="all" aria-pressed="false">All engagement-only accounts</button></span></div>
         <div><label for="flGM">GM</label><select id="flGM"><option value="">All GMs</option></select></div>
         <div><label for="flGL">GL</label><select id="flGL"><option value="">All GLs</option></select></div>
       </div>
       <div class="dscroll"><table class="dw" id="flTbl"></table></div>
-      <h2 style="font-size:20px;margin:28px 0 4px">Negative remittance</h2>
+      <div id="flSecNeg" hidden>
       <p class="sub">HITS sellers (no good-seller tag) whose latest payment cycle shows a negative remittance of more than &#8377;10,000, meaning they owe that amount.</p>
       <div class="dtiles" id="flNegStats"></div>
       <div class="dscroll"><table class="dw" id="flNegTbl"></table></div>
+      </div>
       <details>
         <summary>How the columns are worked out</summary>
         <p><b>Who is listed.</b> Sellers in HITS master data (team = HITS, no good-seller tag) with engagement campaign spend in the last 3 days, today included, and no sales campaign spend in the same 3 days. Campaign type comes from the Meta campaign objective (engagement vs sales).</p>
@@ -1151,6 +1153,12 @@ setInterval(load, 15 * 60 * 1000);
     var k = th.dataset.k; negSort = negSort.k === k ? { k: k, dir: -negSort.dir } : { k: k, dir: (k === 'neg_amount' || k === 'name' || k === 'gl' || k === 'gm' || k === 'seller_id' || k === 'cycle_end') ? 1 : -1 }; renderNeg();
   });
 
+  function setSec(s) {
+    var neg = s === 'neg';
+    $('flStats').hidden = neg; $('flTbl').parentNode.hidden = neg; $('flShowBox').hidden = neg; $('flSecNeg').hidden = !neg;
+    Array.prototype.forEach.call(document.querySelectorAll('.flsec'), function (x) { x.setAttribute('aria-pressed', String(x.dataset.s === s)); });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.flsec'), function (b) { b.addEventListener('click', function () { setSec(b.dataset.s); }); });
   $('flTbl').addEventListener('click', function (e) {
     var th = e.target.closest('th'); if (!th) return;
     var k = th.dataset.k; sort = sort.k === k ? { k: k, dir: -sort.dir } : { k: k, dir: (k === 'name' || k === 'gl' || k === 'gm' || k === 'seller_id' || k === 'payment_mode') ? 1 : -1 }; render();
