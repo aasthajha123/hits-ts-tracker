@@ -157,15 +157,17 @@ export default async function handler(req, res) {
     let flInfo = null;
     try {
       const flRows = fixGm(await runQuery(headers, sql('flagging.sql')), 'gl');
+      let flNeg = null;
+      try { flNeg = fixGm(await runQuery(headers, sql('negremit.sql')), 'gl'); } catch (nErr) { console.error(nErr); }
       const flName = createHash('sha256').update(process.env.CRON_SECRET + ':flagging').digest('hex').slice(0, 24);
-      await put(`ts-tracker/flagging-${flName}.json`, JSON.stringify({ generated_at: new Date().toISOString(), rows: flRows }), {
+      await put(`ts-tracker/flagging-${flName}.json`, JSON.stringify({ generated_at: new Date().toISOString(), rows: flRows, neg_rows: flNeg }), {
         access: 'public',
         contentType: 'application/json',
         addRandomSuffix: false,
         allowOverwrite: true,
         cacheControlMaxAge: 60,
       });
-      flInfo = { accounts: flRows.length };
+      flInfo = { accounts: flRows.length, negative: flNeg ? flNeg.length : null };
     } catch (fErr) {
       console.error(fErr);
       flInfo = { error: String(fErr.message || fErr) };
