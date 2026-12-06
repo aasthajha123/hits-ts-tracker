@@ -132,7 +132,7 @@ details{color:var(--muted);font-size:12px}details p{margin:6px 0}
 </style>
 </head>
 <body>
-<div class="tabs" role="tablist"><button id="tabTS" aria-pressed="true">TS Tracker</button><button id="tabARR" aria-pressed="false">ARR vs Target</button><button id="tabMgmt" aria-pressed="false">Potential Management 5k</button><button id="tabNps" aria-pressed="false">NPS Tracker</button><button id="tabScale" aria-pressed="false">Scaling Opportunity</button></div>
+<div class="tabs" role="tablist"><button id="tabTS" aria-pressed="true">TS Tracker</button><button id="tabARR" aria-pressed="false">ARR vs Target</button><button id="tabMgmt" aria-pressed="false">Potential Management 5k</button><button id="tabNps" aria-pressed="false">NPS Tracker</button><button id="tabScale" aria-pressed="false">Scaling Opportunity</button><button id="tabFlag" aria-pressed="false" hidden>Flagging</button></div>
 <div id="tsPane">
 <div class="wrap">
   <header>
@@ -399,6 +399,36 @@ setInterval(load, 15 * 60 * 1000);
       <p><b>Flag.</b> Scale opportunity means both the last 3d and the yesterday S/GMV are below breakeven, yesterday had spend, and the current budget is less than 10% above the week-start budget. If the budget is up 10% or more since week start it shows as Already scaled. Sellers whose last 3d or yesterday S/GMV is at or above breakeven show as Not better than breakeven.</p>
       <p><b>GL and GM.</b> From the seller-manager mapping (GL is the growth consultant).</p>
     </details>
+  </div>
+</div>
+<div id="flPane" hidden>
+  <div class="wrap">
+    <header>
+      <h1>Flagging</h1>
+      <p class="sub">HITS accounts running only engagement campaigns, with no sales campaign spend in the last 3 days. Restricted view.</p>
+    </header>
+    <form id="flLock" class="dctl" autocomplete="off">
+      <div><label for="flCode">Access code</label><input id="flCode" type="password" autocomplete="off" style="font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--fg)"></div>
+      <div><button class="mgchip" type="submit">Unlock</button></div>
+      <p class="sub" id="flMsg" style="flex-basis:100%;margin:0"></p>
+    </form>
+    <div id="flBody" hidden>
+      <p class="sub" id="flAsof"></p>
+      <div class="dtiles" id="flStats"></div>
+      <div class="dctl">
+        <div><label>Show</label><span><button class="mgchip flchip" data-f="low" aria-pressed="true">Budget under &#8377;500</button> <button class="mgchip flchip" data-f="all" aria-pressed="false">All engagement-only accounts</button></span></div>
+        <div><label for="flGM">GM</label><select id="flGM"><option value="">All GMs</option></select></div>
+        <div><label for="flGL">GL</label><select id="flGL"><option value="">All GLs</option></select></div>
+      </div>
+      <div class="dscroll"><table class="dw" id="flTbl"></table></div>
+      <details>
+        <summary>How the columns are worked out</summary>
+        <p><b>Who is listed.</b> Sellers in HITS master data (team = HITS, no good-seller tag) with engagement campaign spend in the last 3 days, today included, and no sales campaign spend in the same 3 days. Campaign type comes from the Meta campaign objective (engagement vs sales).</p>
+        <p><b>Engagement spend and reach.</b> Pre-tax Meta spend on engagement campaigns over the last 3 days and yesterday. Reach is the sum of daily reach over the last 3 days, a rough count of how many people the ads were shown to.</p>
+        <p><b>Current budget.</b> Total daily budget across the seller's campaigns and ad sets from the latest hourly snapshot, the same source as the Scaling Opportunity tab. The default view shows accounts under &#8377;500; accounts with no budget data are left out of it but appear under All.</p>
+        <p><b>Sales history.</b> Sales campaign spend over the last 30 days and the last day it was running, so you can tell accounts that stopped sales from ones that never ran it.</p>
+      </details>
+    </div>
   </div>
 </div>
 <div id="mgmtPane" hidden>
@@ -1029,6 +1059,101 @@ setInterval(load, 15 * 60 * 1000);
       render();
     })
     .catch(function (e) { $('scAsof').textContent = String(e.message || e); });
+})();
+</script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var tF = $('tabFlag'), pF = $('flPane');
+  var others = [['tabTS', 'tsPane'], ['tabARR', 'arrPane'], ['tabMgmt', 'mgmtPane'], ['tabNps', 'npsPane'], ['tabScale', 'scPane']];
+  var KEY = 'flagCode';
+  function showF() {
+    others.forEach(function (o) { var p = $(o[1]), b = $(o[0]); if (p) p.hidden = true; if (b) b.setAttribute('aria-pressed', 'false'); });
+    pF.hidden = false; tF.setAttribute('aria-pressed', 'true');
+    try { history.replaceState(null, '', '#flagging'); } catch (e) {}
+  }
+  function hideF() { pF.hidden = true; tF.setAttribute('aria-pressed', 'false'); }
+  tF.addEventListener('click', showF);
+  others.forEach(function (o) { var b = $(o[0]); if (b) b.addEventListener('click', hideF); });
+
+  var D = null, filt = 'low', gmf = '', glf = '', sort = { k: 'eng3', dir: -1 };
+  var cols = [['name', 'Seller', 1], ['gl', 'GL', 1], ['gm', 'GM', 1], ['b_now', 'Current budget', 0], ['eng3', 'Engagement spend 3d', 0], ['eng1', 'Engagement spend yesterday', 0], ['eng_reach3', 'Reach 3d', 0], ['sales30', 'Sales spend 30d', 0], ['last_sales', 'Last sales spend', 1]];
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function inr(v) { return v == null ? '—' : '₹' + Math.round(v).toLocaleString('en-IN'); }
+  function num(v) { return v == null ? '—' : Math.round(v).toLocaleString('en-IN'); }
+  function low(r) { return r.b_now != null && r.b_now < 500; }
+
+  function render() {
+    if (!D) return;
+    var rows = D.rows;
+    var view = rows.filter(function (r) { return (filt === 'all' || low(r)) && (!gmf || r.gm === gmf) && (!glf || r.gl === glf); });
+    view.sort(function (a, b) {
+      var x = a[sort.k], y = b[sort.k];
+      if (x == null) return 1; if (y == null) return -1;
+      if (typeof x === 'string') return sort.dir * x.localeCompare(y);
+      return sort.dir * (x - y);
+    });
+    var never = rows.filter(function (r) { return !(r.sales30 > 0); }).length;
+    $('flStats').innerHTML = [['Engagement-only accounts', rows.length, 'No sales spend in the last 3 days'], ['Budget under ₹500', rows.filter(low).length, 'Current daily budget'], ['Never ran sales (30d)', never, 'No sales spend in 30 days'], ['Stopped sales', rows.length - never, 'Sales spend earlier in the 30 days']].map(function (a) {
+      return '<div class="dtile"><div class="k">' + a[0] + '</div><div class="v">' + a[1] + '</div><div class="n">' + a[2] + '</div></div>';
+    }).join('');
+    var h = '<thead><tr>' + cols.map(function (c) {
+      return '<th class="srt' + (c[2] ? ' l' : '') + '" data-k="' + c[0] + '">' + c[1] + (sort.k === c[0] ? (sort.dir > 0 ? ' ↑' : ' ↓') : '') + '</th>';
+    }).join('') + '</tr></thead><tbody>';
+    view.forEach(function (r) {
+      h += '<tr>' + cols.map(function (c) {
+        var k = c[0], v = r[k];
+        if (k === 'b_now' || k === 'eng3' || k === 'eng1' || k === 'sales30') return '<td>' + inr(v) + '</td>';
+        if (k === 'eng_reach3') return '<td>' + num(v) + '</td>';
+        if (k === 'last_sales') return '<td class="l">' + (v ? esc(v) : 'Not in 30d') + '</td>';
+        return '<td class="l">' + (v == null ? '—' : esc(v)) + '</td>';
+      }).join('') + '</tr>';
+    });
+    if (!view.length) h += '<tr><td class="l" colspan="' + cols.length + '">No accounts match.</td></tr>';
+    $('flTbl').innerHTML = h + '</tbody>';
+  }
+
+  $('flTbl').addEventListener('click', function (e) {
+    var th = e.target.closest('th'); if (!th) return;
+    var k = th.dataset.k; sort = sort.k === k ? { k: k, dir: -sort.dir } : { k: k, dir: (k === 'name' || k === 'gl' || k === 'gm' || k === 'last_sales') ? 1 : -1 }; render();
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.flchip'), function (b) {
+    b.addEventListener('click', function () {
+      filt = b.dataset.f;
+      Array.prototype.forEach.call(document.querySelectorAll('.flchip'), function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      render();
+    });
+  });
+  $('flGM').onchange = function (e) { gmf = e.target.value; render(); };
+  $('flGL').onchange = function (e) { glf = e.target.value; render(); };
+
+  function load(code, quiet) {
+    return fetch('/api/data?set=flagging', { headers: { 'x-access-code': code }, cache: 'no-store' }).then(function (r) {
+      if (r.status === 401) throw new Error(quiet ? '' : 'Wrong access code.');
+      if (r.status === 503) throw new Error('Flagging access is not set up yet.');
+      if (!r.ok) throw new Error('No flagging data yet. It appears after the next refresh.');
+      return r.json();
+    }).then(function (d) {
+      D = d;
+      try { localStorage.setItem(KEY, code); } catch (e) {}
+      function uniq(k) { var a = []; d.rows.forEach(function (r) { if (r[k] && a.indexOf(r[k]) < 0) a.push(r[k]); }); return a.sort(); }
+      $('flGM').innerHTML = '<option value="">All GMs</option>' + uniq('gm').map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('');
+      $('flGL').innerHTML = '<option value="">All GLs</option>' + uniq('gl').map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('');
+      $('flAsof').textContent = 'Updated ' + new Date(d.generated_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }) + ' IST. Refreshes every 4 hours with the rest of the dashboard.';
+      $('flLock').hidden = true; $('flBody').hidden = false; tF.hidden = false;
+      render();
+    });
+  }
+  $('flLock').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var code = $('flCode').value; if (!code) return;
+    $('flMsg').textContent = 'Checking…';
+    load(code, false).then(function () { $('flMsg').textContent = ''; $('flCode').value = ''; }).catch(function (err) { $('flMsg').textContent = String(err.message || err); });
+  });
+  var saved = null; try { saved = localStorage.getItem(KEY); } catch (e) {}
+  var want = location.hash === '#flagging';
+  if (saved) load(saved, true).then(function () { if (want) showF(); }).catch(function () { try { localStorage.removeItem(KEY); } catch (e) {} if (want) showF(); });
+  else if (want) showF();
 })();
 </script>
 </body>
