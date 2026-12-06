@@ -144,6 +144,14 @@ export default async function handler(req, res) {
       console.error(mErr);
       mgmtInfo = { error: String(mErr.message || mErr) };
     }
+    // Scaling opportunity: profitable HITS accounts vs their breakeven S/GMV and budgets. Own try/catch.
+    let scInfo = null;
+    try {
+      const scRows = fixGm(await runQuery(headers, sql('scaling.sql')), 'gl');
+      await put('ts-tracker/scaling.json', JSON.stringify({ generated_at: new Date().toISOString(), rows: scRows }), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
+      scInfo = { accounts: scRows.length };
+    } catch (sErr) { console.error(sErr); scInfo = { error: String(sErr.message || sErr) }; }
+
     // HIT1 seller ARR cohorts (Metabase card 11020 logic): own try/catch, runs on database 6.
     let cohInfo = null;
     try {
@@ -195,7 +203,7 @@ export default async function handler(req, res) {
       console.error(nErr);
       npsInfo = { error: String(nErr.message || nErr) };
     }
-    return res.status(200).json({ ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, nps: npsInfo, url: blob.url });
+    return res.status(200).json({ ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, scaling: scInfo, nps: npsInfo, url: blob.url });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: String(err.message || err) });
