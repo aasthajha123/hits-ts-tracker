@@ -384,7 +384,7 @@ setInterval(load, 15 * 60 * 1000);
     </header>
     <div class="dtiles" id="scStats"></div>
     <div class="dctl">
-      <div><label>Show</label><span><button class="scchip" data-f="all" aria-pressed="false">All</button> <button class="scchip" data-f="flag" aria-pressed="true">Scale opportunity</button> <button class="scchip" data-f="done" aria-pressed="false">Already scaled</button> <button class="scchip" data-f="no" aria-pressed="false">Not better than breakeven</button></span></div>
+      <div><label>Show</label><span><button class="mgchip scchip" data-f="all" aria-pressed="false">All</button> <button class="mgchip scchip" data-f="flag" aria-pressed="true">Scale opportunity</button> <button class="mgchip scchip" data-f="done" aria-pressed="false">Already scaled</button> <button class="mgchip scchip" data-f="no" aria-pressed="false">Not better than breakeven</button></span></div>
       <div><label for="scGM">GM</label><select id="scGM"><option value="">All GMs</option></select></div>
       <div><label for="scGL">GL</label><select id="scGL"><option value="">All GLs</option></select></div>
     </div>
@@ -1016,7 +1016,7 @@ setInterval(load, 15 * 60 * 1000);
       render();
     });
   });
-  $('scGM').onchange = function (e) { gmf = e.target.value; render(); };
+  $('scGM').onchange = function (e) { gmf = e.target.value; if (gmf) { filt = 'all'; Array.prototype.forEach.call(document.querySelectorAll('.scchip'), function (x) { x.setAttribute('aria-pressed', String(x.dataset.f === 'all')); }); } render(); };
   $('scGL').onchange = function (e) { glf = e.target.value; render(); };
 
   fetch('/api/data?set=scaling')
