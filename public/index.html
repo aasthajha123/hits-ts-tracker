@@ -132,7 +132,7 @@ details{color:var(--muted);font-size:12px}details p{margin:6px 0}
 </style>
 </head>
 <body>
-<div class="tabs" role="tablist"><button id="tabTS" aria-pressed="true">TS Tracker</button><button id="tabARR" aria-pressed="false">ARR vs Target</button><button id="tabMgmt" aria-pressed="false">Potential Management 5k</button><button id="tabNps" aria-pressed="false">NPS Tracker</button></div>
+<div class="tabs" role="tablist"><button id="tabTS" aria-pressed="true">TS Tracker</button><button id="tabARR" aria-pressed="false">ARR vs Target</button><button id="tabMgmt" aria-pressed="false">Potential Management 5k</button><button id="tabNps" aria-pressed="false">NPS Tracker</button><button id="tabScale" aria-pressed="false">Scaling Opportunity</button></div>
 <div id="tsPane">
 <div class="wrap">
   <header>
@@ -372,6 +372,32 @@ setInterval(load, 15 * 60 * 1000);
       <p><b>NPS.</b> (Promoters minus Detractors) divided by (Promoters + Watch + Detractors), times 100. This matches the predicted NPS in the Seller Pulse POC table.</p>
       <p><b>Last month.</b> Same formula on each seller's actual last-month rating: 9 or 10 is a promoter, 1 to 4 is a detractor, divided by sellers with a last-month rating. Change is NPS minus last month.</p>
       <p><b>Sellers.</b> Click a row to see its sellers, lowest rating first.</p>
+    </details>
+  </div>
+</div>
+<div id="scPane" hidden>
+  <div class="wrap">
+    <header>
+      <h1>Scaling Opportunity</h1>
+      <p class="sub">HITS accounts that made 5% or more profit last week, with their recent S/GMV against breakeven and their Meta budgets. Sellers running better than breakeven that have not been scaled are flagged.</p>
+      <p class="sub" id="scAsof">Loading…</p>
+    </header>
+    <div class="dtiles" id="scStats"></div>
+    <div class="dctl">
+      <div><label>Show</label><span><button class="scchip" data-f="all" aria-pressed="false">All</button> <button class="scchip" data-f="flag" aria-pressed="true">Scale opportunity</button> <button class="scchip" data-f="done" aria-pressed="false">Already scaled</button> <button class="scchip" data-f="no" aria-pressed="false">Not better than breakeven</button></span></div>
+      <div><label for="scGM">GM</label><select id="scGM"><option value="">All GMs</option></select></div>
+      <div><label for="scGL">GL</label><select id="scGL"><option value="">All GLs</option></select></div>
+    </div>
+    <div class="dscroll"><table class="dw" id="scTbl"></table></div>
+    <details>
+      <summary>How the columns are worked out</summary>
+      <p><b>Who is listed.</b> Sellers in HITS master data with team = HITS and no good-seller tag whose profit for the last full ISO week (W-1) was 5% or more, on any pre-tax spend, so small accounts are included.</p>
+      <p><b>Last 3d and yesterday S/GMV.</b> Meta spend divided by GMV, before tax, over the last 3 complete days and over yesterday alone. Today is left out because its orders are still coming in. Lower is better.</p>
+      <p><b>Breakeven S/GMV.</b> The S/GMV at which the seller's W-1 profit would have been exactly 0: W-1 spend plus W-1 profit in rupees (converted to pre-tax), divided by W-1 GMV. Anything below it is profitable at that cost structure. The headroom column is breakeven minus the last 3d S/GMV, in percentage points.</p>
+      <p><b>Budgets.</b> Daily budgets summed over each seller's Meta campaigns and ad sets, from the hourly snapshots behind Metabase question 17671. Week start is the snapshot at the last Saturday 7 pm IST, yesterday is the last snapshot of yesterday, current is the latest snapshot this hour. The small line under the current budget is its change since week start.</p>
+      <p><b>Spend.</b> Pre-tax Meta spend. Today's figure is partial.</p>
+      <p><b>Flag.</b> Scale opportunity means both the last 3d and the yesterday S/GMV are below breakeven, yesterday had spend, and the current budget is less than 10% above the week-start budget. If the budget is up 10% or more since week start it shows as Already scaled. Sellers whose last 3d or yesterday S/GMV is at or above breakeven show as Not better than breakeven.</p>
+      <p><b>GL and GM.</b> From the seller-manager mapping (GL is the growth consultant).</p>
     </details>
   </div>
 </div>
@@ -908,6 +934,102 @@ setInterval(load, 15 * 60 * 1000);
   cp.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('tr.cr')) { e.preventDefault(); e.target.click(); } });
   var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (!cp.hidden && D) render(); }, 150); });
   if (location.hash === '#cohorts') { $('tabARR').click(); show(); }
+})();
+</script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var tS = $('tabScale'), pS = $('scPane');
+  var others = [['tabTS', 'tsPane'], ['tabARR', 'arrPane'], ['tabMgmt', 'mgmtPane'], ['tabNps', 'npsPane']];
+  function showS() {
+    others.forEach(function (o) { var p = $(o[1]), b = $(o[0]); if (p) p.hidden = true; if (b) b.setAttribute('aria-pressed', 'false'); });
+    pS.hidden = false; tS.setAttribute('aria-pressed', 'true');
+    try { history.replaceState(null, '', '#scaling'); } catch (e) {}
+  }
+  function hideS() { pS.hidden = true; tS.setAttribute('aria-pressed', 'false'); }
+  tS.addEventListener('click', showS);
+  others.forEach(function (o) { var b = $(o[0]); if (b) b.addEventListener('click', hideS); });
+  if (location.hash === '#scaling') showS();
+
+  var D = null, filt = 'flag', gmf = '', glf = '', sort = { k: 'headroom', dir: -1 };
+  var cols = [['name', 'Seller', 1], ['gl', 'GL', 1], ['gm', 'GM', 1], ['w1', 'W-1 profit', 0], ['s3', 'Last 3d S/GMV', 0], ['s1', 'Yesterday S/GMV', 0], ['be', 'Breakeven S/GMV', 0], ['headroom', 'Headroom (pp)', 0],
+    ['b_wk', 'Week-start budget', 0], ['b_yday', 'Yesterday budget', 0], ['b_now', 'Current budget', 0], ['sp_yday', 'Yesterday spend', 0], ['sp_now', 'Spend today', 0], ['status', 'Flag', 1]];
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function pct(v) { return v == null ? '—' : v.toFixed(1) + '%'; }
+  function inr(v) { return v == null ? '—' : '₹' + Math.round(v).toLocaleString('en-IN'); }
+  function statusOf(r) {
+    if (r.s3 == null || r.s1 == null || r.be == null) return 'na';
+    if (!(r.s3 < r.be && r.s1 < r.be)) return 'no';
+    var scaled = r.b_wk > 0 && r.b_now != null && r.b_now >= r.b_wk * 1.1;
+    if (scaled) return 'done';
+    return r.sp_yday > 0 ? 'flag' : 'na';
+  }
+  var LAB = { flag: 'Scale opportunity', done: 'Already scaled', no: 'Not better than breakeven', na: 'No signal' };
+  var CLS = { flag: 'up', done: 'opt', no: 'bad', na: 'na' };
+
+  function render() {
+    if (!D) return;
+    var rows = D.rows.map(function (r) { var o = {}; for (var k in r) o[k] = r[k]; o.status = statusOf(r); o.headroom = (r.be != null && r.s3 != null) ? r.be - r.s3 : null; return o; });
+    var cnt = { flag: 0, done: 0, no: 0, na: 0 }; rows.forEach(function (r) { cnt[r.status]++; });
+    var view = rows.filter(function (r) { return (filt === 'all' || r.status === filt) && (!gmf || r.gm === gmf) && (!glf || r.gl === glf); });
+    view.sort(function (a, b) {
+      var x = a[sort.k], y = b[sort.k];
+      if (x == null) return 1; if (y == null) return -1;
+      if (typeof x === 'string') return sort.dir * x.localeCompare(y);
+      return sort.dir * (x - y);
+    });
+    var flagBudget = rows.filter(function (r) { return r.status === 'flag'; }).reduce(function (a, r) { return a + (r.b_now || 0); }, 0);
+    $('scStats').innerHTML = [['Profitable accounts', rows.length, 'W-1 profit 5% or more'], ['Scale opportunity', cnt.flag, 'Better than breakeven, not scaled'], ['Already scaled', cnt.done, 'Budget up 10%+ since Sat 7 pm'], ['Not better than breakeven', cnt.no, 'Last 3d or yesterday at or above'], ['Budget on flagged', inr(flagBudget), 'Current daily budget, flagged accounts']].map(function (a) {
+      return '<div class="dtile"><div class="k">' + a[0] + '</div><div class="v">' + a[1] + '</div><div class="n">' + a[2] + '</div></div>';
+    }).join('');
+    var h = '<thead><tr>' + cols.map(function (c) {
+      return '<th class="srt' + (c[2] ? ' l' : '') + '" data-k="' + c[0] + '">' + c[1] + (sort.k === c[0] ? (sort.dir > 0 ? ' ↑' : ' ↓') : '') + '</th>';
+    }).join('') + '</tr></thead><tbody>';
+    view.forEach(function (r) {
+      h += '<tr>' + cols.map(function (c) {
+        var k = c[0], v = r[k];
+        if (k === 'status') return '<td class="l"><span class="mgp ' + CLS[r.status] + '">' + LAB[r.status] + '</span></td>';
+        if (k === 'w1') return '<td>' + pct(v) + '</td>';
+        if (k === 's3' || k === 's1') return '<td class="' + (v != null && r.be != null && v < r.be ? 'gok' : (v != null && r.be != null ? 'neg' : '')) + '">' + pct(v) + '</td>';
+        if (k === 'be') return '<td>' + pct(v) + '</td>';
+        if (k === 'headroom') return '<td class="' + (v != null && v < 0 ? 'neg' : '') + '">' + (v == null ? '—' : (v > 0 ? '+' : '') + v.toFixed(1)) + '</td>';
+        if (k === 'b_now') {
+          var ch = (r.b_wk > 0 && v != null) ? Math.round((v / r.b_wk - 1) * 100) : null;
+          return '<td>' + inr(v) + (ch != null ? '<small class="pr">' + (ch > 0 ? '+' : '') + ch + '% vs week start</small>' : '') + '</td>';
+        }
+        if (k === 'b_wk' || k === 'b_yday' || k === 'sp_yday' || k === 'sp_now') return '<td>' + inr(v) + '</td>';
+        return '<td class="l">' + (v == null ? '—' : esc(v)) + '</td>';
+      }).join('') + '</tr>';
+    });
+    if (!view.length) h += '<tr><td class="l" colspan="' + cols.length + '">No accounts match.</td></tr>';
+    $('scTbl').innerHTML = h + '</tbody>';
+  }
+
+  $('scTbl').addEventListener('click', function (e) {
+    var th = e.target.closest('th'); if (!th) return;
+    var k = th.dataset.k; sort = sort.k === k ? { k: k, dir: -sort.dir } : { k: k, dir: (k === 'name' || k === 'gl' || k === 'gm' || k === 'status') ? 1 : -1 }; render();
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.scchip'), function (b) {
+    b.addEventListener('click', function () {
+      filt = b.dataset.f;
+      Array.prototype.forEach.call(document.querySelectorAll('.scchip'), function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      render();
+    });
+  });
+  $('scGM').onchange = function (e) { gmf = e.target.value; render(); };
+  $('scGL').onchange = function (e) { glf = e.target.value; render(); };
+
+  fetch('/api/data?set=scaling')
+    .then(function (r) { if (!r.ok) throw new Error('No scaling data yet. It appears after the next refresh.'); return r.json(); })
+    .then(function (d) {
+      D = d;
+      function uniq(k) { var a = []; d.rows.forEach(function (r) { if (r[k] && a.indexOf(r[k]) < 0) a.push(r[k]); }); return a.sort(); }
+      $('scGM').innerHTML = '<option value="">All GMs</option>' + uniq('gm').map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('');
+      $('scGL').innerHTML = '<option value="">All GLs</option>' + uniq('gl').map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('');
+      $('scAsof').textContent = 'Updated ' + new Date(d.generated_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }) + ' IST. Refreshes every 4 hours with the rest of the dashboard.';
+      render();
+    })
+    .catch(function (e) { $('scAsof').textContent = String(e.message || e); });
 })();
 </script>
 </body>
