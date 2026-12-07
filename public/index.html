@@ -420,11 +420,13 @@ setInterval(load, 15 * 60 * 1000);
         <div id="flShowBox"><label>Show</label><span><button class="mgchip flchip" data-f="low" aria-pressed="true">Budget under &#8377;500</button> <button class="mgchip flchip" data-f="all" aria-pressed="false">All engagement-only accounts</button></span></div>
         <div><label for="flGM">GM</label><select id="flGM"><option value="">All GMs</option></select></div>
         <div><label for="flGL">GL</label><select id="flGL"><option value="">All GLs</option></select></div>
+        <div id="flDlEngBox"><button class="mgchip" id="flDlEng" type="button">Download CSV</button></div>
       </div>
       <div class="dscroll"><table class="dw" id="flTbl"></table></div>
       <div id="flSecNeg" hidden>
       <p class="sub">HITS sellers (no good-seller tag) whose latest payment cycle shows a negative remittance of more than &#8377;10,000, meaning they owe that amount.</p>
       <div class="dtiles" id="flNegStats"></div>
+      <div class="dctl"><div><button class="mgchip" id="flDlNeg" type="button">Download sellers CSV</button> <button class="mgchip" id="flDlGm" type="button">Download GM-wise CSV</button></div></div>
       <h3 style="font-size:15px;margin:16px 0 6px">GM-wise negative remittance</h3>
       <div class="dscroll"><table class="dw" id="flNegGm"></table></div>
       <h3 style="font-size:15px;margin:16px 0 6px">Sellers</h3>
@@ -1097,6 +1099,7 @@ setInterval(load, 15 * 60 * 1000);
     if (!D) return;
     var rows = D.rows;
     var view = rows.filter(function (r) { return (filt === 'all' || low(r)) && (!gmf || r.gm === gmf) && (!glf || r.gl === glf); });
+    lastEng = view;
     view.sort(function (a, b) {
       var x = a[sort.k], y = b[sort.k];
       if (x == null) return 1; if (y == null) return -1;
@@ -1121,6 +1124,7 @@ setInterval(load, 15 * 60 * 1000);
     renderNeg();
   }
 
+  var lastEng = [], lastNeg = [], lastGm = [];
   var negSort = { k: 'neg_amount', dir: 1 };
   var negCols = [['seller_id', 'Seller ID', 1], ['name', 'Seller name', 1], ['gl', 'GL', 1], ['gm', 'GM', 1], ['payment_mode', 'Paid by', 1], ['neg_amount', 'Negative remittance', 0], ['cycle_end', 'Latest cycle ended', 1]];
   function negInr(v) { return v == null ? '—' : (v < 0 ? '-' : '') + '₹' + Math.abs(Math.round(v)).toLocaleString('en-IN'); }
@@ -1128,6 +1132,7 @@ setInterval(load, 15 * 60 * 1000);
     if (!D) return;
     if (!D.neg_rows) { $('flNegStats').innerHTML = ''; $('flNegTbl').innerHTML = '<tbody><tr><td class="l">Negative remittance data is not available yet. It appears after the next refresh.</td></tr></tbody>'; return; }
     var view = D.neg_rows.filter(function (r) { return (!gmf || r.gm === gmf) && (!glf || r.gl === glf); });
+    lastNeg = view;
     view.sort(function (a, b) {
       var x = a[negSort.k], y = b[negSort.k];
       if (x == null) return 1; if (y == null) return -1;
@@ -1147,6 +1152,7 @@ setInterval(load, 15 * 60 * 1000);
     var gms = Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) { return a.tot - b.tot; });
     var gt = { n: 0, tot: 0, sp: 0, np: 0, ot: 0 };
     gms.forEach(function (o) { gt.n += o.n; gt.tot += o.tot; gt.sp += o.sp; gt.np += o.np; gt.ot += o.ot; });
+    lastGm = gms.concat([{ gm: 'All GMs', n: gt.n, tot: gt.tot, sp: gt.sp, np: gt.np, ot: gt.ot }]);
     function gmRow(label, o, bold) {
       var c = bold ? ' style="font-weight:600"' : '';
       return '<tr' + c + '><td class="l">' + esc(label) + '</td><td>' + o.n + '</td><td class="neg">' + negInr(o.tot) + '</td><td>' + negInr(o.sp) + '</td><td>' + negInr(o.np) + '</td><td>' + negInr(o.ot) + '</td></tr>';
@@ -1173,10 +1179,28 @@ setInterval(load, 15 * 60 * 1000);
 
   function setSec(s) {
     var neg = s === 'neg';
-    $('flStats').hidden = neg; $('flTbl').parentNode.hidden = neg; $('flShowBox').hidden = neg; $('flSecNeg').hidden = !neg;
+    $('flStats').hidden = neg; $('flTbl').parentNode.hidden = neg; $('flShowBox').hidden = neg; $('flDlEngBox').hidden = neg; $('flSecNeg').hidden = !neg;
     Array.prototype.forEach.call(document.querySelectorAll('.flsec'), function (x) { x.setAttribute('aria-pressed', String(x.dataset.s === s)); });
   }
   Array.prototype.forEach.call(document.querySelectorAll('.flsec'), function (b) { b.addEventListener('click', function () { setSec(b.dataset.s); }); });
+  function csvDownload(name, head, rows) {
+    var q = function (v) { v = v == null ? '' : String(v); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var s = [head.map(q).join(',')].concat(rows.map(function (r) { return r.map(q).join(','); })).join('\r\n');
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['﻿' + s], { type: 'text/csv;charset=utf-8' }));
+    a.download = name + '-' + new Date().toISOString().slice(0, 10) + '.csv';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+  $('flDlEng').addEventListener('click', function () {
+    csvDownload('flagging-low-spend', ['Seller ID', 'Seller name', 'GL', 'GM', 'Budget', 'Spend last 3 days', 'Paid by'], lastEng.map(function (r) { return [r.seller_id, r.name, r.gl, r.gm, r.b_now, r.spend3, r.payment_mode]; }));
+  });
+  $('flDlNeg').addEventListener('click', function () {
+    csvDownload('flagging-negative-remittance', ['Seller ID', 'Seller name', 'GL', 'GM', 'Paid by', 'Negative remittance', 'Latest cycle ended'], lastNeg.map(function (r) { return [r.seller_id, r.name, r.gl, r.gm, r.payment_mode, r.neg_amount, r.cycle_end]; }));
+  });
+  $('flDlGm').addEventListener('click', function () {
+    csvDownload('flagging-negative-remittance-gm-wise', ['GM', 'Sellers', 'Total negative remittance', 'Seller paid', 'Nushop paid', 'No spend record'], lastGm.map(function (o) { return [o.gm, o.n, o.tot, o.sp, o.np, o.ot]; }));
+  });
   $('flTbl').addEventListener('click', function (e) {
     var th = e.target.closest('th'); if (!th) return;
     var k = th.dataset.k; sort = sort.k === k ? { k: k, dir: -sort.dir } : { k: k, dir: (k === 'name' || k === 'gl' || k === 'gm' || k === 'seller_id' || k === 'payment_mode') ? 1 : -1 }; render();
