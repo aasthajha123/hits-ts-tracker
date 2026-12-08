@@ -157,6 +157,7 @@ details{color:var(--muted);font-size:12px}details p{margin:6px 0}
   </div>
 </div>
 <script>
+var API = 'https://hits-ts-tracker.vercel.app'; // absolute, so the page also works when embedded (e.g. in a sandboxed frame)
 const fmt = new Intl.NumberFormat('en-IN');
 const DAYS = ['mon','tue','wed','thu','fri','sat','sun'];
 const state = { gm_wise:{name:''}, gc_wise:{name:''}, prio:{gm:'',gc:''}, pend:{gm:'',gc:''} };
@@ -333,7 +334,7 @@ function render() {
 async function load() {
   const status = document.getElementById('status');
   try {
-    const src = new URLSearchParams(location.search).get('data') || '/api/data';
+    const src = new URLSearchParams(location.search).get('data') || (API + '/api/data');
     const res = await fetch(src, { cache: 'no-store' });
     const body = await res.json();
     if (!res.ok) throw new Error(body.error || 'Could not load data');
@@ -612,7 +613,7 @@ setInterval(load, 15 * 60 * 1000);
   $('dMon').onchange = function (e) { mon = +e.target.value; render(); };
   $('dGMf').onchange = render;
 
-  fetch('/api/data?set=arrdaily')
+  fetch(API + '/api/data?set=arrdaily')
     .then(function (r) { if (!r.ok) throw new Error('No day-wise ARR data yet. It appears after the next refresh.'); return r.json(); })
     .then(function (d) { D = d; init(); render(); })
     .catch(function (e) { $('dNote').textContent = String(e.message || e); });
@@ -689,7 +690,7 @@ setInterval(load, 15 * 60 * 1000);
   $('mgGM').onchange = function (e) { gmf = e.target.value; render(); };
   $('mgH5').onchange = function (e) { h5 = e.target.value; render(); };
 
-  fetch('/api/data?set=mgmt')
+  fetch(API + '/api/data?set=mgmt')
     .then(function (r) { if (!r.ok) throw new Error('No management board data yet. It appears after the next refresh.'); return r.json(); })
     .then(function (d) {
       D = d;
@@ -781,7 +782,7 @@ setInterval(load, 15 * 60 * 1000);
   $('npGMf').onchange = function (e) { gmf = e.target.value; render(); };
   $('npMin').onchange = function (e) { minN = +e.target.value; render(); };
 
-  fetch('/api/data?set=nps')
+  fetch(API + '/api/data?set=nps')
     .then(function (r) { if (!r.ok) throw new Error('No NPS data yet. It appears after the next refresh.'); return r.json(); })
     .then(function (d) {
       D = d;
@@ -823,7 +824,7 @@ setInterval(load, 15 * 60 * 1000);
 
   function load() {
     loading = true;
-    fetch('/api/data?set=cohorts').then(function (r) { if (!r.ok) throw new Error('No cohort data yet (' + r.status + ')'); return r.json(); })
+    fetch(API + '/api/data?set=cohorts').then(function (r) { if (!r.ok) throw new Error('No cohort data yet (' + r.status + ')'); return r.json(); })
       .then(function (j) { D = j; loading = false; derive(); render(); })
       .catch(function (e) { loading = false; cp.innerHTML = '<p class="sub">' + esc(e.message) + '</p>'; });
   }
@@ -1060,7 +1061,7 @@ setInterval(load, 15 * 60 * 1000);
   $('scGM').onchange = function (e) { gmf = e.target.value; if (gmf) { filt = 'all'; Array.prototype.forEach.call(document.querySelectorAll('.scchip'), function (x) { x.setAttribute('aria-pressed', String(x.dataset.f === 'all')); }); } render(); };
   $('scGL').onchange = function (e) { glf = e.target.value; render(); };
 
-  fetch('/api/data?set=scaling')
+  fetch(API + '/api/data?set=scaling')
     .then(function (r) { if (!r.ok) throw new Error('No scaling data yet. It appears after the next refresh.'); return r.json(); })
     .then(function (d) {
       D = d;
@@ -1216,7 +1217,7 @@ setInterval(load, 15 * 60 * 1000);
   $('flGL').onchange = function (e) { glf = e.target.value; render(); };
 
   function load(code, quiet) {
-    return fetch('/api/data?set=flagging', { headers: { 'x-access-code': code }, cache: 'no-store' }).then(function (r) {
+    return fetch(API + '/api/data?set=flagging', { headers: { 'x-access-code': code }, cache: 'no-store' }).then(function (r) {
       if (r.status === 401) throw new Error(quiet ? '' : 'Wrong access code.');
       if (r.status === 503) throw new Error('Flagging access is not set up yet.');
       if (!r.ok) throw new Error('No flagging data yet. It appears after the next refresh.');
