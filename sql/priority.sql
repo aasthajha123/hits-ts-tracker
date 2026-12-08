@@ -23,7 +23,7 @@ wf AS (
 ),
 tsd AS (
   SELECT CAST(c.seller_id AS STRING) seller_id, DATE(c.createdat,'Asia/Kolkata') d,
-    IF(LOGICAL_OR(IFNULL(t.system_user_id,'') != '64d156455a26610014b266a9'), 'Manual', 'Auto') typ
+    IF(LOGICAL_OR(t.short_id IS NOT NULL AND IFNULL(t.system_user_id,'') != '64d156455a26610014b266a9'), 'Manual', 'Auto') typ
   FROM `blitzscale-prod-project.nushop.troubleshoots_actions_completions` c
   LEFT JOIN wf t ON c.troubleshoot_workflow_short_id = t.short_id
   WHERE DATE(c.createdat,'Asia/Kolkata') >= (SELECT ws FROM wk)
