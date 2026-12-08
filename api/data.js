@@ -26,6 +26,7 @@ export default async function handler(req, res) {
       const name = createHash('sha256').update(process.env.CRON_SECRET + ':flagging').digest('hex').slice(0, 24);
       return await sendBlob(res, `ts-tracker/flagging-${name}.json`, 'private, no-store');
     }
+    res.setHeader('access-control-allow-origin', '*'); // public sets only, so the page can also be embedded elsewhere
     return await sendBlob(res, ({ arr: 'ts-tracker/arr.json', arrdaily: 'ts-tracker/arrdaily.json', mgmt: 'ts-tracker/mgmt.json', nps: 'ts-tracker/nps.json', cohorts: 'ts-tracker/cohorts.json', scaling: 'ts-tracker/scaling.json' })[set] || 'ts-tracker/data.json', 'public, s-maxage=60, stale-while-revalidate=300');
   } catch (err) {
     const notYet = /not.*found|does not exist/i.test(String(err.message || err));
