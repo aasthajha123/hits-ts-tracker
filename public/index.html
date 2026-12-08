@@ -242,8 +242,8 @@ function renderTeam(secId, list, title, who, key) {
           h('div', { class: 'dh' }, `${titles[o.field]} for ${r.name} (${sellers.length})`),
           h('div', { class: 'filters' }, h('label', { class: 'fl' }, otherLab, fsel)),
           h('table', { class: 'sub-t' },
-            h('thead', {}, h('tr', {}, th('Seller', 'display_name'), th(otherLab, other), th('7-day spend (₹, pre-tax)', 'spend_7d', 'n'), th('TS status', 'status'), th('TS date', 'ts_date'))),
-            h('tbody', {}, sellers.map((s) => h('tr', {}, h('td', {}, s.display_name), h('td', {}, s[other]), h('td', { class: 'n' }, fmt.format(s.spend_7d)), h('td', {}, statusPill(s.status)), h('td', {}, s.ts_date || '–'))))))));
+            h('thead', {}, h('tr', {}, th('Seller', 'display_name'), th('Seller ID', 'seller_id'), th(otherLab, other), th('7-day spend (₹, pre-tax)', 'spend_7d', 'n'), th('TS status', 'status'), th('TS date', 'ts_date'))),
+            h('tbody', {}, sellers.map((s) => h('tr', {}, h('td', {}, s.display_name), h('td', { class: 'id' }, s.seller_id), h('td', {}, s[other]), h('td', { class: 'n' }, fmt.format(s.spend_7d)), h('td', {}, statusPill(s.status)), h('td', {}, s.ts_date || '–'))))))));
       }
     }
     body.replaceChildren(...out);
