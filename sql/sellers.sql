@@ -33,6 +33,7 @@ wf AS (
 ts AS (
   SELECT CAST(c.seller_id AS STRING) seller_id,
     LOGICAL_OR(t.short_id IS NOT NULL AND IFNULL(t.system_user_id,'') != '64d156455a26610014b266a9') has_manual,
+    LOGICAL_OR(t.short_id IS NULL OR t.system_user_id = '64d156455a26610014b266a9') has_auto,
     CAST(MAX(DATE(c.createdat,'Asia/Kolkata')) AS STRING) last_ts
   FROM `blitzscale-prod-project.nushop.troubleshoots_actions_completions` c
   LEFT JOIN wf t ON c.troubleshoot_workflow_short_id = t.short_id
@@ -49,7 +50,7 @@ mgr AS (
 )
 SELECT b.seller_id, TRIM(s.display_name) display_name, IFNULL(m.gm,'Unassigned') gm, IFNULL(m.gc,'Unassigned') gc,
   CAST(ROUND(sp.mg7) AS INT64) spend_7d,
-  CASE WHEN ts.seller_id IS NULL THEN 'Pending' WHEN ts.has_manual THEN 'Manual' ELSE 'Auto' END status,
+  CASE WHEN ts.seller_id IS NULL THEN 'Pending' WHEN ts.has_manual AND NOT ts.has_auto THEN 'Manual' ELSE 'Auto' END status,
   IFNULL(ts.last_ts,'') ts_date
 FROM base b JOIN sp ON sp.seller_id=b.seller_id AND sp.mg7 >= 3500
 LEFT JOIN ts ON ts.seller_id=b.seller_id
