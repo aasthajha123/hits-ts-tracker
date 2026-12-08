@@ -32,7 +32,7 @@ wf AS (
 ),
 ts AS (
   SELECT CAST(c.seller_id AS STRING) seller_id,
-    LOGICAL_OR(IFNULL(t.system_user_id,'') != '64d156455a26610014b266a9') has_manual,
+    LOGICAL_OR(t.short_id IS NOT NULL AND IFNULL(t.system_user_id,'') != '64d156455a26610014b266a9') has_manual,
     CAST(MAX(DATE(c.createdat,'Asia/Kolkata')) AS STRING) last_ts
   FROM `blitzscale-prod-project.nushop.troubleshoots_actions_completions` c
   LEFT JOIN wf t ON c.troubleshoot_workflow_short_id = t.short_id
