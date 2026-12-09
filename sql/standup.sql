@@ -1,6 +1,6 @@
 -- Standup: one row per GL (and their GM) over HITS accounts (team = HITS, no good-seller tag).
 -- assigned = all such accounts of the GL; spend3500 = accounts with 7-day pre-tax spend >= 3,500 (same rule as the TS tab).
--- y_live / t_live = accounts with spend > 10 yesterday / today (IST). paused = accounts that spent > 10 on some day in the 5 days before yesterday but <= 10 yesterday.
+-- y_live / t_live = accounts with spend > 10 yesterday / today (IST). paused = accounts that spent > 10 on some day D-6..D-3 but <= 10 on both yesterday and the day before (paused 2+ days).
 -- arr_y = yesterday's ARR (arr_overall). calls = outbound calls attempted yesterday by the GL to their assigned accounts; called = distinct accounts called.
 WITH base AS (
   SELECT DISTINCT CAST(seller_id AS STRING) seller_id
@@ -31,7 +31,8 @@ agg AS (
     SUM(IF(d >= DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 6 DAY), sp, 0)) mg7,
     SUM(IF(d = DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY), sp, 0)) y_sp,
     SUM(IF(d = CURRENT_DATE('Asia/Kolkata'), sp, 0)) t_sp,
-    MAX(IF(d <= DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 2 DAY) AND sp > 10, 1, 0)) was_live
+    SUM(IF(d = DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 2 DAY), sp, 0)) d2_sp,
+    MAX(IF(d <= DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 3 DAY) AND sp > 10, 1, 0)) was_live
   FROM dd GROUP BY 1
 ),
 mgr AS (
@@ -63,7 +64,7 @@ SELECT IFNULL(m.gl, 'Unassigned') gl, IFNULL(m.gm, 'Unassigned') gm,
   COUNTIF(IFNULL(a.y_sp, 0) > 10) y_live,
   COUNTIF(IFNULL(a.t_sp, 0) > 10) t_live,
   CAST(ROUND(SUM(IFNULL(r.arr_y, 0))) AS INT64) arr_y,
-  COUNTIF(IFNULL(a.was_live, 0) = 1 AND IFNULL(a.y_sp, 0) <= 10) paused,
+  COUNTIF(IFNULL(a.was_live, 0) = 1 AND IFNULL(a.y_sp, 0) <= 10 AND IFNULL(a.d2_sp, 0) <= 10) paused,
   CAST(SUM(IFNULL(cl.n, 0)) AS INT64) calls,
   COUNTIF(cl.n > 0) called
 FROM base b
