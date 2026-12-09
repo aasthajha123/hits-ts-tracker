@@ -1,4 +1,4 @@
--- Standup: one row per GL (and their GM) over HITS accounts (team = HITS, no good-seller tag).
+-- Standup: one row per account (the refresh job rolls these up per GL and keeps the account list for the drop-down). HITS accounts (team = HITS, no good-seller tag).
 -- assigned = all such accounts of the GL; spend3500 = accounts with 7-day pre-tax spend >= 3,500 (same rule as the TS tab).
 -- y_live / t_live = accounts with spend > 10 yesterday / today (IST). paused = accounts that spent > 10 on some day D-6..D-3 but <= 10 on both yesterday and the day before (paused 2+ days).
 -- arr_y = yesterday's ARR (arr_overall). calls = outbound calls attempted yesterday by the GL to their assigned accounts; called = distinct accounts called.
@@ -58,19 +58,13 @@ calls AS (
     AND c.call_type = 'outbound'
   GROUP BY 1, 2
 )
-SELECT IFNULL(m.gl, 'Unassigned') gl, IFNULL(m.gm, 'Unassigned') gm,
-  COUNT(*) assigned,
-  COUNTIF(IFNULL(a.mg7, 0) >= 3500) spend3500,
-  COUNTIF(IFNULL(a.y_sp, 0) > 10) y_live,
-  COUNTIF(IFNULL(a.t_sp, 0) > 10) t_live,
-  CAST(ROUND(SUM(IFNULL(r.arr_y, 0))) AS INT64) arr_y,
-  COUNTIF(IFNULL(a.was_live, 0) = 1 AND IFNULL(a.y_sp, 0) <= 10 AND IFNULL(a.d2_sp, 0) <= 10) paused,
-  CAST(SUM(IFNULL(cl.n, 0)) AS INT64) calls,
-  COUNTIF(cl.n > 0) called
+SELECT b.seller_id, TRIM(s.display_name) name, IFNULL(m.gl, 'Unassigned') gl, IFNULL(m.gm, 'Unassigned') gm,
+  IFNULL(a.mg7, 0) mg7, IFNULL(a.y_sp, 0) y_sp, IFNULL(a.t_sp, 0) t_sp, IFNULL(a.d2_sp, 0) d2_sp, IFNULL(a.was_live, 0) was_live,
+  IFNULL(r.arr_y, 0) arr_y, IFNULL(cl.n, 0) calls
 FROM base b
 LEFT JOIN agg a ON a.seller_id = b.seller_id
 LEFT JOIN mgr m ON m.seller_id = b.seller_id
 LEFT JOIN arr r ON r.seller_id = b.seller_id
 LEFT JOIN calls cl ON cl.seller_id = b.seller_id AND cl.user_id = m.gl_id
-GROUP BY 1, 2
-ORDER BY gm, gl
+LEFT JOIN nushop.sellers s ON s._id = b.seller_id
+ORDER BY gm, gl, mg7 DESC
