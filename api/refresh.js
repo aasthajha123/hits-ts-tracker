@@ -8,7 +8,7 @@ import { put } from '@vercel/blob';
 
 const METABASE_URL = (process.env.METABASE_URL || '').replace(/\/$/, '');
 const METABASE_API_KEY = process.env.METABASE_API_KEY;
-const MB_PASSWORD = process.env.METABASE_PASSWORD || process.env.Metabase_password;
+const MB_PASSWORD = process.env.Metabase_password || process.env.METABASE_PASSWORD;
 const METABASE_DB_ID = Number(process.env.METABASE_DB_ID || 23);
 
 const sql = (name) => readFileSync(join(process.cwd(), 'sql', name), 'utf8');
