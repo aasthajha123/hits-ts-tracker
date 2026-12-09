@@ -423,12 +423,14 @@ setInterval(load, 15 * 60 * 1000);
     <div class="dtiles" id="suStats"></div>
     <div class="dctl">
       <div><label>View</label><span><button class="mgchip suchip" data-v="gl" aria-pressed="true">GL wise</button> <button class="mgchip suchip" data-v="gm" aria-pressed="false">GM wise</button></span></div>
+      <div><label>Hypercare</label><span><button class="mgchip suhc" data-h="without" aria-pressed="false">Without hypercare</button> <button class="mgchip suhc" data-h="with" aria-pressed="true">With hypercare</button></span></div>
       <div><label for="suGM">GM</label><select id="suGM"><option value="">All GMs</option></select></div>
     </div>
     <div class="dscroll"><table class="dw" id="suTbl"></table></div>
     <details>
       <summary>How the columns are worked out</summary>
       <p><b>Google source (dashboard 837, Google 2 tab).</b> Covers the 1k-5k sellers: HITS and HIT2 accounts with no good-seller tag. <b>Golive %</b> is sellers who have gone live on Google (first day with Google spend of at least ₹1 inside their 1k-5k window) divided by all sellers. A seller counts as <b>live</b> on a day once gone live and until they hit HIT2 or appear in the Google hit data. <b>Yesterday and today S/live</b> are live sellers with any Google spend that day divided by live sellers (today is partial). GL is the Google growth lead and GM the Google growth manager, falling back to the growth consultant or lead and the growth manager. Click the arrow to see each seller.</p>
+      <p><b>Hypercare.</b> Anshika Satpathy and her GLs run hypercare. <b>With hypercare</b> shows every account; <b>Without hypercare</b> leaves out the accounts under Anshika Satpathy, and the totals and tiles follow.</p>
       <p><b>Assigned accounts.</b> HITS accounts (team = HITS, no good-seller tag) mapped to the GL in the seller-manager mapping.</p>
       <p><b>Total active accounts.</b> Assigned accounts with 7-day pre-tax spend of ₹3,500 or more, the same rule as eligible sellers on the TS Tracker.</p>
       <p><b>Accounts spent yesterday and today's spending accounts.</b> Assigned accounts that spent more than ₹10 on that day (today is partial). The S/live columns divide these by total accounts assigned and are coloured green at 75% or more, yellow from 70%, red below 70%.</p>
@@ -455,14 +457,15 @@ setInterval(load, 15 * 60 * 1000);
   tU.addEventListener('click', showU);
   btns.forEach(function (id) { var b = $(id); if (b) b.addEventListener('click', hideU); });
 
-  var D = null, loading = false, src = 'standup', cache = {}, view = 'gl', gmf = '', sort = { k: 'gm', dir: 1 }, open = {};
+  var D = null, loading = false, src = 'standup', cache = {}, view = 'gl', gmf = '', hc = 'with', sort = { k: 'gm', dir: 1 }, open = {};
+  function hcOk(r) { return hc === 'with' || r.gm !== 'Anshika Satpathy'; }
   var cols = [['gl', 'GL', 1], ['gm', 'GM', 1], ['assigned', 'Total accounts assigned', 0], ['y_live', 'Accounts spent yesterday', 0], ['spend3500', 'Total active accounts (3.5k+ spend/week)', 0], ['y_pct', 'Yesterday S/live', 0], ['t_live', 'Today\'s spending accounts', 0], ['t_pct', 'Today\'s S/live', 0], ['paused', 'Paused accounts (2+ days)', 0], ['arr_y', 'Yesterday ARR', 0], ['calls', 'CRM calls attempted', 0]];
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function nf(v) { return v == null ? '—' : Math.round(v).toLocaleString('en-IN'); }
   function pc(n, d) { return d > 0 ? Math.round(100 * n / d) + '%' : '—'; }
   function band(n, d) { if (!d) return ''; var p = 100 * n / d; return p >= 75 ? 'su-g' : p >= 70 ? 'su-y' : 'su-r'; }
   function rowsFor() {
-    var src = D.rows.filter(function (r) { return !gmf || r.gm === gmf; });
+    var src = D.rows.filter(function (r) { return hcOk(r) && (!gmf || r.gm === gmf); });
     var m = {};
     src.forEach(function (r) {
       var key = view === 'gm' ? r.gm : r.gl + '||' + r.gm;
@@ -518,7 +521,7 @@ setInterval(load, 15 * 60 * 1000);
   function renderG() {
     if (!D.rows.length || D.rows[0].sellers == null) { $('suStats').innerHTML = ''; $('suTbl').innerHTML = '<tbody><tr><td class="l">The Google standup is being rebuilt with the dashboard 837 definitions. It fills in after the next successful refresh.</td></tr></tbody>'; return; }
     var m = {};
-    D.rows.filter(function (r) { return !gmf || r.gm === gmf; }).forEach(function (r) {
+    D.rows.filter(function (r) { return hcOk(r) && (!gmf || r.gm === gmf); }).forEach(function (r) {
       var key = view === 'gm' ? r.gm : r.gl + '||' + r.gm;
       var o = m[key] || (m[key] = { key: key, gl: view === 'gm' ? '—' : r.gl, gm: r.gm, sellers: 0, golive: 0, y_live: 0, y_sp: 0, t_live: 0, t_sp: 0 });
       ['sellers', 'golive', 'y_live', 'y_sp', 't_live', 't_sp'].forEach(function (k) { o[k] += r[k] || 0; });
@@ -561,7 +564,8 @@ setInterval(load, 15 * 60 * 1000);
     $('suTbl').innerHTML = h + '</tbody>';
   }
   function fill() {
-    var gms = {}; D.rows.forEach(function (r) { gms[r.gm] = 1; });
+    var gms = {}; D.rows.forEach(function (r) { if (hcOk(r)) gms[r.gm] = 1; });
+    if (gmf && !gms[gmf]) gmf = '';
     $('suGM').innerHTML = '<option value="">All GMs</option>' + Object.keys(gms).sort().map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('');
     $('suGM').value = gmf;
   }
@@ -585,6 +589,13 @@ setInterval(load, 15 * 60 * 1000);
       view = b.dataset.v;
       document.querySelectorAll('.suchip').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
       render();
+    });
+  });
+  document.querySelectorAll('.suhc').forEach(function (b) {
+    b.addEventListener('click', function () {
+      hc = b.dataset.h; open = {};
+      document.querySelectorAll('.suhc').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      if (D) { fill(); render(); }
     });
   });
   document.querySelectorAll('.susrc').forEach(function (b) {
