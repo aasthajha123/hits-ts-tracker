@@ -153,6 +153,22 @@ export default async function handler(req, res) {
       scInfo = { accounts: scRows.length };
     } catch (sErr) { console.error(sErr); scInfo = { error: String(sErr.message || sErr) }; }
 
+    // Standup: GL / GM wise daily numbers for HITS accounts. Own try/catch.
+    let suInfo = null;
+    try {
+      const suRows = fixGm(await runQuery(headers, sql('standup.sql')), 'gl');
+      await put('ts-tracker/standup.json', JSON.stringify({ generated_at: new Date().toISOString(), rows: suRows }), {
+        access: 'public',
+        contentType: 'application/json',
+        addRandomSuffix: false,
+        allowOverwrite: true,
+        cacheControlMaxAge: 60,
+      });
+      suInfo = { rows: suRows.length };
+    } catch (uErr) {
+      console.error(uErr);
+      suInfo = { error: String(uErr.message || uErr) };
+    }
     // Flagging (private): HITS accounts running only engagement campaigns. Stored under a name derived from CRON_SECRET; served only with the access code.
     let flInfo = null;
     try {
@@ -223,7 +239,7 @@ export default async function handler(req, res) {
       console.error(nErr);
       npsInfo = { error: String(nErr.message || nErr) };
     }
-    return res.status(200).json({ ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, scaling: scInfo, flagging: flInfo, nps: npsInfo, url: blob.url });
+    return res.status(200).json({ ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, scaling: scInfo, flagging: flInfo, standup: suInfo, nps: npsInfo, url: blob.url });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: String(err.message || err) });
