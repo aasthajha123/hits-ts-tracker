@@ -413,6 +413,7 @@ setInterval(load, 15 * 60 * 1000);
     #suTbl tr.sudet > td { background: rgba(127,127,127,.07); }
     .suex { cursor: pointer; user-select: none; }
   </style>
+  <div class="subtabs"><button class="susrc" data-s="standup" aria-pressed="true">Standup</button><button class="susrc" data-s="standupg" aria-pressed="false">Google Standup</button></div>
   <div class="wrap">
     <header>
       <h1>Standup</h1>
@@ -422,7 +423,6 @@ setInterval(load, 15 * 60 * 1000);
     <div class="dtiles" id="suStats"></div>
     <div class="dctl">
       <div><label>View</label><span><button class="mgchip suchip" data-v="gl" aria-pressed="true">GL wise</button> <button class="mgchip suchip" data-v="gm" aria-pressed="false">GM wise</button></span></div>
-      <div><label>Source</label><span><button class="mgchip susrc" data-s="standup" aria-pressed="true">All HITS</button> <button class="mgchip susrc" data-s="standupg" aria-pressed="false">Google</button></span></div>
       <div><label for="suGM">GM</label><select id="suGM"><option value="">All GMs</option></select></div>
     </div>
     <div class="dscroll"><table class="dw" id="suTbl"></table></div>
