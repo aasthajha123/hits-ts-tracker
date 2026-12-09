@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { put } from '@vercel/blob';
+import { put, head } from '@vercel/blob';
 
 const METABASE_URL = (process.env.METABASE_URL || '').replace(/\/$/, '');
 const METABASE_API_KEY = process.env.METABASE_API_KEY;
@@ -50,6 +50,23 @@ async function runQuery(headers, query, db = METABASE_DB_ID) {
 // Manual GM overrides: GL (lower case) -> GM. Applied to every dashboard section except NPS.
 const GM_OVERRIDE = { 'harsh pratapsingh': 'Umesh Sahu' };
 const fixGm = (rows, glKey = 'gc') => { for (const r of rows) { const g = GM_OVERRIDE[String(r[glKey] || '').toLowerCase()]; if (g) r.gm = g; } return rows; };
+
+// Manager id -> name lookup, cached in Blob so the expensive users table is only scanned when a new manager id appears.
+async function managerNames(headers, ids) {
+  let map = {};
+  try {
+    const h = await head('ts-tracker/managers.json');
+    map = await (await fetch(h.url + '?t=' + Date.now())).json();
+  } catch (e) { map = {}; }
+  const missing = ids.filter((i) => i && !map[i]);
+  if (missing.length) {
+    const list = missing.map((i) => "'" + String(i).replace(/[^0-9a-zA-Z]/g, '') + "'").join(',');
+    const rows = await runQuery(headers, "SELECT CAST(_id AS STRING) id, TRIM(CONCAT(IFNULL(first_name, ''), ' ', IFNULL(last_name, ''))) name FROM nushop.users WHERE CAST(_id AS STRING) IN (" + list + ")");
+    rows.forEach((r) => { map[r.id] = String(r.name || '').replace(/ {2,}/g, ' '); });
+    await put('ts-tracker/managers.json', JSON.stringify(map), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
+  }
+  return map;
+}
 
 export default async function handler(req, res) {
   const secret = process.env.CRON_SECRET;
@@ -188,7 +205,9 @@ export default async function handler(req, res) {
     // Google standup (dashboard 837 Google 2 definitions): one row per 1k-5k seller, rolled up per GL / GM. Own try/catch.
     let sugInfo = null;
     try {
-      const sugAcc = fixGm(await runQuery(headers, sql('google_standup.sql')), 'gl');
+      const sugRaw = await runQuery(headers, sql('google_standup.sql'));
+      const mgrMap = await managerNames(headers, [...new Set(sugRaw.flatMap((a) => [a.gl_id, a.gm_id]))]);
+      const sugAcc = fixGm(sugRaw.map((a) => ({ ...a, gl: mgrMap[a.gl_id] || 'Unassigned', gm: mgrMap[a.gm_id] || 'Unassigned' })), 'gl');
       const sugMap = {};
       const n1 = (v) => Number(v) || 0;
       sugAcc.forEach((a) => {
