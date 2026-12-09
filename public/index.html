@@ -412,6 +412,9 @@ setInterval(load, 15 * 60 * 1000);
     #suTbl td.su-r { background: rgba(234,153,153,.50); }
     #suTbl tr.sudet > td { background: rgba(127,127,127,.07); }
     .suex { cursor: pointer; user-select: none; }
+    .suclk { cursor: pointer; }
+    .suclk:hover, .suclk.suon { border-color: var(--fg); }
+    #suList { margin: 12px 0; }
   </style>
   <div class="subtabs"><button class="susrc" data-s="standup" aria-pressed="true">Standup</button><button class="susrc" data-s="standupg" aria-pressed="false">Google Standup</button></div>
   <div class="wrap">
@@ -421,6 +424,7 @@ setInterval(load, 15 * 60 * 1000);
       <p class="sub" id="suAsof">Loading…</p>
     </header>
     <div class="dtiles" id="suStats"></div>
+    <div id="suList"></div>
     <div class="dctl">
       <div><label>View</label><span><button class="mgchip suchip" data-v="gl" aria-pressed="true">GL wise</button> <button class="mgchip suchip" data-v="gm" aria-pressed="false">GM wise</button></span></div>
       <div><label>Hypercare</label><span><button class="mgchip suhc" data-h="without" aria-pressed="false">Without hypercare</button> <button class="mgchip suhc" data-h="with" aria-pressed="true">With hypercare</button></span></div>
@@ -484,9 +488,24 @@ setInterval(load, 15 * 60 * 1000);
     if (!accs.length) t += '<tr><td class="l" colspan="10">No accounts.</td></tr>';
     return t + '</tbody></table></td></tr>';
   }
+  var tile = '';
+  var TILES = { pt: function (a) { return a.ys > 10 && !(a.ts > 10); }, pa: function (a) { return !!a.p; }, cr: function (a) { return a.c > 0; } };
+  var TITLES = { pt: 'Paused today: spent over ₹10 yesterday, not yet over ₹10 today', pa: 'Paused accounts: spent earlier this week, none yesterday or the day before', cr: 'CRM calls: accounts called yesterday' };
+  function accsF() { return (D.accounts || []).filter(function (a) { return hcOk(a) && (!gmf || a.gm === gmf); }); }
+  function renderList() {
+    var el = $('suList');
+    if (!tile || src === 'standupg' || !D) { el.innerHTML = ''; return; }
+    var list = accsF().filter(TILES[tile]).sort(function (a, b) { return String(a.gm).localeCompare(String(b.gm)) || String(a.gl).localeCompare(String(b.gl)) || b.s7 - a.s7; });
+    var t = '<p class="sub"><b>' + esc(TITLES[tile]) + '</b> (' + list.length + '). Click the tile again to close.</p><div class="dscroll"><table class="dw"><thead><tr><th class="l">Seller ID</th><th class="l">Seller name</th><th class="l">GL</th><th class="l">GM</th><th>Spend last 7 days</th><th>Spent yesterday</th><th>Spent today</th><th>Yesterday ARR</th><th>CRM calls</th></tr></thead><tbody>';
+    list.forEach(function (a) { t += '<tr><td class="l id">' + esc(a.i) + '</td><td class="l">' + esc(a.n) + '</td><td class="l">' + esc(a.gl) + '</td><td class="l">' + esc(a.gm) + '</td><td>' + nf(a.s7) + '</td><td>' + nf(a.ys) + '</td><td>' + nf(a.ts) + '</td><td>' + nf(a.arr) + '</td><td>' + nf(a.c) + '</td></tr>'; });
+    if (!list.length) t += '<tr><td class="l" colspan="9">No accounts.</td></tr>';
+    el.innerHTML = t + '</tbody></table></div>';
+  }
+  $('suStats').addEventListener('click', function (e) { var d = e.target.closest('.suclk'); if (!d) return; tile = tile === d.dataset.t ? '' : d.dataset.t; render(); });
+  $('suStats').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { var d = e.target.closest('.suclk'); if (d) { e.preventDefault(); d.click(); } } });
   function render() {
     if (!D) return;
-    if (src === 'standupg') return renderG();
+    if (src === 'standupg') { $('suList').innerHTML = ''; return renderG(); }
     var rows = rowsFor();
     var T = { assigned: 0, spend3500: 0, y_live: 0, t_live: 0, arr_y: 0, paused: 0, calls: 0, called: 0 };
     rows.forEach(function (r) { for (var k in T) T[k] += r[k]; });
@@ -496,9 +515,10 @@ setInterval(load, 15 * 60 * 1000);
       if (typeof x === 'string') return sort.dir * x.localeCompare(y) || a.gl.localeCompare(b.gl);
       return sort.dir * (x - y);
     });
-    $('suStats').innerHTML = [['Assigned accounts', nf(T.assigned), (src === 'standupg' ? 'HIT2 accounts' : 'HITS, no good-seller tag')], ['Spending (3,500/week)', nf(T.spend3500), pc(T.spend3500, T.assigned) + ' of assigned'], ['Yesterday S/live', pc(T.y_live, T.assigned), nf(T.y_live) + ' accounts spent over ₹10'], ['Today S/live', pc(T.t_live, T.assigned), nf(T.t_live) + ' accounts so far'], ['Yesterday ARR', nf(T.arr_y), 'arr_overall'], ['Paused accounts', nf(T.paused), 'Spent earlier, none yesterday'], ['CRM calls', nf(T.calls), nf(T.called) + ' accounts called yesterday']].map(function (a) {
-      return '<div class="dtile"><div class="k">' + a[0] + '</div><div class="v">' + a[1] + '</div><div class="n">' + a[2] + '</div></div>';
+    $('suStats').innerHTML = [['Assigned accounts', nf(T.assigned), (src === 'standupg' ? 'HIT2 accounts' : 'HITS, no good-seller tag')], ['Spending (3,500/week)', nf(T.spend3500), pc(T.spend3500, T.assigned) + ' of assigned'], ['Yesterday S/live', pc(T.y_live, T.assigned), nf(T.y_live) + ' accounts spent over ₹10'], ['Today S/live', pc(T.t_live, T.assigned), nf(T.t_live) + ' accounts so far'], ['Yesterday ARR', nf(T.arr_y), 'arr_overall'], ['Paused today', nf(accsF().filter(TILES.pt).length), 'Spent yesterday, not yet today. Click for list', 'pt'], ['Paused accounts', nf(T.paused), 'Spent earlier, none yesterday. Click for list', 'pa'], ['CRM calls', nf(T.calls), nf(T.called) + ' accounts called yesterday. Click for list', 'cr']].map(function (a) {
+      return '<div class="dtile' + (a[3] ? ' suclk' + (tile === a[3] ? ' suon' : '') + '" data-t="' + a[3] + '" role="button" tabindex="0' : '') + '"><div class="k">' + a[0] + '</div><div class="v">' + a[1] + '</div><div class="n">' + a[2] + '</div></div>';
     }).join('');
+    renderList();
     var h = '<thead><tr>' + cols.map(function (c) {
       return '<th class="srt' + (c[2] ? ' l' : '') + '" data-k="' + c[0] + '">' + c[1] + (sort.k === c[0] ? (sort.dir > 0 ? ' ↑' : ' ↓') : ' ↕') + '</th>';
     }).join('') + '</tr></thead><tbody>';
