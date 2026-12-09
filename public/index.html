@@ -422,11 +422,13 @@ setInterval(load, 15 * 60 * 1000);
     <div class="dtiles" id="suStats"></div>
     <div class="dctl">
       <div><label>View</label><span><button class="mgchip suchip" data-v="gl" aria-pressed="true">GL wise</button> <button class="mgchip suchip" data-v="gm" aria-pressed="false">GM wise</button></span></div>
+      <div><label>Source</label><span><button class="mgchip susrc" data-s="standup" aria-pressed="true">All HITS</button> <button class="mgchip susrc" data-s="standupg" aria-pressed="false">HIT2 · Google</button></span></div>
       <div><label for="suGM">GM</label><select id="suGM"><option value="">All GMs</option></select></div>
     </div>
     <div class="dscroll"><table class="dw" id="suTbl"></table></div>
     <details>
       <summary>How the columns are worked out</summary>
+      <p><b>HIT2 · Google source.</b> Switches the table to HIT2 accounts (hit2 set in the hit master data) using Google spend only, so live, 3.5k+ and paused are all worked out on Google spend. All other columns follow the definitions below.</p>
       <p><b>Assigned accounts.</b> HITS accounts (team = HITS, no good-seller tag) mapped to the GL in the seller-manager mapping.</p>
       <p><b>Total active accounts.</b> Assigned accounts with 7-day pre-tax spend of ₹3,500 or more, the same rule as eligible sellers on the TS Tracker.</p>
       <p><b>Accounts spent yesterday and today's spending accounts.</b> Assigned accounts that spent more than ₹10 on that day (today is partial). The S/live columns divide these by total accounts assigned and are coloured green at 75% or more, yellow from 70%, red below 70%.</p>
@@ -453,7 +455,7 @@ setInterval(load, 15 * 60 * 1000);
   tU.addEventListener('click', showU);
   btns.forEach(function (id) { var b = $(id); if (b) b.addEventListener('click', hideU); });
 
-  var D = null, loading = false, view = 'gl', gmf = '', sort = { k: 'gm', dir: 1 }, open = {};
+  var D = null, loading = false, src = 'standup', cache = {}, view = 'gl', gmf = '', sort = { k: 'gm', dir: 1 }, open = {};
   var cols = [['gl', 'GL', 1], ['gm', 'GM', 1], ['assigned', 'Total accounts assigned', 0], ['y_live', 'Accounts spent yesterday', 0], ['spend3500', 'Total active accounts (3.5k+ spend/week)', 0], ['y_pct', 'Yesterday S/live', 0], ['t_live', 'Today\'s spending accounts', 0], ['t_pct', 'Today\'s S/live', 0], ['paused', 'Paused accounts (2+ days)', 0], ['arr_y', 'Yesterday ARR', 0], ['calls', 'CRM calls attempted', 0]];
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function nf(v) { return v == null ? '—' : Math.round(v).toLocaleString('en-IN'); }
@@ -490,7 +492,7 @@ setInterval(load, 15 * 60 * 1000);
       if (typeof x === 'string') return sort.dir * x.localeCompare(y) || a.gl.localeCompare(b.gl);
       return sort.dir * (x - y);
     });
-    $('suStats').innerHTML = [['Assigned accounts', nf(T.assigned), 'HITS, no good-seller tag'], ['Spending (3,500/week)', nf(T.spend3500), pc(T.spend3500, T.assigned) + ' of assigned'], ['Yesterday S/live', pc(T.y_live, T.assigned), nf(T.y_live) + ' accounts spent over ₹10'], ['Today S/live', pc(T.t_live, T.assigned), nf(T.t_live) + ' accounts so far'], ['Yesterday ARR', nf(T.arr_y), 'arr_overall'], ['Paused accounts', nf(T.paused), 'Spent earlier, none yesterday'], ['CRM calls', nf(T.calls), nf(T.called) + ' accounts called yesterday']].map(function (a) {
+    $('suStats').innerHTML = [['Assigned accounts', nf(T.assigned), (src === 'standupg' ? 'HIT2 accounts' : 'HITS, no good-seller tag')], ['Spending (3,500/week)', nf(T.spend3500), pc(T.spend3500, T.assigned) + ' of assigned'], ['Yesterday S/live', pc(T.y_live, T.assigned), nf(T.y_live) + ' accounts spent over ₹10'], ['Today S/live', pc(T.t_live, T.assigned), nf(T.t_live) + ' accounts so far'], ['Yesterday ARR', nf(T.arr_y), 'arr_overall'], ['Paused accounts', nf(T.paused), 'Spent earlier, none yesterday'], ['CRM calls', nf(T.calls), nf(T.called) + ' accounts called yesterday']].map(function (a) {
       return '<div class="dtile"><div class="k">' + a[0] + '</div><div class="v">' + a[1] + '</div><div class="n">' + a[2] + '</div></div>';
     }).join('');
     var h = '<thead><tr>' + cols.map(function (c) {
@@ -518,9 +520,9 @@ setInterval(load, 15 * 60 * 1000);
   }
   function load() {
     loading = true;
-    fetch(API + '/api/data?set=standup', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('No standup data yet (' + r.status + ')'); return r.json(); }).then(function (d) {
-      D = d; loading = false;
-      $('suAsof').textContent = 'Updated ' + new Date(d.generated_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) + '. Yesterday and today are in IST; refreshed every 4 hours.';
+    var want = src; fetch(API + '/api/data?set=' + want, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('No standup data yet (' + r.status + ')'); return r.json(); }).then(function (d) {
+      cache[want] = d; if (want !== src) { loading = false; return; } D = d; loading = false;
+      $('suAsof').textContent = (src === 'standupg' ? 'HIT2 accounts, Google spend only. ' : '') + 'Updated ' + new Date(d.generated_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) + '. Yesterday and today are in IST; refreshed every 4 hours.';
       fill(); render();
     }).catch(function (e) { loading = false; $('suAsof').textContent = String(e.message || e); });
   }
@@ -536,6 +538,14 @@ setInterval(load, 15 * 60 * 1000);
       view = b.dataset.v;
       document.querySelectorAll('.suchip').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
       render();
+    });
+  });
+  document.querySelectorAll('.susrc').forEach(function (b) {
+    b.addEventListener('click', function () {
+      src = b.dataset.s; gmf = ''; open = {};
+      document.querySelectorAll('.susrc').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      if (cache[src]) { D = cache[src]; $('suAsof').textContent = (src === 'standupg' ? 'HIT2 accounts, Google spend only. ' : '') + 'Updated ' + new Date(D.generated_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) + '. Yesterday and today are in IST; refreshed every 4 hours.'; fill(); render(); }
+      else { D = null; $('suTbl').innerHTML = ''; $('suStats').innerHTML = ''; $('suAsof').textContent = 'Loading…'; load(); }
     });
   });
   if (location.hash === '#standup') showU();
