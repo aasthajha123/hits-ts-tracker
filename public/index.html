@@ -422,13 +422,13 @@ setInterval(load, 15 * 60 * 1000);
     <div class="dtiles" id="suStats"></div>
     <div class="dctl">
       <div><label>View</label><span><button class="mgchip suchip" data-v="gl" aria-pressed="true">GL wise</button> <button class="mgchip suchip" data-v="gm" aria-pressed="false">GM wise</button></span></div>
-      <div><label>Source</label><span><button class="mgchip susrc" data-s="standup" aria-pressed="true">All HITS</button> <button class="mgchip susrc" data-s="standupg" aria-pressed="false">HIT2 · Google</button></span></div>
+      <div><label>Source</label><span><button class="mgchip susrc" data-s="standup" aria-pressed="true">All HITS</button> <button class="mgchip susrc" data-s="standupg" aria-pressed="false">Google</button></span></div>
       <div><label for="suGM">GM</label><select id="suGM"><option value="">All GMs</option></select></div>
     </div>
     <div class="dscroll"><table class="dw" id="suTbl"></table></div>
     <details>
       <summary>How the columns are worked out</summary>
-      <p><b>HIT2 · Google source.</b> Switches the table to HIT2 accounts (hit2 set in the hit master data) using Google spend only, so live, 3.5k+ and paused are all worked out on Google spend. All other columns follow the definitions below.</p>
+      <p><b>Google source (dashboard 837, Google 2 tab).</b> Covers the 1k-5k sellers: HITS and HIT2 accounts with no good-seller tag. <b>Golive %</b> is sellers who have gone live on Google (first day with Google spend of at least ₹1 inside their 1k-5k window) divided by all sellers. A seller counts as <b>live</b> on a day once gone live and until they hit HIT2 or appear in the Google hit data. <b>Yesterday and today S/live</b> are live sellers with any Google spend that day divided by live sellers (today is partial). GL is the Google growth lead and GM the Google growth manager, falling back to the growth consultant or lead and the growth manager. Click the arrow to see each seller.</p>
       <p><b>Assigned accounts.</b> HITS accounts (team = HITS, no good-seller tag) mapped to the GL in the seller-manager mapping.</p>
       <p><b>Total active accounts.</b> Assigned accounts with 7-day pre-tax spend of ₹3,500 or more, the same rule as eligible sellers on the TS Tracker.</p>
       <p><b>Accounts spent yesterday and today's spending accounts.</b> Assigned accounts that spent more than ₹10 on that day (today is partial). The S/live columns divide these by total accounts assigned and are coloured green at 75% or more, yellow from 70%, red below 70%.</p>
@@ -483,6 +483,7 @@ setInterval(load, 15 * 60 * 1000);
   }
   function render() {
     if (!D) return;
+    if (src === 'standupg') return renderG();
     var rows = rowsFor();
     var T = { assigned: 0, spend3500: 0, y_live: 0, t_live: 0, arr_y: 0, paused: 0, calls: 0, called: 0 };
     rows.forEach(function (r) { for (var k in T) T[k] += r[k]; });
@@ -513,6 +514,51 @@ setInterval(load, 15 * 60 * 1000);
     else h += line({ gl: 'Total', gm: '', assigned: T.assigned, spend3500: T.spend3500, y_live: T.y_live, t_live: T.t_live, arr_y: T.arr_y, paused: T.paused, calls: T.calls, called: T.called }, true);
     $('suTbl').innerHTML = h + '</tbody>';
   }
+  var gcols = [['gl', 'GL name', 1], ['gm', 'GM name', 1], ['g_pct', 'Golive %', 0], ['y_pct', 'Yesterday S/live', 0], ['t_pct', 'Today\'s S/live', 0]];
+  function renderG() {
+    var m = {};
+    D.rows.filter(function (r) { return !gmf || r.gm === gmf; }).forEach(function (r) {
+      var key = view === 'gm' ? r.gm : r.gl + '||' + r.gm;
+      var o = m[key] || (m[key] = { key: key, gl: view === 'gm' ? '—' : r.gl, gm: r.gm, sellers: 0, golive: 0, y_live: 0, y_sp: 0, t_live: 0, t_sp: 0 });
+      ['sellers', 'golive', 'y_live', 'y_sp', 't_live', 't_sp'].forEach(function (k) { o[k] += r[k] || 0; });
+    });
+    var rows = Object.keys(m).map(function (k) { var o = m[k]; o.g_pct = o.sellers ? o.golive / o.sellers : null; o.y_pct = o.y_live ? o.y_sp / o.y_live : null; o.t_pct = o.t_live ? o.t_sp / o.t_live : null; return o; });
+    var T = { sellers: 0, golive: 0, y_live: 0, y_sp: 0, t_live: 0, t_sp: 0 };
+    rows.forEach(function (r) { for (var k in T) T[k] += r[k]; });
+    rows.sort(function (a, b) {
+      var x = a[sort.k], y = b[sort.k];
+      if (x == null) return 1; if (y == null) return -1;
+      if (typeof x === 'string') return sort.dir * x.localeCompare(y) || a.gl.localeCompare(b.gl);
+      return sort.dir * (x - y);
+    });
+    $('suStats').innerHTML = [['1k-5k sellers', nf(T.sellers), 'HITS and HIT2, no good-seller tag'], ['Golive %', pc(T.golive, T.sellers), nf(T.golive) + ' gone live on Google'], ['Yesterday S/live', pc(T.y_sp, T.y_live), nf(T.y_sp) + ' of ' + nf(T.y_live) + ' live sellers spent'], ['Today S/live', pc(T.t_sp, T.t_live), nf(T.t_sp) + ' of ' + nf(T.t_live) + ' live sellers so far']].map(function (a) {
+      return '<div class="dtile"><div class="k">' + a[0] + '</div><div class="v">' + a[1] + '</div><div class="n">' + a[2] + '</div></div>';
+    }).join('');
+    function pcell(n, d, strong) { var b = strong ? ['<b>', '</b>'] : ['', '']; return '<td class="' + band(n, d) + '">' + b[0] + (d ? pc(n, d) : '—') + b[1] + '<small class="pr">' + nf(n) + ' / ' + nf(d) + '</small></td>'; }
+    function detailG(r) {
+      var accs = (D.accounts || []).filter(function (a) { return view === 'gm' ? a.gm === r.gm : (a.gl === r.gl && a.gm === r.gm); }).sort(function (a, b) { return String(a.n || '').localeCompare(String(b.n || '')); });
+      function yn(v) { return '<td class="' + (v ? 'su-g' : 'su-r') + '">' + (v ? 'Yes' : 'No') + '</td>'; }
+      var t = '<tr class="sudet"><td colspan="' + gcols.length + '" style="padding:6px 10px"><table class="dw"><thead><tr><th class="l">Seller ID</th><th class="l">Seller name</th><th>Gone live on Google</th><th>Live yesterday</th><th>Spent yesterday</th><th>Live today</th><th>Spent today</th></tr></thead><tbody>';
+      accs.forEach(function (a) { t += '<tr><td class="l id">' + esc(a.i) + '</td><td class="l">' + esc(a.n) + '</td>' + yn(a.g) + yn(a.yl) + yn(a.ys) + yn(a.tl) + yn(a.ts) + '</tr>'; });
+      if (!accs.length) t += '<tr><td class="l" colspan="7">No sellers.</td></tr>';
+      return t + '</tbody></table></td></tr>';
+    }
+    var h = '<thead><tr>' + gcols.map(function (c) {
+      return '<th class="srt' + (c[2] ? ' l' : '') + '" data-k="' + c[0] + '">' + c[1] + (sort.k === c[0] ? (sort.dir > 0 ? ' ↑' : ' ↓') : ' ↕') + '</th>';
+    }).join('') + '</tr></thead><tbody>';
+    function line(r, strong) {
+      var b = strong ? ['<b>', '</b>'] : ['', ''];
+      var cells = ['gl', 'gm'].map(function (k) {
+        var tg = (k === (view === 'gm' ? 'gm' : 'gl') && !strong && D.accounts) ? '<span class="suex" data-key="' + esc(r.key) + '" role="button" tabindex="0">' + (open[r.key] ? '▾ ' : '▸ ') + '</span>' : '';
+        return '<td class="l">' + tg + b[0] + esc(r[k]) + b[1] + '</td>';
+      }).join('');
+      return '<tr>' + cells + pcell(r.golive, r.sellers, strong) + pcell(r.y_sp, r.y_live, strong) + pcell(r.t_sp, r.t_live, strong) + '</tr>';
+    }
+    rows.forEach(function (r) { h += line(r, false); if (open[r.key]) h += detailG(r); });
+    if (!rows.length) h += '<tr><td class="l" colspan="5">No data.</td></tr>';
+    else h += line({ gl: 'Total', gm: '', sellers: T.sellers, golive: T.golive, y_live: T.y_live, y_sp: T.y_sp, t_live: T.t_live, t_sp: T.t_sp }, true);
+    $('suTbl').innerHTML = h + '</tbody>';
+  }
   function fill() {
     var gms = {}; D.rows.forEach(function (r) { gms[r.gm] = 1; });
     $('suGM').innerHTML = '<option value="">All GMs</option>' + Object.keys(gms).sort().map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('');
@@ -522,7 +568,7 @@ setInterval(load, 15 * 60 * 1000);
     loading = true;
     var want = src; fetch(API + '/api/data?set=' + want, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('No standup data yet (' + r.status + ')'); return r.json(); }).then(function (d) {
       cache[want] = d; if (want !== src) { loading = false; return; } D = d; loading = false;
-      $('suAsof').textContent = (src === 'standupg' ? 'HIT2 accounts, Google spend only. ' : '') + 'Updated ' + new Date(d.generated_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) + '. Yesterday and today are in IST; refreshed every 4 hours.';
+      $('suAsof').textContent = (src === 'standupg' ? 'Google, 1k-5k sellers (dashboard 837). ' : '') + 'Updated ' + new Date(d.generated_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) + '. Yesterday and today are in IST; refreshed every 4 hours.';
       fill(); render();
     }).catch(function (e) { loading = false; $('suAsof').textContent = String(e.message || e); });
   }
@@ -542,9 +588,9 @@ setInterval(load, 15 * 60 * 1000);
   });
   document.querySelectorAll('.susrc').forEach(function (b) {
     b.addEventListener('click', function () {
-      src = b.dataset.s; gmf = ''; open = {};
+      src = b.dataset.s; gmf = ''; open = {}; sort = { k: 'gm', dir: 1 };
       document.querySelectorAll('.susrc').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
-      if (cache[src]) { D = cache[src]; $('suAsof').textContent = (src === 'standupg' ? 'HIT2 accounts, Google spend only. ' : '') + 'Updated ' + new Date(D.generated_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) + '. Yesterday and today are in IST; refreshed every 4 hours.'; fill(); render(); }
+      if (cache[src]) { D = cache[src]; $('suAsof').textContent = (src === 'standupg' ? 'Google, 1k-5k sellers (dashboard 837). ' : '') + 'Updated ' + new Date(D.generated_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) + '. Yesterday and today are in IST; refreshed every 4 hours.'; fill(); render(); }
       else { D = null; $('suTbl').innerHTML = ''; $('suStats').innerHTML = ''; $('suAsof').textContent = 'Loading…'; load(); }
     });
   });
