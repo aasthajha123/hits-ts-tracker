@@ -1,4 +1,5 @@
 -- Google standup: HIT2 accounts (hit2 = 1 in hit_master_data), GOOGLE spend only. Same shape as standup.sql (one row per account; refresh job rolls up per GL).
+-- GL = google_growth_lead (else growth_consultant / growth_lead); GM = google_growth_manager (else growth_manager).
 -- live = Google spend > 10 that IST day; mg7 = Google 7-day pre-tax spend (3.5k+ rule); paused = spent > 10 on some day D-6..D-3 but <= 10 on yesterday and D-2.
 WITH base AS (
   SELECT DISTINCT CAST(seller_id AS STRING) seller_id
@@ -30,14 +31,23 @@ agg AS (
     MAX(IF(d <= DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 3 DAY) AND sp > 10, 1, 0)) was_live
   FROM dd GROUP BY 1
 ),
-mgr AS (
+mgr0 AS (
   SELECT CAST(sm.seller_id AS STRING) seller_id,
-    ANY_VALUE(IF(sm.manager_type='growth_manager', REGEXP_REPLACE(TRIM(CONCAT(u.first_name,' ',IFNULL(u.last_name,''))), r'\s+', ' '), NULL)) gm,
-    ANY_VALUE(IF(sm.manager_type='growth_consultant', REGEXP_REPLACE(TRIM(CONCAT(u.first_name,' ',IFNULL(u.last_name,''))), r'\s+', ' '), NULL)) gl,
-    ANY_VALUE(IF(sm.manager_type='growth_consultant', sm.manager_id, NULL)) gl_id
+    ANY_VALUE(IF(sm.manager_type='google_growth_manager', REGEXP_REPLACE(TRIM(CONCAT(u.first_name,' ',IFNULL(u.last_name,''))), r'\s+', ' '), NULL)) ggm,
+    ANY_VALUE(IF(sm.manager_type='growth_manager', REGEXP_REPLACE(TRIM(CONCAT(u.first_name,' ',IFNULL(u.last_name,''))), r'\s+', ' '), NULL)) gm0,
+    ANY_VALUE(IF(sm.manager_type='google_growth_lead', REGEXP_REPLACE(TRIM(CONCAT(u.first_name,' ',IFNULL(u.last_name,''))), r'\s+', ' '), NULL)) ggl,
+    ANY_VALUE(IF(sm.manager_type='google_growth_lead', sm.manager_id, NULL)) ggl_id,
+    ANY_VALUE(IF(sm.manager_type='growth_consultant', REGEXP_REPLACE(TRIM(CONCAT(u.first_name,' ',IFNULL(u.last_name,''))), r'\s+', ' '), NULL)) gc,
+    ANY_VALUE(IF(sm.manager_type='growth_consultant', sm.manager_id, NULL)) gc_id,
+    ANY_VALUE(IF(sm.manager_type='growth_lead', REGEXP_REPLACE(TRIM(CONCAT(u.first_name,' ',IFNULL(u.last_name,''))), r'\s+', ' '), NULL)) gl0,
+    ANY_VALUE(IF(sm.manager_type='growth_lead', sm.manager_id, NULL)) gl0_id
   FROM nushop.seller_managers sm JOIN nushop.users u ON u._id = sm.manager_id
-  WHERE sm.manager_type IN ('growth_manager','growth_consultant')
+  WHERE sm.manager_type IN ('google_growth_manager','growth_manager','google_growth_lead','growth_consultant','growth_lead')
   GROUP BY 1
+),
+-- Google team first (google_growth_lead / google_growth_manager); falls back to growth consultant / growth lead and growth manager.
+mgr AS (
+  SELECT seller_id, COALESCE(ggm, gm0) gm, COALESCE(ggl, gc, gl0) gl, COALESCE(ggl_id, gc_id, gl0_id) gl_id FROM mgr0
 ),
 arr AS (
   SELECT CAST(seller_id AS STRING) seller_id, SUM(IFNULL(arr_overall, 0)) arr_y
