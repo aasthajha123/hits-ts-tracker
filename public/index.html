@@ -403,6 +403,14 @@ setInterval(load, 15 * 60 * 1000);
   </div>
 </div>
 <div id="suPane" hidden>
+  <style>
+    #suTbl thead th { background: rgba(120,190,110,.30); text-align: center; white-space: normal; vertical-align: middle; cursor: pointer; font-weight: 600; }
+    #suTbl td { text-align: center; }
+    #suTbl td.l { text-align: left; }
+    #suTbl td.su-g { background: rgba(87,187,138,.38); }
+    #suTbl td.su-y { background: rgba(255,214,102,.42); }
+    #suTbl td.su-r { background: rgba(234,153,153,.50); }
+  </style>
   <div class="wrap">
     <header>
       <h1>Standup</h1>
@@ -418,10 +426,11 @@ setInterval(load, 15 * 60 * 1000);
     <details>
       <summary>How the columns are worked out</summary>
       <p><b>Assigned accounts.</b> HITS accounts (team = HITS, no good-seller tag) mapped to the GL in the seller-manager mapping.</p>
-      <p><b>Spending accounts (3,500/week).</b> Assigned accounts with 7-day pre-tax spend of ₹3,500 or more, the same rule as eligible sellers on the TS Tracker.</p>
+      <p><b>Total active accounts.</b> Assigned accounts with 7-day pre-tax spend of ₹3,500 or more, the same rule as eligible sellers on the TS Tracker.</p>
+      <p><b>Accounts spent yesterday and today's spending accounts.</b> Assigned accounts that spent more than ₹10 on that day (today is partial). The S/live columns divide these by total accounts assigned and are coloured green at 75% or more, yellow from 70%, red below 70%.</p>
       <p><b>Yesterday and today S/live.</b> Accounts that spent more than ₹10 on that day divided by assigned accounts. Today is partial.</p>
       <p><b>Yesterday ARR.</b> Sum of arr_overall for yesterday (IST) across the assigned accounts.</p>
-      <p><b>Paused accounts.</b> Accounts that spent more than ₹10 on some day in the 5 days before yesterday but spent ₹10 or less yesterday.</p>
+      <p><b>Paused accounts (2+ days).</b> Accounts that spent more than ₹10 on some day 3 to 6 days ago but spent ₹10 or less both yesterday and the day before.</p>
       <p><b>CRM calls.</b> Outbound calls made yesterday (any outcome) by the GL to their assigned accounts, with the number of distinct accounts called underneath.</p>
     </details>
   </div>
@@ -443,10 +452,11 @@ setInterval(load, 15 * 60 * 1000);
   btns.forEach(function (id) { var b = $(id); if (b) b.addEventListener('click', hideU); });
 
   var D = null, loading = false, view = 'gl', gmf = '', sort = { k: 'gm', dir: 1 };
-  var cols = [['gl', 'GL', 1], ['gm', 'GM', 1], ['assigned', 'Assigned accounts', 0], ['spend3500', 'Spending accounts (3,500/week)', 0], ['y_pct', 'Yesterday S/live', 0], ['t_pct', 'Today S/live', 0], ['arr_y', 'Yesterday ARR', 0], ['paused', 'Paused accounts', 0], ['calls', 'CRM calls attempted', 0]];
+  var cols = [['gl', 'GL', 1], ['gm', 'GM', 1], ['assigned', 'Total accounts assigned', 0], ['y_live', 'Accounts spent yesterday', 0], ['spend3500', 'Total active accounts (3.5k+ spend/week)', 0], ['y_pct', 'Yesterday S/live', 0], ['t_live', 'Today\'s spending accounts', 0], ['t_pct', 'Today\'s S/live', 0], ['paused', 'Paused accounts (2+ days)', 0], ['arr_y', 'Yesterday ARR', 0], ['calls', 'CRM calls attempted', 0]];
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function nf(v) { return v == null ? '—' : Math.round(v).toLocaleString('en-IN'); }
   function pc(n, d) { return d > 0 ? Math.round(100 * n / d) + '%' : '—'; }
+  function band(n, d) { if (!d) return ''; var p = 100 * n / d; return p >= 75 ? 'su-g' : p >= 70 ? 'su-y' : 'su-r'; }
   function rowsFor() {
     var src = D.rows.filter(function (r) { return !gmf || r.gm === gmf; });
     var m = {};
@@ -472,15 +482,14 @@ setInterval(load, 15 * 60 * 1000);
       return '<div class="dtile"><div class="k">' + a[0] + '</div><div class="v">' + a[1] + '</div><div class="n">' + a[2] + '</div></div>';
     }).join('');
     var h = '<thead><tr>' + cols.map(function (c) {
-      return '<th class="srt' + (c[2] ? ' l' : '') + '" data-k="' + c[0] + '">' + c[1] + (sort.k === c[0] ? (sort.dir > 0 ? ' ↑' : ' ↓') : '') + '</th>';
+      return '<th class="srt' + (c[2] ? ' l' : '') + '" data-k="' + c[0] + '">' + c[1] + (sort.k === c[0] ? (sort.dir > 0 ? ' ↑' : ' ↓') : ' ↕') + '</th>';
     }).join('') + '</tr></thead><tbody>';
     function line(r, strong) {
       var b = strong ? ['<b>', '</b>'] : ['', ''];
       return '<tr>' + cols.map(function (c) {
         var k = c[0];
         if (k === 'gl' || k === 'gm') return '<td class="l">' + b[0] + esc(r[k]) + b[1] + '</td>';
-        if (k === 'y_pct') return '<td>' + b[0] + pc(r.y_live, r.assigned) + b[1] + '<small class="pr">' + nf(r.y_live) + ' / ' + nf(r.assigned) + '</small></td>';
-        if (k === 't_pct') return '<td>' + b[0] + pc(r.t_live, r.assigned) + b[1] + '<small class="pr">' + nf(r.t_live) + ' / ' + nf(r.assigned) + '</small></td>';
+        if (k === 'y_pct' || k === 't_pct') { var pv = k === 'y_pct' ? r.y_live : r.t_live; return '<td class="' + band(pv, r.assigned) + '">' + b[0] + (r.assigned ? pc(pv, r.assigned) : '') + b[1] + '</td>'; }
         if (k === 'calls') return '<td>' + b[0] + nf(r.calls) + b[1] + '<small class="pr">' + nf(r.called) + ' accounts</small></td>';
         return '<td>' + b[0] + nf(r[k]) + b[1] + '</td>';
       }).join('') + '</tr>';
