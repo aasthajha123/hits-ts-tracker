@@ -132,7 +132,7 @@ details{color:var(--muted);font-size:12px}details p{margin:6px 0}
 </style>
 </head>
 <body>
-<div class="tabs" role="tablist"><button id="tabTS" aria-pressed="true">TS Tracker</button><button id="tabARR" aria-pressed="false">ARR vs Target</button><button id="tabMgmt" aria-pressed="false">Potential Management 5k</button><button id="tabNps" aria-pressed="false">NPS Tracker</button><button id="tabScale" aria-pressed="false">Scaling Opportunity</button><button id="tabStand" aria-pressed="false">Standup</button><button id="tabFlag" aria-pressed="false" hidden>Flagging</button></div>
+<div class="tabs" role="tablist"><button id="tabTS" aria-pressed="true">TS Tracker</button><button id="tabARR" aria-pressed="false">ARR vs Target</button><button id="tabMgmt" aria-pressed="false">Potential Management 5k</button><button id="tabNps" aria-pressed="false">NPS Tracker</button><button id="tabScale" aria-pressed="false">Scaling Opportunity</button><button id="tabStand" aria-pressed="false">Standup</button><button id="tabFlag" aria-pressed="false">Flagging</button></div>
 <div id="tsPane">
 <div class="wrap">
   <header>
@@ -410,6 +410,8 @@ setInterval(load, 15 * 60 * 1000);
     #suTbl td.su-g { background: rgba(87,187,138,.38); }
     #suTbl td.su-y { background: rgba(255,214,102,.42); }
     #suTbl td.su-r { background: rgba(234,153,153,.50); }
+    #suTbl tr.sudet > td { background: rgba(127,127,127,.07); }
+    .suex { cursor: pointer; user-select: none; }
   </style>
   <div class="wrap">
     <header>
@@ -451,7 +453,7 @@ setInterval(load, 15 * 60 * 1000);
   tU.addEventListener('click', showU);
   btns.forEach(function (id) { var b = $(id); if (b) b.addEventListener('click', hideU); });
 
-  var D = null, loading = false, view = 'gl', gmf = '', sort = { k: 'gm', dir: 1 };
+  var D = null, loading = false, view = 'gl', gmf = '', sort = { k: 'gm', dir: 1 }, open = {};
   var cols = [['gl', 'GL', 1], ['gm', 'GM', 1], ['assigned', 'Total accounts assigned', 0], ['y_live', 'Accounts spent yesterday', 0], ['spend3500', 'Total active accounts (3.5k+ spend/week)', 0], ['y_pct', 'Yesterday S/live', 0], ['t_live', 'Today\'s spending accounts', 0], ['t_pct', 'Today\'s S/live', 0], ['paused', 'Paused accounts (2+ days)', 0], ['arr_y', 'Yesterday ARR', 0], ['calls', 'CRM calls attempted', 0]];
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function nf(v) { return v == null ? '—' : Math.round(v).toLocaleString('en-IN'); }
@@ -462,10 +464,20 @@ setInterval(load, 15 * 60 * 1000);
     var m = {};
     src.forEach(function (r) {
       var key = view === 'gm' ? r.gm : r.gl + '||' + r.gm;
-      var o = m[key] || (m[key] = { gl: view === 'gm' ? '—' : r.gl, gm: r.gm, assigned: 0, spend3500: 0, y_live: 0, t_live: 0, arr_y: 0, paused: 0, calls: 0, called: 0 });
+      var o = m[key] || (m[key] = { key: key, gl: view === 'gm' ? '—' : r.gl, gm: r.gm, assigned: 0, spend3500: 0, y_live: 0, t_live: 0, arr_y: 0, paused: 0, calls: 0, called: 0 });
       ['assigned', 'spend3500', 'y_live', 't_live', 'arr_y', 'paused', 'calls', 'called'].forEach(function (k) { o[k] += r[k] || 0; });
     });
     return Object.keys(m).map(function (k) { var o = m[k]; o.y_pct = o.assigned ? o.y_live / o.assigned : null; o.t_pct = o.assigned ? o.t_live / o.assigned : null; return o; });
+  }
+  function detail(r) {
+    var accs = (D.accounts || []).filter(function (a) { return view === 'gm' ? a.gm === r.gm : (a.gl === r.gl && a.gm === r.gm); }).sort(function (a, b) { return b.s7 - a.s7; });
+    function yn(v) { return '<td class="' + (v ? 'su-g' : 'su-r') + '">' + (v ? 'Yes' : 'No') + '</td>'; }
+    var t = '<tr class="sudet"><td colspan="' + cols.length + '" style="padding:6px 10px"><table class="dw"><thead><tr><th class="l">Seller ID</th><th class="l">Seller name</th><th>Spend last 7 days</th><th>Spent yesterday</th><th>Spent today</th><th>Live yesterday</th><th>Live today</th><th>Status</th><th>Yesterday ARR</th><th>CRM calls</th></tr></thead><tbody>';
+    accs.forEach(function (a) {
+      t += '<tr><td class="l id">' + esc(a.i) + '</td><td class="l">' + esc(a.n) + '</td><td>' + nf(a.s7) + '</td><td>' + nf(a.ys) + '</td><td>' + nf(a.ts) + '</td>' + yn(a.ys > 10) + yn(a.ts > 10) + '<td>' + (a.p ? 'Paused 2+ days' : a.s7 >= 3500 ? 'Active (3.5k+)' : '—') + '</td><td>' + nf(a.arr) + '</td><td>' + nf(a.c) + '</td></tr>';
+    });
+    if (!accs.length) t += '<tr><td class="l" colspan="10">No accounts.</td></tr>';
+    return t + '</tbody></table></td></tr>';
   }
   function render() {
     if (!D) return;
@@ -488,13 +500,13 @@ setInterval(load, 15 * 60 * 1000);
       var b = strong ? ['<b>', '</b>'] : ['', ''];
       return '<tr>' + cols.map(function (c) {
         var k = c[0];
-        if (k === 'gl' || k === 'gm') return '<td class="l">' + b[0] + esc(r[k]) + b[1] + '</td>';
+        if (k === 'gl' || k === 'gm') { var tg = (k === (view === 'gm' ? 'gm' : 'gl') && !strong && D.accounts) ? '<span class="suex" data-key="' + esc(r.key) + '" role="button" tabindex="0">' + (open[r.key] ? '▾ ' : '▸ ') + '</span>' : ''; return '<td class="l">' + tg + b[0] + esc(r[k]) + b[1] + '</td>'; }
         if (k === 'y_pct' || k === 't_pct') { var pv = k === 'y_pct' ? r.y_live : r.t_live; return '<td class="' + band(pv, r.assigned) + '">' + b[0] + (r.assigned ? pc(pv, r.assigned) : '') + b[1] + '</td>'; }
         if (k === 'calls') return '<td>' + b[0] + nf(r.calls) + b[1] + '<small class="pr">' + nf(r.called) + ' accounts</small></td>';
         return '<td>' + b[0] + nf(r[k]) + b[1] + '</td>';
       }).join('') + '</tr>';
     }
-    rows.forEach(function (r) { h += line(r, false); });
+    rows.forEach(function (r) { h += line(r, false); if (open[r.key]) h += detail(r); });
     if (!rows.length) h += '<tr><td class="l" colspan="' + cols.length + '">No data.</td></tr>';
     else h += line({ gl: 'Total', gm: '', assigned: T.assigned, spend3500: T.spend3500, y_live: T.y_live, t_live: T.t_live, arr_y: T.arr_y, paused: T.paused, calls: T.calls, called: T.called }, true);
     $('suTbl').innerHTML = h + '</tbody>';
@@ -513,6 +525,7 @@ setInterval(load, 15 * 60 * 1000);
     }).catch(function (e) { loading = false; $('suAsof').textContent = String(e.message || e); });
   }
   $('suTbl').addEventListener('click', function (e) {
+    var ex = e.target.closest('.suex'); if (ex) { open[ex.dataset.key] = !open[ex.dataset.key]; render(); return; }
     var th = e.target.closest('th.srt'); if (!th) return;
     var k = th.dataset.k; if (sort.k === k) sort.dir = -sort.dir; else { sort.k = k; sort.dir = (k === 'gl' || k === 'gm') ? 1 : -1; }
     render();
@@ -532,13 +545,9 @@ setInterval(load, 15 * 60 * 1000);
   <div class="wrap">
     <header>
       <h1>Flagging</h1>
-      <p class="sub">HITS accounts running only engagement campaigns, with no sales campaign spend in the last 3 days. Restricted view.</p>
+      <p class="sub">HITS accounts running only engagement campaigns, with no sales campaign spend in the last 3 days.</p>
     </header>
-    <form id="flLock" class="dctl" autocomplete="off">
-      <div><label for="flCode">Access code</label><input id="flCode" type="password" autocomplete="off" style="font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--fg)"></div>
-      <div><button class="mgchip" type="submit">Unlock</button></div>
-      <p class="sub" id="flMsg" style="flex-basis:100%;margin:0"></p>
-    </form>
+    <div id="flLock"><p class="sub" id="flMsg">Loading…</p></div>
     <div id="flBody" hidden>
       <p class="sub" id="flAsof"></p>
       <div class="dctl"><div><label>Section</label><span><button class="mgchip flsec" data-s="eng" aria-pressed="true">Low spend flag</button> <button class="mgchip flsec" data-s="neg" aria-pressed="false">Negative remittance</button></span></div></div>
@@ -1342,16 +1351,13 @@ setInterval(load, 15 * 60 * 1000);
   $('flGM').onchange = function (e) { gmf = e.target.value; render(); };
   $('flGL').onchange = function (e) { glf = e.target.value; render(); };
 
-  function load(code, quiet) {
-    return fetch(API + '/api/data?set=flagging', { headers: { 'x-access-code': code }, cache: 'no-store' }).then(function (r) {
-      if (r.status === 401) throw new Error(quiet ? '' : 'Wrong access code.');
-      if (r.status === 503) throw new Error('Flagging access is not set up yet.');
+  function load() {
+    return fetch(API + '/api/data?set=flagging', { cache: 'no-store' }).then(function (r) {
       if (!r.ok) throw new Error('No flagging data yet. It appears after the next refresh.');
       return r.json();
     }).then(function (d) {
       D = d;
-      try { localStorage.setItem(KEY, code); } catch (e) {}
-      function uniq(k) { var a = []; d.rows.forEach(function (r) { if (r[k] && a.indexOf(r[k]) < 0) a.push(r[k]); }); return a.sort(); }
+        function uniq(k) { var a = []; d.rows.forEach(function (r) { if (r[k] && a.indexOf(r[k]) < 0) a.push(r[k]); }); return a.sort(); }
       $('flGM').innerHTML = '<option value="">All GMs</option>' + uniq('gm').map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('');
       $('flGL').innerHTML = '<option value="">All GLs</option>' + uniq('gl').map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('');
       $('flAsof').textContent = 'Updated ' + new Date(d.generated_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }) + ' IST. Refreshes every 4 hours with the rest of the dashboard.';
@@ -1359,16 +1365,8 @@ setInterval(load, 15 * 60 * 1000);
       render();
     });
   }
-  $('flLock').addEventListener('submit', function (e) {
-    e.preventDefault();
-    var code = $('flCode').value; if (!code) return;
-    $('flMsg').textContent = 'Checking…';
-    load(code, false).then(function () { $('flMsg').textContent = ''; $('flCode').value = ''; }).catch(function (err) { $('flMsg').textContent = String(err.message || err); });
-  });
-  var saved = null; try { saved = localStorage.getItem(KEY); } catch (e) {}
   var want = location.hash === '#flagging';
-  if (saved) load(saved, true).then(function () { if (want) showF(); }).catch(function () { try { localStorage.removeItem(KEY); } catch (e) {} if (want) showF(); });
-  else if (want) showF();
+  load().then(function () { if (want) showF(); }).catch(function (err) { $('flMsg').textContent = String(err.message || err); if (want) showF(); });
 })();
 </script>
 </body>
