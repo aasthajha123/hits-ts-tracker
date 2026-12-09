@@ -8,6 +8,7 @@ import { put } from '@vercel/blob';
 
 const METABASE_URL = (process.env.METABASE_URL || '').replace(/\/$/, '');
 const METABASE_API_KEY = process.env.METABASE_API_KEY;
+const MB_PASSWORD = process.env.METABASE_PASSWORD || process.env.Metabase_password;
 const METABASE_DB_ID = Number(process.env.METABASE_DB_ID || 23);
 
 const sql = (name) => readFileSync(join(process.cwd(), 'sql', name), 'utf8');
@@ -17,11 +18,11 @@ async function authHeaders() {
   const res = await fetch(`${METABASE_URL}/api/session`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ username: process.env.METABASE_USERNAME, password: process.env.METABASE_PASSWORD }),
+    body: JSON.stringify({ username: process.env.METABASE_USERNAME, password: MB_PASSWORD }),
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok || !body.id) {
-    throw new Error(`Metabase login failed (${res.status}): ${body.message || body.errors || 'check METABASE_USERNAME and METABASE_PASSWORD'}`);
+    throw new Error(`Metabase login failed (${res.status}): ${typeof (body.message || body.errors) === 'string' ? (body.message || body.errors) : JSON.stringify(body.message || body.errors || 'check METABASE_USERNAME and METABASE_PASSWORD')}`);
   }
   return { 'x-metabase-session': body.id };
 }
@@ -55,7 +56,7 @@ export default async function handler(req, res) {
   if (!secret || req.headers.authorization !== `Bearer ${secret}`) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
-  const hasLogin = METABASE_API_KEY || (process.env.METABASE_USERNAME && process.env.METABASE_PASSWORD);
+  const hasLogin = METABASE_API_KEY || (process.env.METABASE_USERNAME && MB_PASSWORD);
   if (!METABASE_URL || !hasLogin) {
     return res.status(500).json({ error: 'Set METABASE_URL and either METABASE_API_KEY or METABASE_USERNAME and METABASE_PASSWORD' });
   }
