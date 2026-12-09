@@ -157,8 +157,23 @@ export default async function handler(req, res) {
     // Standup: GL / GM wise daily numbers for HITS accounts. Own try/catch.
     let suInfo = null;
     try {
-      const suRows = fixGm(await runQuery(headers, sql('standup.sql')), 'gl');
-      await put('ts-tracker/standup.json', JSON.stringify({ generated_at: new Date().toISOString(), rows: suRows }), {
+      const suAcc = fixGm(await runQuery(headers, sql('standup.sql')), 'gl');
+      const suMap = {};
+      suAcc.forEach((a) => {
+        const k = a.gl + '||' + a.gm;
+        const o = suMap[k] || (suMap[k] = { gl: a.gl, gm: a.gm, assigned: 0, spend3500: 0, y_live: 0, t_live: 0, arr_y: 0, paused: 0, calls: 0, called: 0 });
+        o.assigned++;
+        if (a.mg7 >= 3500) o.spend3500++;
+        if (a.y_sp > 10) o.y_live++;
+        if (a.t_sp > 10) o.t_live++;
+        o.arr_y += Math.round(a.arr_y || 0);
+        if (a.was_live == 1 && a.y_sp <= 10 && a.d2_sp <= 10) o.paused++;
+        o.calls += Number(a.calls) || 0;
+        if (a.calls > 0) o.called++;
+      });
+      const suRows = Object.values(suMap);
+      const suAccounts = suAcc.map((a) => ({ i: a.seller_id, n: a.name, gl: a.gl, gm: a.gm, s7: Math.round(a.mg7), ys: Math.round(a.y_sp), ts: Math.round(a.t_sp), p: (a.was_live == 1 && a.y_sp <= 10 && a.d2_sp <= 10) ? 1 : 0, arr: Math.round(a.arr_y || 0), c: Number(a.calls) || 0 }));
+      await put('ts-tracker/standup.json', JSON.stringify({ generated_at: new Date().toISOString(), rows: suRows, accounts: suAccounts }), {
         access: 'public',
         contentType: 'application/json',
         addRandomSuffix: false,
