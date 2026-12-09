@@ -185,6 +185,37 @@ export default async function handler(req, res) {
       console.error(uErr);
       suInfo = { error: String(uErr.message || uErr) };
     }
+    // Google standup: HIT2 accounts, Google spend only (same shape as standup). Own try/catch.
+    let sugInfo = null;
+    try {
+      const sugAcc = fixGm(await runQuery(headers, sql('google_standup.sql')), 'gl');
+      const sugMap = {};
+      sugAcc.forEach((a) => {
+        const k = a.gl + '||' + a.gm;
+        const o = sugMap[k] || (sugMap[k] = { gl: a.gl, gm: a.gm, assigned: 0, spend3500: 0, y_live: 0, t_live: 0, arr_y: 0, paused: 0, calls: 0, called: 0 });
+        o.assigned++;
+        if (a.mg7 >= 3500) o.spend3500++;
+        if (a.y_sp > 10) o.y_live++;
+        if (a.t_sp > 10) o.t_live++;
+        o.arr_y += Math.round(a.arr_y || 0);
+        if (a.was_live == 1 && a.y_sp <= 10 && a.d2_sp <= 10) o.paused++;
+        o.calls += Number(a.calls) || 0;
+        if (a.calls > 0) o.called++;
+      });
+      const sugRows = Object.values(sugMap);
+      const sugAccounts = sugAcc.map((a) => ({ i: a.seller_id, n: a.name, gl: a.gl, gm: a.gm, s7: Math.round(a.mg7), ys: Math.round(a.y_sp), ts: Math.round(a.t_sp), p: (a.was_live == 1 && a.y_sp <= 10 && a.d2_sp <= 10) ? 1 : 0, arr: Math.round(a.arr_y || 0), c: Number(a.calls) || 0 }));
+      await put('ts-tracker/standupg.json', JSON.stringify({ generated_at: new Date().toISOString(), rows: sugRows, accounts: sugAccounts }), {
+        access: 'public',
+        contentType: 'application/json',
+        addRandomSuffix: false,
+        allowOverwrite: true,
+        cacheControlMaxAge: 60,
+      });
+      sugInfo = { rows: sugRows.length };
+    } catch (gErr) {
+      console.error(gErr);
+      sugInfo = { error: String(gErr.message || gErr) };
+    }
     // Flagging (private): HITS accounts running only engagement campaigns. Stored under a name derived from CRON_SECRET; served only with the access code.
     let flInfo = null;
     try {
@@ -255,7 +286,7 @@ export default async function handler(req, res) {
       console.error(nErr);
       npsInfo = { error: String(nErr.message || nErr) };
     }
-    return res.status(200).json({ ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, scaling: scInfo, flagging: flInfo, standup: suInfo, nps: npsInfo, url: blob.url });
+    return res.status(200).json({ ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, scaling: scInfo, flagging: flInfo, standup: suInfo, standupg: sugInfo, nps: npsInfo, url: blob.url });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: String(err.message || err) });
