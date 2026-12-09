@@ -132,7 +132,7 @@ details{color:var(--muted);font-size:12px}details p{margin:6px 0}
 </style>
 </head>
 <body>
-<div class="tabs" role="tablist"><button id="tabTS" aria-pressed="true">TS Tracker</button><button id="tabARR" aria-pressed="false">ARR vs Target</button><button id="tabMgmt" aria-pressed="false">Potential Management 5k</button><button id="tabNps" aria-pressed="false">NPS Tracker</button><button id="tabScale" aria-pressed="false">Scaling Opportunity</button><button id="tabFlag" aria-pressed="false" hidden>Flagging</button></div>
+<div class="tabs" role="tablist"><button id="tabTS" aria-pressed="true">TS Tracker</button><button id="tabARR" aria-pressed="false">ARR vs Target</button><button id="tabMgmt" aria-pressed="false">Potential Management 5k</button><button id="tabNps" aria-pressed="false">NPS Tracker</button><button id="tabScale" aria-pressed="false">Scaling Opportunity</button><button id="tabStand" aria-pressed="false">Standup</button><button id="tabFlag" aria-pressed="false" hidden>Flagging</button></div>
 <div id="tsPane">
 <div class="wrap">
   <header>
@@ -402,6 +402,123 @@ setInterval(load, 15 * 60 * 1000);
     </details>
   </div>
 </div>
+<div id="suPane" hidden>
+  <div class="wrap">
+    <header>
+      <h1>Standup</h1>
+      <p class="sub">GL and GM wise view of HITS accounts for the daily standup: assigned accounts, who is spending, yesterday's ARR, paused accounts and CRM calls.</p>
+      <p class="sub" id="suAsof">Loading…</p>
+    </header>
+    <div class="dtiles" id="suStats"></div>
+    <div class="dctl">
+      <div><label>View</label><span><button class="mgchip suchip" data-v="gl" aria-pressed="true">GL wise</button> <button class="mgchip suchip" data-v="gm" aria-pressed="false">GM wise</button></span></div>
+      <div><label for="suGM">GM</label><select id="suGM"><option value="">All GMs</option></select></div>
+    </div>
+    <div class="dscroll"><table class="dw" id="suTbl"></table></div>
+    <details>
+      <summary>How the columns are worked out</summary>
+      <p><b>Assigned accounts.</b> HITS accounts (team = HITS, no good-seller tag) mapped to the GL in the seller-manager mapping.</p>
+      <p><b>Spending accounts (3,500/week).</b> Assigned accounts with 7-day pre-tax spend of ₹3,500 or more, the same rule as eligible sellers on the TS Tracker.</p>
+      <p><b>Yesterday and today S/live.</b> Accounts that spent more than ₹10 on that day divided by assigned accounts. Today is partial.</p>
+      <p><b>Yesterday ARR.</b> Sum of arr_overall for yesterday (IST) across the assigned accounts.</p>
+      <p><b>Paused accounts.</b> Accounts that spent more than ₹10 on some day in the 5 days before yesterday but spent ₹10 or less yesterday.</p>
+      <p><b>CRM calls.</b> Outbound calls made yesterday (any outcome) by the GL to their assigned accounts, with the number of distinct accounts called underneath.</p>
+    </details>
+  </div>
+</div>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var tU = $('tabStand'), pU = $('suPane');
+  var panes = ['tsPane', 'arrPane', 'mgmtPane', 'npsPane', 'scPane', 'flPane'], btns = ['tabTS', 'tabARR', 'tabMgmt', 'tabNps', 'tabScale', 'tabFlag'];
+  function showU() {
+    panes.forEach(function (id) { var p = $(id); if (p) p.hidden = true; });
+    btns.forEach(function (id) { var b = $(id); if (b) b.setAttribute('aria-pressed', 'false'); });
+    pU.hidden = false; tU.setAttribute('aria-pressed', 'true');
+    try { history.replaceState(null, '', '#standup'); } catch (e) {}
+    if (!D && !loading) load();
+  }
+  function hideU() { pU.hidden = true; tU.setAttribute('aria-pressed', 'false'); }
+  tU.addEventListener('click', showU);
+  btns.forEach(function (id) { var b = $(id); if (b) b.addEventListener('click', hideU); });
+
+  var D = null, loading = false, view = 'gl', gmf = '', sort = { k: 'gm', dir: 1 };
+  var cols = [['gl', 'GL', 1], ['gm', 'GM', 1], ['assigned', 'Assigned accounts', 0], ['spend3500', 'Spending accounts (3,500/week)', 0], ['y_pct', 'Yesterday S/live', 0], ['t_pct', 'Today S/live', 0], ['arr_y', 'Yesterday ARR', 0], ['paused', 'Paused accounts', 0], ['calls', 'CRM calls attempted', 0]];
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function nf(v) { return v == null ? '—' : Math.round(v).toLocaleString('en-IN'); }
+  function pc(n, d) { return d > 0 ? Math.round(100 * n / d) + '%' : '—'; }
+  function rowsFor() {
+    var src = D.rows.filter(function (r) { return !gmf || r.gm === gmf; });
+    var m = {};
+    src.forEach(function (r) {
+      var key = view === 'gm' ? r.gm : r.gl + '||' + r.gm;
+      var o = m[key] || (m[key] = { gl: view === 'gm' ? '—' : r.gl, gm: r.gm, assigned: 0, spend3500: 0, y_live: 0, t_live: 0, arr_y: 0, paused: 0, calls: 0, called: 0 });
+      ['assigned', 'spend3500', 'y_live', 't_live', 'arr_y', 'paused', 'calls', 'called'].forEach(function (k) { o[k] += r[k] || 0; });
+    });
+    return Object.keys(m).map(function (k) { var o = m[k]; o.y_pct = o.assigned ? o.y_live / o.assigned : null; o.t_pct = o.assigned ? o.t_live / o.assigned : null; return o; });
+  }
+  function render() {
+    if (!D) return;
+    var rows = rowsFor();
+    var T = { assigned: 0, spend3500: 0, y_live: 0, t_live: 0, arr_y: 0, paused: 0, calls: 0, called: 0 };
+    rows.forEach(function (r) { for (var k in T) T[k] += r[k]; });
+    rows.sort(function (a, b) {
+      var x = a[sort.k], y = b[sort.k];
+      if (x == null) return 1; if (y == null) return -1;
+      if (typeof x === 'string') return sort.dir * x.localeCompare(y) || a.gl.localeCompare(b.gl);
+      return sort.dir * (x - y);
+    });
+    $('suStats').innerHTML = [['Assigned accounts', nf(T.assigned), 'HITS, no good-seller tag'], ['Spending (3,500/week)', nf(T.spend3500), pc(T.spend3500, T.assigned) + ' of assigned'], ['Yesterday S/live', pc(T.y_live, T.assigned), nf(T.y_live) + ' accounts spent over ₹10'], ['Today S/live', pc(T.t_live, T.assigned), nf(T.t_live) + ' accounts so far'], ['Yesterday ARR', nf(T.arr_y), 'arr_overall'], ['Paused accounts', nf(T.paused), 'Spent earlier, none yesterday'], ['CRM calls', nf(T.calls), nf(T.called) + ' accounts called yesterday']].map(function (a) {
+      return '<div class="dtile"><div class="k">' + a[0] + '</div><div class="v">' + a[1] + '</div><div class="n">' + a[2] + '</div></div>';
+    }).join('');
+    var h = '<thead><tr>' + cols.map(function (c) {
+      return '<th class="srt' + (c[2] ? ' l' : '') + '" data-k="' + c[0] + '">' + c[1] + (sort.k === c[0] ? (sort.dir > 0 ? ' ↑' : ' ↓') : '') + '</th>';
+    }).join('') + '</tr></thead><tbody>';
+    function line(r, strong) {
+      var b = strong ? ['<b>', '</b>'] : ['', ''];
+      return '<tr>' + cols.map(function (c) {
+        var k = c[0];
+        if (k === 'gl' || k === 'gm') return '<td class="l">' + b[0] + esc(r[k]) + b[1] + '</td>';
+        if (k === 'y_pct') return '<td>' + b[0] + pc(r.y_live, r.assigned) + b[1] + '<small class="pr">' + nf(r.y_live) + ' / ' + nf(r.assigned) + '</small></td>';
+        if (k === 't_pct') return '<td>' + b[0] + pc(r.t_live, r.assigned) + b[1] + '<small class="pr">' + nf(r.t_live) + ' / ' + nf(r.assigned) + '</small></td>';
+        if (k === 'calls') return '<td>' + b[0] + nf(r.calls) + b[1] + '<small class="pr">' + nf(r.called) + ' accounts</small></td>';
+        return '<td>' + b[0] + nf(r[k]) + b[1] + '</td>';
+      }).join('') + '</tr>';
+    }
+    rows.forEach(function (r) { h += line(r, false); });
+    if (!rows.length) h += '<tr><td class="l" colspan="' + cols.length + '">No data.</td></tr>';
+    else h += line({ gl: 'Total', gm: '', assigned: T.assigned, spend3500: T.spend3500, y_live: T.y_live, t_live: T.t_live, arr_y: T.arr_y, paused: T.paused, calls: T.calls, called: T.called }, true);
+    $('suTbl').innerHTML = h + '</tbody>';
+  }
+  function fill() {
+    var gms = {}; D.rows.forEach(function (r) { gms[r.gm] = 1; });
+    $('suGM').innerHTML = '<option value="">All GMs</option>' + Object.keys(gms).sort().map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('');
+    $('suGM').value = gmf;
+  }
+  function load() {
+    loading = true;
+    fetch(API + '/api/data?set=standup', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('No standup data yet (' + r.status + ')'); return r.json(); }).then(function (d) {
+      D = d; loading = false;
+      $('suAsof').textContent = 'Updated ' + new Date(d.generated_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) + '. Yesterday and today are in IST; refreshed every 4 hours.';
+      fill(); render();
+    }).catch(function (e) { loading = false; $('suAsof').textContent = String(e.message || e); });
+  }
+  $('suTbl').addEventListener('click', function (e) {
+    var th = e.target.closest('th.srt'); if (!th) return;
+    var k = th.dataset.k; if (sort.k === k) sort.dir = -sort.dir; else { sort.k = k; sort.dir = (k === 'gl' || k === 'gm') ? 1 : -1; }
+    render();
+  });
+  $('suGM').addEventListener('change', function () { gmf = this.value; render(); });
+  document.querySelectorAll('.suchip').forEach(function (b) {
+    b.addEventListener('click', function () {
+      view = b.dataset.v;
+      document.querySelectorAll('.suchip').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      render();
+    });
+  });
+  if (location.hash === '#standup') showU();
+})();
+</script>
 <div id="flPane" hidden>
   <div class="wrap">
     <header>
