@@ -516,6 +516,7 @@ setInterval(load, 15 * 60 * 1000);
   }
   var gcols = [['gl', 'GL name', 1], ['gm', 'GM name', 1], ['g_pct', 'Golive %', 0], ['y_pct', 'Yesterday S/live', 0], ['t_pct', 'Today\'s S/live', 0]];
   function renderG() {
+    if (!D.rows.length || D.rows[0].sellers == null) { $('suStats').innerHTML = ''; $('suTbl').innerHTML = '<tbody><tr><td class="l">The Google standup is being rebuilt with the dashboard 837 definitions. It fills in after the next successful refresh.</td></tr></tbody>'; return; }
     var m = {};
     D.rows.filter(function (r) { return !gmf || r.gm === gmf; }).forEach(function (r) {
       var key = view === 'gm' ? r.gm : r.gl + '||' + r.gm;
