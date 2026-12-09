@@ -185,25 +185,24 @@ export default async function handler(req, res) {
       console.error(uErr);
       suInfo = { error: String(uErr.message || uErr) };
     }
-    // Google standup: HIT2 accounts, Google spend only (same shape as standup). Own try/catch.
+    // Google standup (dashboard 837 Google 2 definitions): one row per 1k-5k seller, rolled up per GL / GM. Own try/catch.
     let sugInfo = null;
     try {
       const sugAcc = fixGm(await runQuery(headers, sql('google_standup.sql')), 'gl');
       const sugMap = {};
+      const n1 = (v) => Number(v) || 0;
       sugAcc.forEach((a) => {
         const k = a.gl + '||' + a.gm;
-        const o = sugMap[k] || (sugMap[k] = { gl: a.gl, gm: a.gm, assigned: 0, spend3500: 0, y_live: 0, t_live: 0, arr_y: 0, paused: 0, calls: 0, called: 0 });
-        o.assigned++;
-        if (a.mg7 >= 3500) o.spend3500++;
-        if (a.y_sp > 10) o.y_live++;
-        if (a.t_sp > 10) o.t_live++;
-        o.arr_y += Math.round(a.arr_y || 0);
-        if (a.was_live == 1 && a.y_sp <= 10 && a.d2_sp <= 10) o.paused++;
-        o.calls += Number(a.calls) || 0;
-        if (a.calls > 0) o.called++;
+        const o = sugMap[k] || (sugMap[k] = { gl: a.gl, gm: a.gm, sellers: 0, golive: 0, y_live: 0, y_sp: 0, t_live: 0, t_sp: 0 });
+        o.sellers++;
+        o.golive += n1(a.golive);
+        o.y_live += n1(a.y_live);
+        o.y_sp += n1(a.y_spend);
+        o.t_live += n1(a.t_live);
+        o.t_sp += n1(a.t_spend);
       });
       const sugRows = Object.values(sugMap);
-      const sugAccounts = sugAcc.map((a) => ({ i: a.seller_id, n: a.name, gl: a.gl, gm: a.gm, s7: Math.round(a.mg7), ys: Math.round(a.y_sp), ts: Math.round(a.t_sp), p: (a.was_live == 1 && a.y_sp <= 10 && a.d2_sp <= 10) ? 1 : 0, arr: Math.round(a.arr_y || 0), c: Number(a.calls) || 0 }));
+      const sugAccounts = sugAcc.map((a) => ({ i: a.seller_id, n: a.name, gl: a.gl, gm: a.gm, g: n1(a.golive), yl: n1(a.y_live), ys: n1(a.y_spend), tl: n1(a.t_live), ts: n1(a.t_spend) }));
       await put('ts-tracker/standupg.json', JSON.stringify({ generated_at: new Date().toISOString(), rows: sugRows, accounts: sugAccounts }), {
         access: 'public',
         contentType: 'application/json',
@@ -211,7 +210,7 @@ export default async function handler(req, res) {
         allowOverwrite: true,
         cacheControlMaxAge: 60,
       });
-      sugInfo = { rows: sugRows.length };
+      sugInfo = { rows: sugRows.length, sellers: sugAcc.length };
     } catch (gErr) {
       console.error(gErr);
       sugInfo = { error: String(gErr.message || gErr) };
