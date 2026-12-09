@@ -1,34 +1,44 @@
--- Google standup: HIT2 accounts (hit2 = 1 in hit_master_data), GOOGLE spend only. Same shape as standup.sql (one row per account; refresh job rolls up per GL).
--- GL = google_growth_lead (else growth_consultant / growth_lead); GM = google_growth_manager (else growth_manager).
--- live = Google spend > 10 that IST day; mg7 = Google 7-day pre-tax spend (3.5k+ rule); paused = spent > 10 on some day D-6..D-3 but <= 10 on yesterday and D-2.
-WITH base AS (
-  SELECT DISTINCT CAST(seller_id AS STRING) seller_id
+-- Google standup, built on the dashboard 837 "Google 2" definitions (cards 14647 go-live %, 16679 yesterday S/L, 15329 S/L metrics).
+-- Universe: one row per seller in hit_master_data with team = HITS or hit2 = 1, good_seller IS NULL (1k-5k sellers incl. HIT2).
+-- golive = first day with Google spend >= 1 inside the seller's 1k-5k window (hit week .. hit2 week).
+-- live on a day = gone live and that day's ISO week is between the hit week and the earlier of hit2 week / first google_hit_data week.
+-- spender = live and Google spend > 0 that day. S/live = spenders / live. GL = google_growth_lead (else growth_consultant / growth_lead); GM = google_growth_manager (else growth_manager).
+WITH hs AS (
+  SELECT CAST(seller_id AS STRING) seller_id, CAST(hit_year_week AS INT64) hit_wk, CAST(hit2_year_week AS INT64) hit2_wk
   FROM `blitzscale-prod-project.csv_upload.hit_master_data`
-  WHERE (hit2 = 1 OR hit2_year_week IS NOT NULL)
+  WHERE (team = 'HITS' OR hit2 = 1) AND good_seller IS NULL AND hit_year_week IS NOT NULL
+  QUALIFY ROW_NUMBER() OVER (PARTITION BY seller_id ORDER BY CAST(hit_year_week AS INT64)) = 1
+),
+gh AS (
+  SELECT CAST(seller_id AS STRING) seller_id, CAST(hit_week AS INT64) ghw
+  FROM `blitzscale-prod-project.csv_upload.google_hit_data`
+  QUALIFY ROW_NUMBER() OVER (PARTITION BY seller_id ORDER BY hit_week) = 1
 ),
 total_spend AS (
-  SELECT seller_id, DATE(date) spend_date, marketing_channel, spend/1.18 spend
+  SELECT CAST(seller_id AS STRING) seller_id, DATE(date) d, spend/1.18 spend
   FROM `nushop.marketing_spends`
   WHERE DATE(date) <= DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 2 DAY)
-    AND DATE(date) >= DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 6 DAY)
+    AND DATE(date) >= DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 400 DAY)
     AND marketing_channel = 'google'
     AND (remarks IS NULL OR (remarks NOT IN ('December Cashback Calculation & Payout Summary','Spends not captured','Google Ads Promo Credit','Spend not Captured')
       AND remarks NOT LIKE 'Manual amount received%' AND remarks NOT LIKE 'Manual Amt received%' AND remarks NOT LIKE 'Manual amt received%'
       AND remarks NOT LIKE '%Bank receipt-UTR:%' AND LOWER(remarks) NOT LIKE 'excl%pnl_%' AND LOWER(remarks) NOT LIKE 'spend%not%captured'))
   UNION ALL
-  SELECT seller_id, spend_date, 'google', spend FROM `nushop.google_marketing_insights_master`
+  SELECT CAST(seller_id AS STRING), spend_date, spend FROM `nushop.google_marketing_insights_master`
   WHERE breakdown_key IS NULL AND spend_date >= DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY)
 ),
-dd AS (
-  SELECT CAST(seller_id AS STRING) seller_id, spend_date d, SUM(spend) sp FROM total_spend GROUP BY 1, 2
+dd AS (SELECT seller_id, d, SUM(spend) sp FROM total_spend GROUP BY 1, 2),
+golive AS (
+  SELECT h.seller_id, MIN(x.d) golive_date
+  FROM hs h JOIN dd x ON x.seller_id = h.seller_id AND x.sp >= 1
+    AND CAST(FORMAT_DATE('%G%V', x.d) AS INT64) >= h.hit_wk
+    AND (h.hit2_wk IS NULL OR CAST(FORMAT_DATE('%G%V', x.d) AS INT64) <= h.hit2_wk)
+  GROUP BY 1
 ),
-agg AS (
+sp AS (
   SELECT seller_id,
-    SUM(IF(d >= DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 6 DAY), sp, 0)) mg7,
     SUM(IF(d = DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY), sp, 0)) y_sp,
-    SUM(IF(d = CURRENT_DATE('Asia/Kolkata'), sp, 0)) t_sp,
-    SUM(IF(d = DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 2 DAY), sp, 0)) d2_sp,
-    MAX(IF(d <= DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 3 DAY) AND sp > 10, 1, 0)) was_live
+    SUM(IF(d = CURRENT_DATE('Asia/Kolkata'), sp, 0)) t_sp
   FROM dd GROUP BY 1
 ),
 mgr0 AS (
@@ -36,40 +46,31 @@ mgr0 AS (
     ANY_VALUE(IF(sm.manager_type='google_growth_manager', REGEXP_REPLACE(TRIM(CONCAT(u.first_name,' ',IFNULL(u.last_name,''))), r'\s+', ' '), NULL)) ggm,
     ANY_VALUE(IF(sm.manager_type='growth_manager', REGEXP_REPLACE(TRIM(CONCAT(u.first_name,' ',IFNULL(u.last_name,''))), r'\s+', ' '), NULL)) gm0,
     ANY_VALUE(IF(sm.manager_type='google_growth_lead', REGEXP_REPLACE(TRIM(CONCAT(u.first_name,' ',IFNULL(u.last_name,''))), r'\s+', ' '), NULL)) ggl,
-    ANY_VALUE(IF(sm.manager_type='google_growth_lead', sm.manager_id, NULL)) ggl_id,
     ANY_VALUE(IF(sm.manager_type='growth_consultant', REGEXP_REPLACE(TRIM(CONCAT(u.first_name,' ',IFNULL(u.last_name,''))), r'\s+', ' '), NULL)) gc,
-    ANY_VALUE(IF(sm.manager_type='growth_consultant', sm.manager_id, NULL)) gc_id,
-    ANY_VALUE(IF(sm.manager_type='growth_lead', REGEXP_REPLACE(TRIM(CONCAT(u.first_name,' ',IFNULL(u.last_name,''))), r'\s+', ' '), NULL)) gl0,
-    ANY_VALUE(IF(sm.manager_type='growth_lead', sm.manager_id, NULL)) gl0_id
+    ANY_VALUE(IF(sm.manager_type='growth_lead', REGEXP_REPLACE(TRIM(CONCAT(u.first_name,' ',IFNULL(u.last_name,''))), r'\s+', ' '), NULL)) gl0
   FROM nushop.seller_managers sm JOIN nushop.users u ON u._id = sm.manager_id
   WHERE sm.manager_type IN ('google_growth_manager','growth_manager','google_growth_lead','growth_consultant','growth_lead')
   GROUP BY 1
 ),
--- Google team first (google_growth_lead / google_growth_manager); falls back to growth consultant / growth lead and growth manager.
-mgr AS (
-  SELECT seller_id, COALESCE(ggm, gm0) gm, COALESCE(ggl, gc, gl0) gl, COALESCE(ggl_id, gc_id, gl0_id) gl_id FROM mgr0
+mgr AS (SELECT seller_id, COALESCE(ggm, gm0) gm, COALESCE(ggl, gc, gl0) gl FROM mgr0),
+f AS (
+  SELECT h.seller_id, h.hit_wk, h.hit2_wk, g.golive_date, gh.ghw,
+    DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY) yd, CURRENT_DATE('Asia/Kolkata') td,
+    IFNULL(s.y_sp, 0) y_sp, IFNULL(s.t_sp, 0) t_sp
+  FROM hs h LEFT JOIN golive g ON g.seller_id = h.seller_id LEFT JOIN gh ON gh.seller_id = h.seller_id LEFT JOIN sp s ON s.seller_id = h.seller_id
 ),
-arr AS (
-  SELECT CAST(seller_id AS STRING) seller_id, SUM(IFNULL(arr_overall, 0)) arr_y
-  FROM `analytics.seller_wise_day_wise_arr_frm_jan25`
-  WHERE date = DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY)
-  GROUP BY 1
-),
-calls AS (
-  SELECT c.seller_id, c.user_id, COUNT(*) n
-  FROM nushop.exotel_call_details c
-  WHERE DATE(c.created_at, 'Asia/Kolkata') = DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY)
-    AND DATE(c.created_at) >= DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 2 DAY)
-    AND c.call_type = 'outbound'
-  GROUP BY 1, 2
+fl AS (
+  SELECT *,
+    IF(golive_date IS NOT NULL AND yd >= golive_date AND CAST(FORMAT_DATE('%G%V', yd) AS INT64) >= hit_wk
+       AND CAST(FORMAT_DATE('%G%V', yd) AS INT64) <= LEAST(IFNULL(hit2_wk, 999999), IFNULL(ghw, 999999)), 1, 0) y_live,
+    IF(golive_date IS NOT NULL AND td >= golive_date AND CAST(FORMAT_DATE('%G%V', td) AS INT64) >= hit_wk
+       AND CAST(FORMAT_DATE('%G%V', td) AS INT64) <= LEAST(IFNULL(hit2_wk, 999999), IFNULL(ghw, 999999)), 1, 0) t_live
+  FROM f
 )
-SELECT b.seller_id, TRIM(s.display_name) name, IFNULL(m.gl, 'Unassigned') gl, IFNULL(m.gm, 'Unassigned') gm,
-  IFNULL(a.mg7, 0) mg7, IFNULL(a.y_sp, 0) y_sp, IFNULL(a.t_sp, 0) t_sp, IFNULL(a.d2_sp, 0) d2_sp, IFNULL(a.was_live, 0) was_live,
-  IFNULL(r.arr_y, 0) arr_y, IFNULL(cl.n, 0) calls
-FROM base b
-LEFT JOIN agg a ON a.seller_id = b.seller_id
-LEFT JOIN mgr m ON m.seller_id = b.seller_id
-LEFT JOIN arr r ON r.seller_id = b.seller_id
-LEFT JOIN calls cl ON cl.seller_id = b.seller_id AND cl.user_id = m.gl_id
-LEFT JOIN nushop.sellers s ON s._id = b.seller_id
-ORDER BY gm, gl, mg7 DESC
+SELECT l.seller_id, TRIM(s.display_name) name, IFNULL(m.gl, 'Unassigned') gl, IFNULL(m.gm, 'Unassigned') gm,
+  IF(l.golive_date IS NOT NULL, 1, 0) golive, l.y_live, IF(l.y_live = 1 AND l.y_sp > 0, 1, 0) y_spend,
+  l.t_live, IF(l.t_live = 1 AND l.t_sp > 0, 1, 0) t_spend
+FROM fl l
+LEFT JOIN mgr m ON m.seller_id = l.seller_id
+LEFT JOIN nushop.sellers s ON s._id = l.seller_id
+ORDER BY gm, gl, name
