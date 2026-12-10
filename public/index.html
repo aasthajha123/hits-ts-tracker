@@ -152,7 +152,7 @@ details{color:var(--muted);font-size:12px}details p{margin:6px 0}
       <p><b>Eligible:</b> HITs sellers (team = HITS, no good-seller tag) whose Meta + Google spend over the last 7 days is at least ₹3,500 before tax.</p>
       <p><b>TS done:</b> eligible sellers with at least one TS logged this week, Monday to Sunday (IST). A TS logged by Hitesh Agarwal counts as Auto TS, any other as Manual TS. A seller with both is counted once, as Auto, so Auto plus Manual equals total done. Ideally every eligible seller gets one each week.</p>
       <p><b>Priority:</b> HITs sellers with at least ₹28,000 marketing spend (pre-tax) and profit above -5% in the previous Monday to Sunday week (W-1). A seller stays Priority until a TS is logged for them this week.</p>
-      <p><b>GM and GL:</b> the growth manager and growth lead mapped to the seller. Data refreshes every 4 hours from 11 am IST.</p>
+      <p><b>GM and GL:</b> the growth manager and growth lead mapped to the seller. Data refreshes every 5 hours from 7 am IST.</p>
     </details>
   </div>
 </div>
@@ -593,7 +593,7 @@ setInterval(load, 15 * 60 * 1000);
     loading = true;
     var want = src; fetch(API + '/api/data?set=' + want, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('No standup data yet (' + r.status + ')'); return r.json(); }).then(function (d) {
       cache[want] = d; if (want !== src) { loading = false; return; } D = d; loading = false;
-      $('suAsof').textContent = (src === 'standupg' ? 'Google, 1k-5k sellers (dashboard 837). ' : '') + 'Updated ' + new Date(d.generated_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) + '. Yesterday and today are in IST; refreshed every 4 hours.';
+      $('suAsof').textContent = (src === 'standupg' ? 'Google, 1k-5k sellers (dashboard 837). ' : '') + 'Updated ' + new Date(d.generated_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) + '. Yesterday and today are in IST; refreshed every 5 hours.';
       fill(); render();
     }).catch(function (e) { loading = false; $('suAsof').textContent = String(e.message || e); });
   }
@@ -622,7 +622,7 @@ setInterval(load, 15 * 60 * 1000);
     b.addEventListener('click', function () {
       src = b.dataset.s; gmf = ''; open = {}; sort = { k: 'gm', dir: 1 };
       document.querySelectorAll('.susrc').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
-      if (cache[src]) { D = cache[src]; $('suAsof').textContent = (src === 'standupg' ? 'Google, 1k-5k sellers (dashboard 837). ' : '') + 'Updated ' + new Date(D.generated_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) + '. Yesterday and today are in IST; refreshed every 4 hours.'; fill(); render(); }
+      if (cache[src]) { D = cache[src]; $('suAsof').textContent = (src === 'standupg' ? 'Google, 1k-5k sellers (dashboard 837). ' : '') + 'Updated ' + new Date(D.generated_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) + '. Yesterday and today are in IST; refreshed every 5 hours.'; fill(); render(); }
       else { D = null; $('suTbl').innerHTML = ''; $('suStats').innerHTML = ''; $('suAsof').textContent = 'Loading…'; load(); }
     });
   });
@@ -919,7 +919,7 @@ setInterval(load, 15 * 60 * 1000);
       D = d;
       var gms = []; d.rows.forEach(function (r) { if (r.gm && gms.indexOf(r.gm) < 0) gms.push(r.gm); }); gms.sort();
       $('mgGM').innerHTML = '<option value="">All GMs</option>' + gms.map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('');
-      $('mgAsof').textContent = 'Updated ' + new Date(d.generated_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }) + ' IST. Refreshes every 4 hours with the rest of the dashboard.';
+      $('mgAsof').textContent = 'Updated ' + new Date(d.generated_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }) + ' IST. Refreshes every 5 hours with the rest of the dashboard.';
       render();
     })
     .catch(function (e) { $('mgAsof').textContent = String(e.message || e); });
@@ -1012,7 +1012,7 @@ setInterval(load, 15 * 60 * 1000);
       d.sellers.forEach(function (g) { g.list.forEach(function (s) { all.push({ gl: g.gl, n: s.n, g: s.g, b: s.b, r: s.r, l: s.l, s: s.s }); }); });
       var gms = d.entities.filter(function (e) { return e.level === 'GM'; }).map(function (e) { return e.name; }).sort();
       $('npGMf').innerHTML = '<option value="">All GMs</option>' + gms.map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('');
-      $('npAsof').textContent = 'Latest day ' + dLabel(d.asof) + ' ' + d.asof.slice(0, 4) + '. Refreshes every 4 hours with the rest of the dashboard.';
+      $('npAsof').textContent = 'Latest day ' + dLabel(d.asof) + ' ' + d.asof.slice(0, 4) + '. Refreshes every 5 hours with the rest of the dashboard.';
       render();
     })
     .catch(function (e) { $('npAsof').textContent = String(e.message || e); });
@@ -1084,7 +1084,7 @@ setInterval(load, 15 * 60 * 1000);
     var cols = []; for (var i = 0; i <= maxM; i++) cols.push(i);
     var dropN = {}; d.drops.forEach(function (x) { dropN[x.k] = (dropN[x.k] || 0) + 1; });
     var h = '<h2>HIT1 seller ARR by cohort</h2>';
-    h += '<p class="sub">' + d.on + ' of ' + d.nt + ' HIT cohorts are at or above target in their latest month. Click a cohort to see its sellers. Updated every refresh (4-hourly).</p>';
+    h += '<p class="sub">' + d.on + ' of ' + d.nt + ' HIT cohorts are at or above target in their latest month. Click a cohort to see its sellers. Updated every refresh (5-hourly).</p>';
     h += '<div class="dtiles">' +
       '<div class="dtile"><div class="k">HIT sellers with ARR</div><div class="v">' + nf.format(D.sellers.length) + '</div><div class="n">across ' + D.cohorts.length + ' cohorts</div></div>' +
       '<div class="dtile"><div class="k">Run-rate ARR, latest month</div><div class="v">' + cf.format(d.arr) + '</div><div class="n">' + ymL(D.latest) + ' to date, all HIT sellers</div></div>' +
@@ -1291,7 +1291,7 @@ setInterval(load, 15 * 60 * 1000);
       function uniq(k) { var a = []; d.rows.forEach(function (r) { if (r[k] && a.indexOf(r[k]) < 0) a.push(r[k]); }); return a.sort(); }
       $('scGM').innerHTML = '<option value="">All GMs</option>' + uniq('gm').map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('');
       $('scGL').innerHTML = '<option value="">All GLs</option>' + uniq('gl').map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('');
-      $('scAsof').textContent = 'Updated ' + new Date(d.generated_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }) + ' IST. Refreshes every 4 hours with the rest of the dashboard.';
+      $('scAsof').textContent = 'Updated ' + new Date(d.generated_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }) + ' IST. Refreshes every 5 hours with the rest of the dashboard.';
       render();
     })
     .catch(function (e) { $('scAsof').textContent = String(e.message || e); });
@@ -1448,7 +1448,7 @@ setInterval(load, 15 * 60 * 1000);
         function uniq(k) { var a = []; d.rows.forEach(function (r) { if (r[k] && a.indexOf(r[k]) < 0) a.push(r[k]); }); return a.sort(); }
       $('flGM').innerHTML = '<option value="">All GMs</option>' + uniq('gm').map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('');
       $('flGL').innerHTML = '<option value="">All GLs</option>' + uniq('gl').map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('');
-      $('flAsof').textContent = 'Updated ' + new Date(d.generated_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }) + ' IST. Refreshes every 4 hours with the rest of the dashboard.';
+      $('flAsof').textContent = 'Updated ' + new Date(d.generated_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }) + ' IST. Refreshes every 5 hours with the rest of the dashboard.';
       $('flLock').hidden = true; $('flBody').hidden = false; tF.hidden = false;
       render();
     });
