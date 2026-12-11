@@ -295,9 +295,37 @@ export default async function handler(req, res) {
         if (orows.length) await put('ts-tracker/diwali-oct.json', JSON.stringify(oct), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
       }
       const dy = {}; (await runQuery(headers, sql('diwali.sql').replace(/__IDS__/g, dpIds))).forEach((r) => { dy[r.seller_id] = r; });
-      const dpRows = dpSellers.map((s) => ({ i: s.i, n: s.n, b_oct: oct[s.i] == null ? null : oct[s.i], b_yday: dy[s.i] && dy[s.i].b_yday != null ? dy[s.i].b_yday : null, sp_yday: dy[s.i] ? dy[s.i].sp_yday : null }));
+      // ARR and Orders sections: spend (Meta + Google), ARR, orders, GL and GM for 26 Oct (fetched once, cached) and yesterday. Own try/catch so the budget section never depends on it.
+      const xInfo = {};
+      const xOct = {}, xY = {};
+      try {
+        const mkq = (name, day) => sql(name).replace(/__IDS__/g, dpIds).replace(/__DAY__/g, day);
+        const DY = "DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY)", DO = "DATE('2026-10-26')";
+        const ordq = async (day) => {
+          try { return await runQuery(headers, mkq('diwali_ord.sql', day)); }
+          catch (e1) { xInfo.ord_fallback = String(e1.message || e1).slice(0, 200); return await runQuery(headers, mkq('diwali_ord.sql', day).replace('COUNT(DISTINCT oi.order_id)', 'COUNT(*)')); }
+        };
+        let x0 = null;
+        try { const xh = await head('ts-tracker/diwali-oct2.json'); x0 = await (await fetch(xh.url + '?t=' + Date.now())).json(); } catch (e) { x0 = null; }
+        if (!x0) {
+          const xs = await runQuery(headers, mkq('diwali_x.sql', DO));
+          const os = await ordq(DO);
+          x0 = {}; xs.forEach((r) => { x0[r.seller_id] = { s: Number(r.sp) || 0, a: Number(r.arr) || 0, o: 0 }; });
+          os.forEach((r) => { if (x0[r.seller_id]) x0[r.seller_id].o = Number(r.ord) || 0; });
+          if (xs.length) await put('ts-tracker/diwali-oct2.json', JSON.stringify(x0), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
+        }
+        Object.assign(xOct, x0);
+        const ys = await runQuery(headers, mkq('diwali_x.sql', DY));
+        ys.forEach((r) => { xY[r.seller_id] = { s: Number(r.sp) || 0, a: Number(r.arr) || 0, o: 0, gl: r.gl || null, gm: r.gm || null }; });
+        (await ordq(DY)).forEach((r) => { if (xY[r.seller_id]) xY[r.seller_id].o = Number(r.ord) || 0; });
+        xInfo.oct = Object.keys(xOct).length; xInfo.yday = Object.keys(xY).length;
+      } catch (xErr) { console.error(xErr); xInfo.error = String(xErr.message || xErr).slice(0, 300); }
+      const dpRows = dpSellers.map((s) => ({ i: s.i, n: s.n, b_oct: oct[s.i] == null ? null : oct[s.i], b_yday: dy[s.i] && dy[s.i].b_yday != null ? dy[s.i].b_yday : null, sp_yday: dy[s.i] ? dy[s.i].sp_yday : null,
+        gl: xY[s.i] ? xY[s.i].gl : null, gm: xY[s.i] ? xY[s.i].gm : null,
+        s0: xOct[s.i] ? xOct[s.i].s : null, a0: xOct[s.i] ? xOct[s.i].a : null, o0: xOct[s.i] ? xOct[s.i].o : null,
+        s1: xY[s.i] ? xY[s.i].s : null, a1: xY[s.i] ? xY[s.i].a : null, o1: xY[s.i] ? xY[s.i].o : null }));
       await put('ts-tracker/diwali.json', JSON.stringify({ generated_at: new Date().toISOString(), rows: dpRows }), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
-      dpInfo = { sellers: dpRows.length, with_oct: dpRows.filter((r) => r.b_oct != null).length, with_yday: dpRows.filter((r) => r.b_yday != null).length, oct_query_rows: octRows };
+      dpInfo = { sellers: dpRows.length, with_oct: dpRows.filter((r) => r.b_oct != null).length, with_yday: dpRows.filter((r) => r.b_yday != null).length, oct_query_rows: octRows, x: xInfo };
     } catch (dErr) { console.error(dErr); dpInfo = { error: String(dErr.message || dErr) }; }
     // Flagging (private): HITS accounts running only engagement campaigns. Stored under a name derived from CRON_SECRET; served only with the access code.
     let flInfo = null;
