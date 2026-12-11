@@ -50,6 +50,7 @@ details{color:var(--muted);font-size:12px}details p{margin:6px 0}
 .tabs button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 #arrFrame{display:block;width:100%;height:calc(100vh - 110px);border:0;min-height:700px}
 [hidden]{display:none!important}
+#tabScale{display:none}
 .subtabs{display:flex;gap:6px;max-width:1200px;margin:0 auto;padding:12px 16px 0}
 .subtabs button{font:inherit;padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--muted);cursor:pointer}
 .subtabs button[aria-pressed="true"]{background:var(--panel);color:var(--fg);border-color:var(--fg)}
@@ -834,6 +835,8 @@ setInterval(load, 15 * 60 * 1000);
 </script>
 <div id="upPane" hidden>
   <div class="wrap">
+    <div class="subtabs" id="upSec" style="padding:0 0 8px"><button class="upsec" data-s="" aria-pressed="true">Scaleup</button><button class="upsec" data-s="sc" aria-pressed="false">Scaling Opportunity</button></div>
+    <div id="upMain">
     <header>
       <h1>Scaleup</h1>
       <p class="sub">Accounts moved from Revenue plus the HITS standup accounts without hypercare: P&amp;L of the last two completed ISO weeks, current budget and yesterday's ARR.</p>
@@ -851,22 +854,33 @@ setInterval(load, 15 * 60 * 1000);
       <summary>How the columns are worked out</summary>
       <p><b>Accounts.</b> The accounts moved from Revenue (with the GL and GM given in the list), plus the HITS standup accounts (team HITS, no good-seller tag) without hypercare, meaning GM Anshika Satpathy and her GLs are left out.</p>
       <p><b>PnL W-1 and W-2.</b> Net profit and loss percentage for the last two completed ISO weeks, from the weekly seller table. For example, in week 50 the columns are week 49 (W-1) and week 48 (W-2). W-1 can still move for a few days as returns settle. Blank means the seller has no row for that week.</p>
-      <p><b>Budget.</b> Current total daily Meta budget (campaigns plus ad sets, latest hourly snapshot), the same source as the Scaling Opportunity tab.</p>
+      <p><b>Budget.</b> Current total daily Meta budget (campaigns plus ad sets, latest hourly snapshot), the same source as the Scaling Opportunity section.</p>
       <p><b>ARR.</b> Yesterday's ARR (arr_overall).</p>
       <p><b>Scaleup suggestion.</b> Accounts with no Meta spend yesterday: restart at 1,000. Accounts that are spending but in loss (PnL W-1 below 0%): no scaleup. Accounts that are spending and profitable get the extra daily budget to add, based on PnL W-1 (the latest completed week): 0% to 5%: 500 to 1,000. 5% to 10%: 1,000 to 1,500. 10% and above: 1,500 to 2,000, reaching 2,000 at 20%. Inside each band a higher PnL gives a higher amount, rounded to the nearest 50. A spending account with no PnL for that week gets no suggestion.</p>
     </details>
+    </div>
+    <div id="upSc" hidden></div>
   </div>
 </div>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var tU = $('tabUp'), pU = $('upPane');
+  // Scaling Opportunity now lives inside Scaleup as a second section: move its content here (its own script still finds everything by id).
+  var scw = $('scPane') && $('scPane').querySelector('.wrap');
+  if (scw) while (scw.firstChild) $('upSc').appendChild(scw.firstChild);
+  function setSec(s) {
+    $('upMain').hidden = s === 'sc'; $('upSc').hidden = s !== 'sc';
+    document.querySelectorAll('.upsec').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.s === s ? 'true' : 'false'); });
+    try { history.replaceState(null, '', s === 'sc' ? '#scaling' : '#scaleup'); } catch (e) {}
+  }
+  document.querySelectorAll('.upsec').forEach(function (b) { b.addEventListener('click', function () { setSec(b.dataset.s); }); });
   var panes = ['tsPane', 'arrPane', 'mgmtPane', 'npsPane', 'scPane', 'suPane', 'flPane'], btns = ['tabTS', 'tabARR', 'tabMgmt', 'tabNps', 'tabScale', 'tabStand', 'tabFlag'];
   function showUp() {
     panes.forEach(function (id) { var p = $(id); if (p) p.hidden = true; });
     btns.forEach(function (id) { var b = $(id); if (b) b.setAttribute('aria-pressed', 'false'); });
     pU.hidden = false; tU.setAttribute('aria-pressed', 'true');
-    try { history.replaceState(null, '', '#scaleup'); } catch (e) {}
+    try { history.replaceState(null, '', $('upSc').hidden ? '#scaleup' : '#scaling'); } catch (e) {}
     if (!D && !loading) load();
   }
   function hideUp() { pU.hidden = true; tU.setAttribute('aria-pressed', 'false'); }
@@ -1530,7 +1544,7 @@ setInterval(load, 15 * 60 * 1000);
   function hideS() { pS.hidden = true; tS.setAttribute('aria-pressed', 'false'); }
   tS.addEventListener('click', showS);
   others.forEach(function (o) { var b = $(o[0]); if (b) b.addEventListener('click', hideS); });
-  if (location.hash === '#scaling') showS();
+  if (location.hash === '#scaling') { $('tabUp').click(); var sb = document.querySelector('.upsec[data-s="sc"]'); if (sb) sb.click(); }
 
   var D = null, filt = 'flag', gmf = '', glf = '', sort = { k: 'headroom', dir: -1 };
   var cols = [['name', 'Seller', 1], ['gl', 'GL', 1], ['gm', 'GM', 1], ['w1', 'W-1 profit', 0], ['s3', 'Last 3d S/GMV', 0], ['s1', 'Yesterday S/GMV', 0], ['be', 'Breakeven S/GMV', 0], ['headroom', 'Headroom (pp)', 0],
