@@ -370,8 +370,8 @@ export default async function handler(req, res) {
     } catch (dErr) { console.error(dErr); return { error: String(dErr.message || dErr) }; }
     };
     // Restart recovery: the 99 sellers paused over Diwali. Baseline recovery: the sellers that were in the 26 Oct baseline.
-    const dpInfo = await dpRun('diwali_sellers.tsv', 'ts-tracker/diwali.json', 'ts-tracker/diwali-oct.json', 'ts-tracker/diwali-oct2.json');
-    const dpInfo2 = await dpRun('baseline_sellers.tsv', 'ts-tracker/diwali2.json', 'ts-tracker/diwali2-oct.json', 'ts-tracker/diwali2-oct2.json');
+    const dpInfo = await dpRun('diwali_sellers.tsv', 'ts-tracker/diwali.json', 'ts-tracker/diwali-oct.json', 'ts-tracker/diwali-oct3.json');
+    const dpInfo2 = await dpRun('baseline_sellers.tsv', 'ts-tracker/diwali2.json', 'ts-tracker/diwali2-oct.json', 'ts-tracker/diwali2-oct3.json');
     // Flagging (private): HITS accounts running only engagement campaigns. Stored under a name derived from CRON_SECRET; served only with the access code.
     let flInfo = null;
     try {
