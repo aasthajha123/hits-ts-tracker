@@ -416,8 +416,25 @@ setInterval(load, 15 * 60 * 1000);
     .suclk:hover, .suclk.suon { border-color: var(--fg); }
     #suList { margin: 12px 0; }
   </style>
-  <div class="subtabs"><button class="susrc" data-s="standup" aria-pressed="true">Standup</button><button class="susrc" data-s="standupg" aria-pressed="false">Google Standup</button></div>
-  <div class="wrap">
+  <div class="subtabs"><button class="susrc" data-s="standup" aria-pressed="true">Standup</button><button class="susrc" data-s="standupg" aria-pressed="false">Google Standup</button><button id="dpBtn" aria-pressed="false">Diwali Pause recovery</button></div>
+  <div id="dpPane" hidden>
+    <div class="wrap">
+      <header>
+        <h1>Diwali Pause recovery</h1>
+        <p class="sub">Sellers whose Meta ads were paused over Diwali: their budget on 26 Oct against yesterday's budget and spend.</p>
+        <p class="sub" id="dpAsof">Loading…</p>
+      </header>
+      <div class="dtiles" id="dpStats"></div>
+      <div class="dscroll"><table class="dw" id="dpTbl"></table></div>
+      <details>
+        <summary>How the columns are worked out</summary>
+        <p><b>26 Oct budget and yesterday budget.</b> Total daily budget across the seller's Meta campaigns and ad sets, from the last hourly snapshot of that day (IST), the same source as the Scaling Opportunity tab. The 26 Oct figure is fetched once and kept. Blank means no budget snapshot was found.</p>
+        <p><b>Yesterday spend.</b> Meta spend for yesterday (IST).</p>
+        <p><b>Budget vs 26 Oct.</b> Yesterday's budget as a share of the 26 Oct budget.</p>
+      </details>
+    </div>
+  </div>
+  <div class="wrap" id="suWrap">
     <header>
       <h1>Standup</h1>
       <p class="sub">GL and GM wise view of HITS accounts for the daily standup: assigned accounts, who is spending, yesterday's ARR, paused accounts and CRM calls.</p>
@@ -627,6 +644,56 @@ setInterval(load, 15 * 60 * 1000);
     });
   });
   if (location.hash === '#standup') showU();
+})();
+</script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var D = null, loading = false, sort = { k: 'n', dir: 1 };
+  var cols = [['i', 'Seller ID', 1], ['n', 'Seller name', 1], ['b_oct', '26 Oct budget', 0], ['b_yday', 'Yesterday budget', 0], ['sp_yday', 'Yesterday spend', 0], ['ratio', 'Budget vs 26 Oct', 0]];
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function nf(v) { return v == null ? '—' : Math.round(v).toLocaleString('en-IN'); }
+  function render() {
+    if (!D) return;
+    var rows = D.rows.map(function (r) { var o = {}; for (var k in r) o[k] = r[k]; o.ratio = (r.b_oct > 0 && r.b_yday != null) ? r.b_yday / r.b_oct : null; return o; });
+    rows.sort(function (a, b) {
+      var x = a[sort.k], y = b[sort.k];
+      if (x == null) return 1; if (y == null) return -1;
+      if (typeof x === 'string') return sort.dir * x.localeCompare(y);
+      return sort.dir * (x - y);
+    });
+    var T = { b_oct: 0, b_yday: 0, sp_yday: 0, spending: 0 };
+    rows.forEach(function (r) { T.b_oct += r.b_oct || 0; T.b_yday += r.b_yday || 0; T.sp_yday += r.sp_yday || 0; if (r.sp_yday > 0) T.spending++; });
+    $('dpStats').innerHTML = [['Sellers', nf(rows.length), 'Paused over Diwali'], ['Spent yesterday', nf(T.spending), Math.round(100 * T.spending / (rows.length || 1)) + '% of sellers'], ['26 Oct budget', nf(T.b_oct), 'Total daily budget'], ['Yesterday budget', nf(T.b_yday), T.b_oct ? Math.round(100 * T.b_yday / T.b_oct) + '% of 26 Oct' : ''], ['Yesterday spend', nf(T.sp_yday), 'Meta, IST day']].map(function (a) {
+      return '<div class="dtile"><div class="k">' + a[0] + '</div><div class="v">' + a[1] + '</div><div class="n">' + a[2] + '</div></div>';
+    }).join('');
+    var h = '<thead><tr>' + cols.map(function (c) { return '<th class="srt' + (c[2] ? ' l' : '') + '" data-k="' + c[0] + '">' + c[1] + (sort.k === c[0] ? (sort.dir > 0 ? ' ↑' : ' ↓') : ' ↕') + '</th>'; }).join('') + '</tr></thead><tbody>';
+    rows.forEach(function (r) { h += '<tr><td class="l id">' + esc(r.i) + '</td><td class="l">' + esc(r.n) + '</td><td>' + nf(r.b_oct) + '</td><td>' + nf(r.b_yday) + '</td><td>' + nf(r.sp_yday) + '</td><td>' + (r.ratio == null ? '—' : Math.round(100 * r.ratio) + '%') + '</td></tr>'; });
+    h += '<tr><td class="l"><b>Total</b></td><td class="l"></td><td><b>' + nf(T.b_oct) + '</b></td><td><b>' + nf(T.b_yday) + '</b></td><td><b>' + nf(T.sp_yday) + '</b></td><td></td></tr>';
+    $('dpTbl').innerHTML = h + '</tbody>';
+  }
+  function load() {
+    loading = true;
+    fetch(API + '/api/data?set=diwali', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('No Diwali Pause recovery data yet (' + r.status + '). It fills in after the next refresh.'); return r.json(); }).then(function (d) {
+      D = d; loading = false;
+      $('dpAsof').textContent = 'Updated ' + new Date(d.generated_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) + '. Yesterday is in IST; refreshed every 5 hours.';
+      render();
+    }).catch(function (e) { loading = false; $('dpAsof').textContent = String(e.message || e); });
+  }
+  function showDP() {
+    $('suWrap').hidden = true; $('dpPane').hidden = false;
+    document.querySelectorAll('.susrc').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); });
+    $('dpBtn').setAttribute('aria-pressed', 'true');
+    if (!D && !loading) load();
+  }
+  function hideDP() { $('dpPane').hidden = true; $('suWrap').hidden = false; $('dpBtn').setAttribute('aria-pressed', 'false'); }
+  $('dpBtn').addEventListener('click', showDP);
+  document.querySelectorAll('.susrc').forEach(function (b) { b.addEventListener('click', hideDP); });
+  $('dpTbl').addEventListener('click', function (e) {
+    var th = e.target.closest('th.srt'); if (!th) return;
+    var k = th.dataset.k; if (sort.k === k) sort.dir = -sort.dir; else { sort.k = k; sort.dir = (k === 'i' || k === 'n') ? 1 : -1; }
+    render();
+  });
 })();
 </script>
 <div id="flPane" hidden>
