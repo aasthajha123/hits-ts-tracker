@@ -421,11 +421,22 @@ setInterval(load, 15 * 60 * 1000);
     <div class="wrap">
       <header>
         <h1>Diwali Pause recovery</h1>
-        <p class="sub" id="dpDesc">Restart recovery: sellers whose Meta ads were paused over Diwali, their 26 Oct budget, spend, ARR and orders against yesterday.</p>
+        <p class="sub" id="dpDesc">Restart recovery: the sellers paused over Diwali, how many have restarted (spent yesterday) and who is still paused.</p>
         <p class="sub" id="dpAsof">Loading…</p>
       </header>
       <div class="subtabs" id="dpSec" style="padding:8px 0 0"><button class="dpsec" data-s="" aria-pressed="true">Restart recovery</button><button class="dpsec" data-s="2" aria-pressed="false">Baseline recovery</button></div>
       <div class="subtabs" id="dpSub" style="padding:8px 0 0"><button class="dps" data-v="bud" aria-pressed="true">Budget</button><button class="dps" data-v="arr" aria-pressed="false">ARR</button><button class="dps" data-v="ord" aria-pressed="false">Orders</button></div>
+      <div id="dpRst">
+        <div class="dtiles" id="dpRstStats"></div>
+        <div id="dpRstListBox" hidden>
+          <h3 style="font-size:15px;margin:16px 0 6px">Paused accounts</h3>
+          <p class="sub">Sellers from the Diwali pause list with no Meta spend yesterday (IST).</p>
+          <div class="dscroll"><table class="dw" id="dpRstList"></table></div>
+        </div>
+        <h3 style="font-size:15px;margin:16px 0 6px">GM wise and GL wise</h3>
+        <p class="sub">Click a GM to see its GLs. Spent means Meta spend yesterday above zero; paused means none.</p>
+        <div class="dscroll"><table class="dw" id="dpRstTbl"></table></div>
+      </div>
       <div id="dpBud"><div class="dtiles" id="dpStats"></div>
       <div class="dscroll"><table class="dw" id="dpTbl"></table></div></div>
       <div id="dpArr" hidden>
@@ -744,7 +755,46 @@ setInterval(load, 15 * 60 * 1000);
     h += '<tr class="tot"><td class="l">Total</td><td>' + nf(T0) + '</td><td>' + nf(T1) + '</td><td style="' + dcol(T1 - T0) + '">' + dn(T1 - T0) + '</td></tr>';
     $('dpOrdTbl').innerHTML = h + '</tbody>';
   }
-  function renderAll() { render(); renderArr(); renderOrd(); }
+  var openR = {};
+  function renderRst() {
+    if (!D) return;
+    var rows = D.rows, T = { n: rows.length, on: 0, b: 0, ys: 0 }, paused = [], gms = {};
+    rows.forEach(function (r) {
+      var on = r.sp_yday > 0; if (on) T.on++; else paused.push(r);
+      T.b += r.b_yday || 0; T.ys += r.sp_yday || 0;
+      var gm = r.gm || 'Unassigned', gl = r.gl || 'Unassigned';
+      var G = gms[gm] || (gms[gm] = { n: 0, on: 0, b: 0, ys: 0, gls: {} });
+      var L = G.gls[gl] || (G.gls[gl] = { n: 0, on: 0, b: 0, ys: 0 });
+      [G, L].forEach(function (x) { x.n++; if (on) x.on++; x.b += r.b_yday || 0; x.ys += r.sp_yday || 0; });
+    });
+    var tl = function (k, v, n, extra) { return '<div class="dtile"' + (extra || '') + '><div class="k">' + k + '</div><div class="v">' + v + '</div><div class="n">' + n + '</div></div>'; };
+    $('dpRstStats').innerHTML = tl('Total sellers', nf(T.n), nf(T.on) + ' spent yesterday (' + Math.round(100 * T.on / (T.n || 1)) + '%)')
+      + tl('Paused accounts', nf(paused.length), 'Click to see the list', ' id="dpRstPaused" style="cursor:pointer"')
+      + tl('Yesterday budget', nf(T.b), 'Total daily budget')
+      + tl('Yesterday spend', nf(T.ys), 'Meta, IST day');
+    var lh = '<thead><tr><th class="l">Seller ID</th><th class="l">Seller name</th><th class="l">GL</th><th class="l">GM</th><th>26 Oct budget</th><th>Yesterday budget</th></tr></thead><tbody>';
+    paused.slice().sort(function (a, b) { return String(a.gm || '~').localeCompare(String(b.gm || '~')) || String(a.gl || '~').localeCompare(String(b.gl || '~')) || String(a.n).localeCompare(String(b.n)); }).forEach(function (r) {
+      lh += '<tr><td class="l id">' + esc(r.i) + '</td><td class="l">' + esc(r.n) + '</td><td class="l">' + esc(r.gl) + '</td><td class="l">' + esc(r.gm) + '</td><td>' + nf(r.b_oct) + '</td><td>' + nf(r.b_yday) + '</td></tr>';
+    });
+    $('dpRstList').innerHTML = lh + '</tbody>';
+    var h = '<thead><tr><th class="l">GM / GL</th><th>Sellers</th><th>Spent yesterday</th><th>Paused</th><th>Yesterday budget</th><th>Yesterday spend</th></tr></thead><tbody>';
+    var row = function (cls, k, label, x) { return '<tr class="' + cls + '"' + (k ? ' data-k="' + esc(k) + '"' : '') + '><td class="l">' + label + '</td><td>' + nf(x.n) + '</td><td>' + nf(x.on) + '</td><td>' + nf(x.n - x.on) + '</td><td>' + nf(x.b) + '</td><td>' + nf(x.ys) + '</td></tr>'; };
+    Object.keys(gms).sort(function (a, b) { return gms[b].n - gms[a].n; }).forEach(function (gm) {
+      var G = gms[gm], o = openR[gm];
+      h += row('g', gm, (o ? '▾ ' : '▸ ') + esc(gm), G);
+      if (o) Object.keys(G.gls).sort(function (a, b) { return G.gls[b].n - G.gls[a].n; }).forEach(function (gl) { h += row('s', '', '&nbsp;&nbsp;&nbsp;' + esc(gl), G.gls[gl]); });
+    });
+    h += '<tr class="tot"><td class="l"><b>Total</b></td><td><b>' + nf(T.n) + '</b></td><td><b>' + nf(T.on) + '</b></td><td><b>' + nf(T.n - T.on) + '</b></td><td><b>' + nf(T.b) + '</b></td><td><b>' + nf(T.ys) + '</b></td></tr>';
+    $('dpRstTbl').innerHTML = h + '</tbody>';
+  }
+  function applySec() {
+    var rst = !sec;
+    $('dpSub').style.display = rst ? 'none' : '';
+    $('dpRst').hidden = !rst;
+    var p = document.querySelector('.dps[aria-pressed=true]'), vw = p ? p.dataset.v : 'bud';
+    $('dpBud').hidden = rst || vw !== 'bud'; $('dpArr').hidden = rst || vw !== 'arr'; $('dpOrd').hidden = rst || vw !== 'ord';
+  }
+  function renderAll() { render(); renderArr(); renderOrd(); renderRst(); }
   document.querySelectorAll('.dps').forEach(function (b) {
     b.addEventListener('click', function () {
       var vw = b.dataset.v;
@@ -762,13 +812,16 @@ setInterval(load, 15 * 60 * 1000);
     var k = tr.dataset.k; openO[k] = !openO[k]; renderOrd();
   });
   $('dpBtn').addEventListener('click', showDP);
+  applySec();
+  $('dpRstStats').addEventListener('click', function (e) { if (e.target.closest('#dpRstPaused')) { var bx = $('dpRstListBox'); bx.hidden = !bx.hidden; } });
+  $('dpRstTbl').addEventListener('click', function (e) { var tr = e.target.closest('tr.g'); if (!tr) return; var k = tr.dataset.k; openR[k] = !openR[k]; renderRst(); });
   document.querySelectorAll('.dpsec').forEach(function (b) {
     b.addEventListener('click', function () {
-      sec = b.dataset.s; openO = {};
+      sec = b.dataset.s; openO = {}; applySec();
       document.querySelectorAll('.dpsec').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
-      $('dpDesc').textContent = sec ? 'Baseline recovery: sellers that were in the 26 Oct baseline, their 26 Oct budget, spend, ARR and orders against yesterday.' : 'Restart recovery: sellers whose Meta ads were paused over Diwali, their 26 Oct budget, spend, ARR and orders against yesterday.';
+      $('dpDesc').textContent = sec ? 'Baseline recovery: sellers that were in the 26 Oct baseline, their 26 Oct budget, spend, ARR and orders against yesterday.' : 'Restart recovery: the sellers paused over Diwali, how many have restarted (spent yesterday) and who is still paused.';
       if (cacheD[sec]) { D = cacheD[sec]; $('dpAsof').textContent = 'Updated ' + new Date(D.generated_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) + '. Yesterday is in IST; refreshed every 5 hours.'; renderAll(); }
-      else { D = null; $('dpAsof').textContent = 'Loading…'; ['dpStats', 'dpTbl', 'dpArrStats', 'dpArrTbl', 'dpOrdStats', 'dpOrdTbl'].forEach(function (id) { $(id).innerHTML = ''; }); load(); }
+      else { D = null; $('dpAsof').textContent = 'Loading…'; ['dpStats', 'dpTbl', 'dpArrStats', 'dpArrTbl', 'dpOrdStats', 'dpOrdTbl', 'dpRstStats', 'dpRstList', 'dpRstTbl'].forEach(function (id) { $(id).innerHTML = ''; }); load(); }
     });
   });
   document.querySelectorAll('.susrc').forEach(function (b) { b.addEventListener('click', hideDP); });
