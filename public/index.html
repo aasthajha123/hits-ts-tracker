@@ -424,8 +424,19 @@ setInterval(load, 15 * 60 * 1000);
         <p class="sub">Sellers whose Meta ads were paused over Diwali: their budget on 26 Oct against yesterday's budget and spend.</p>
         <p class="sub" id="dpAsof">Loading…</p>
       </header>
-      <div class="dtiles" id="dpStats"></div>
-      <div class="dscroll"><table class="dw" id="dpTbl"></table></div>
+      <div class="subtabs" id="dpSub" style="padding:8px 0 0"><button class="dps" data-v="bud" aria-pressed="true">Budget</button><button class="dps" data-v="arr" aria-pressed="false">ARR</button><button class="dps" data-v="ord" aria-pressed="false">Orders</button></div>
+      <div id="dpBud"><div class="dtiles" id="dpStats"></div>
+      <div class="dscroll"><table class="dw" id="dpTbl"></table></div></div>
+      <div id="dpArr" hidden>
+        <p class="sub">Spend is Meta + Google for the day (IST). ARR is each seller's daily ARR. The change columns are yesterday minus 26 Oct. GL and GM are the current assignments.</p>
+        <div class="dtiles" id="dpArrStats"></div>
+        <div class="dscroll"><table class="dw" id="dpArrTbl"></table></div>
+      </div>
+      <div id="dpOrd" hidden>
+        <p class="sub">Orders placed on the day (IST), excluding cancelled and unshipped-invalid ones (same filter as the Scaling Opportunity tab). Click a GM to open its GLs, and a GL to see its sellers. The change is yesterday minus 26 Oct.</p>
+        <div class="dtiles" id="dpOrdStats"></div>
+        <div class="dscroll"><table class="dw" id="dpOrdTbl"></table></div>
+      </div>
       <details>
         <summary>How the columns are worked out</summary>
         <p><b>26 Oct budget and yesterday budget.</b> Total daily budget across the seller's Meta campaigns and ad sets, from the last hourly snapshot of that day (IST), the same source as the Scaling Opportunity tab. The 26 Oct figure is fetched once and kept. Blank means no budget snapshot was found.</p>
@@ -677,7 +688,7 @@ setInterval(load, 15 * 60 * 1000);
     fetch(API + '/api/data?set=diwali', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('No Diwali Pause recovery data yet (' + r.status + '). It fills in after the next refresh.'); return r.json(); }).then(function (d) {
       D = d; loading = false;
       $('dpAsof').textContent = 'Updated ' + new Date(d.generated_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) + '. Yesterday is in IST; refreshed every 5 hours.';
-      render();
+      renderAll();
     }).catch(function (e) { loading = false; $('dpAsof').textContent = String(e.message || e); });
   }
   function showDP() {
@@ -687,6 +698,68 @@ setInterval(load, 15 * 60 * 1000);
     if (!D && !loading) load();
   }
   function hideDP() { $('dpPane').hidden = true; $('suWrap').hidden = false; $('dpBtn').setAttribute('aria-pressed', 'false'); }
+  var sA = { k: 'i', dir: 1 }, openO = {};
+  function dn(v) { return v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Math.round(v)).toLocaleString('en-IN'); }
+  function dcol(v) { return v > 0 ? 'color:#1a7f37' : v < 0 ? 'color:#b42318' : ''; }
+  function tiles(a) { return a.map(function (x) { return '<div class="dtile"><div class="k">' + x[0] + '</div><div class="v">' + x[1] + '</div><div class="n">' + x[2] + '</div></div>'; }).join(''); }
+  var aCols = [['i', 'Seller ID', 1], ['n', 'Seller name', 1], ['gl', 'GL', 1], ['gm', 'GM', 1], ['s0', '26 Oct spend', 0], ['a0', '26 Oct ARR', 0], ['s1', 'Yesterday spend', 0], ['a1', 'Yesterday ARR', 0], ['da', 'Δ ARR', 0], ['ds', 'Δ spend', 0]];
+  function renderArr() {
+    if (!D) return;
+    if (!D.rows.some(function (r) { return r.a0 != null || r.a1 != null; })) { $('dpArrStats').innerHTML = '<p class="sub">No ARR data yet. It fills in after the next successful refresh.</p>'; $('dpArrTbl').innerHTML = ''; return; }
+    var rows = D.rows.map(function (r) { var o = {}; for (var k in r) o[k] = r[k]; o.gl = r.gl || 'Unassigned'; o.gm = r.gm || 'Unassigned'; o.da = (r.a0 == null || r.a1 == null) ? null : r.a1 - r.a0; o.ds = (r.s0 == null || r.s1 == null) ? null : r.s1 - r.s0; return o; });
+    rows.sort(function (a, b) { var x = a[sA.k], y = b[sA.k]; if (x == null) return 1; if (y == null) return -1; if (typeof x === 'string') return sA.dir * x.localeCompare(y); return sA.dir * (x - y); });
+    var T = { s0: 0, a0: 0, s1: 0, a1: 0 };
+    rows.forEach(function (r) { T.s0 += r.s0 || 0; T.a0 += r.a0 || 0; T.s1 += r.s1 || 0; T.a1 += r.a1 || 0; });
+    $('dpArrStats').innerHTML = tiles([['Sellers', nf(rows.length), ''], ['26 Oct ARR', nf(T.a0), 'Spend ' + nf(T.s0)], ['Yesterday ARR', nf(T.a1), 'Spend ' + nf(T.s1)], ['Change in ARR', dn(T.a1 - T.a0), T.a0 ? Math.round(100 * (T.a1 - T.a0) / T.a0) + '% vs 26 Oct' : ''], ['Change in spend', dn(T.s1 - T.s0), T.s0 ? Math.round(100 * (T.s1 - T.s0) / T.s0) + '% vs 26 Oct' : '']]);
+    var h = '<thead><tr>' + aCols.map(function (c) { return '<th class="srt' + (c[2] ? ' l' : '') + '" data-k="' + c[0] + '">' + c[1] + (sA.k === c[0] ? (sA.dir > 0 ? ' ↑' : ' ↓') : ' ↕') + '</th>'; }).join('') + '</tr></thead><tbody>';
+    rows.forEach(function (r) { h += '<tr><td class="l id">' + esc(r.i) + '</td><td class="l">' + esc(r.n) + '</td><td class="l">' + esc(r.gl) + '</td><td class="l">' + esc(r.gm) + '</td><td>' + nf(r.s0) + '</td><td>' + nf(r.a0) + '</td><td>' + nf(r.s1) + '</td><td>' + nf(r.a1) + '</td><td style="' + dcol(r.da) + '">' + dn(r.da) + '</td><td style="' + dcol(r.ds) + '">' + dn(r.ds) + '</td></tr>'; });
+    h += '<tr class="tot"><td class="l">Total</td><td class="l"></td><td class="l"></td><td class="l"></td><td>' + nf(T.s0) + '</td><td>' + nf(T.a0) + '</td><td>' + nf(T.s1) + '</td><td>' + nf(T.a1) + '</td><td style="' + dcol(T.a1 - T.a0) + '">' + dn(T.a1 - T.a0) + '</td><td style="' + dcol(T.s1 - T.s0) + '">' + dn(T.s1 - T.s0) + '</td></tr>';
+    $('dpArrTbl').innerHTML = h + '</tbody>';
+  }
+  function renderOrd() {
+    if (!D) return;
+    if (!D.rows.some(function (r) { return r.o0 != null || r.o1 != null; })) { $('dpOrdStats').innerHTML = '<p class="sub">No orders data yet. It fills in after the next successful refresh.</p>'; $('dpOrdTbl').innerHTML = ''; return; }
+    var gms = {}, T0 = 0, T1 = 0;
+    D.rows.forEach(function (r) {
+      var gm = r.gm || 'Unassigned', gl = r.gl || 'Unassigned', a = r.o0 || 0, b = r.o1 || 0;
+      var G = gms[gm] || (gms[gm] = { o0: 0, o1: 0, gls: {} }), L = G.gls[gl] || (G.gls[gl] = { o0: 0, o1: 0, s: [] });
+      G.o0 += a; G.o1 += b; L.o0 += a; L.o1 += b; L.s.push({ n: r.n, o0: a, o1: b }); T0 += a; T1 += b;
+    });
+    $('dpOrdStats').innerHTML = tiles([['26 Oct orders', nf(T0), 'All ' + D.rows.length + ' sellers'], ['Yesterday orders', nf(T1), 'IST day'], ['Change in orders', dn(T1 - T0), T0 ? Math.round(100 * (T1 - T0) / T0) + '% vs 26 Oct' : '']]);
+    var h = '<thead><tr><th class="l">GM / GL / Seller</th><th>26 Oct orders</th><th>Yesterday orders</th><th>Change</th></tr></thead><tbody>';
+    Object.keys(gms).sort().forEach(function (gm) {
+      var G = gms[gm], gk = 'g|' + gm;
+      h += '<tr class="g" data-k="' + esc(gk) + '"><td class="l">' + (openO[gk] ? '▾ ' : '▸ ') + esc(gm) + '</td><td>' + nf(G.o0) + '</td><td>' + nf(G.o1) + '</td><td style="' + dcol(G.o1 - G.o0) + '">' + dn(G.o1 - G.o0) + '</td></tr>';
+      if (!openO[gk]) return;
+      Object.keys(G.gls).sort().forEach(function (gl) {
+        var L = G.gls[gl], lk = 'l|' + gm + '|' + gl;
+        h += '<tr class="g" data-k="' + esc(lk) + '"><td class="l" style="padding-left:28px;font-weight:500">' + (openO[lk] ? '▾ ' : '▸ ') + esc(gl) + '</td><td>' + nf(L.o0) + '</td><td>' + nf(L.o1) + '</td><td style="' + dcol(L.o1 - L.o0) + '">' + dn(L.o1 - L.o0) + '</td></tr>';
+        if (!openO[lk]) return;
+        L.s.sort(function (p, q) { return q.o1 - p.o1; }).forEach(function (s) {
+          h += '<tr class="s"><td class="l" style="padding-left:52px">' + esc(s.n) + '</td><td>' + nf(s.o0) + '</td><td>' + nf(s.o1) + '</td><td style="' + dcol(s.o1 - s.o0) + '">' + dn(s.o1 - s.o0) + '</td></tr>';
+        });
+      });
+    });
+    h += '<tr class="tot"><td class="l">Total</td><td>' + nf(T0) + '</td><td>' + nf(T1) + '</td><td style="' + dcol(T1 - T0) + '">' + dn(T1 - T0) + '</td></tr>';
+    $('dpOrdTbl').innerHTML = h + '</tbody>';
+  }
+  function renderAll() { render(); renderArr(); renderOrd(); }
+  document.querySelectorAll('.dps').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var vw = b.dataset.v;
+      document.querySelectorAll('.dps').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      $('dpBud').hidden = vw !== 'bud'; $('dpArr').hidden = vw !== 'arr'; $('dpOrd').hidden = vw !== 'ord';
+    });
+  });
+  $('dpArrTbl').addEventListener('click', function (e) {
+    var th = e.target.closest('th.srt'); if (!th) return;
+    var k = th.dataset.k; if (sA.k === k) sA.dir = -sA.dir; else { sA.k = k; sA.dir = (k === 'i' || k === 'n' || k === 'gl' || k === 'gm') ? 1 : -1; }
+    renderArr();
+  });
+  $('dpOrdTbl').addEventListener('click', function (e) {
+    var tr = e.target.closest('tr.g'); if (!tr) return;
+    var k = tr.dataset.k; openO[k] = !openO[k]; renderOrd();
+  });
   $('dpBtn').addEventListener('click', showDP);
   document.querySelectorAll('.susrc').forEach(function (b) { b.addEventListener('click', hideDP); });
   $('dpTbl').addEventListener('click', function (e) {
