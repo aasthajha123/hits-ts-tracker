@@ -20,7 +20,9 @@ async function authHeaders() {
       const msg = String((e && e.message) || e);
       if (!/Too many attempts/i.test(msg) || attempt >= 2) throw e;
       const secs = Number((/wait (\d+) seconds/.exec(msg) || [])[1]);
-      const wait = Math.min(100, (secs > 0 ? secs : 40) + 3);
+      // Every attempt during a throttle makes the next wait longer, so only retry once the stated wait has fully passed, and only if it is short.
+      const wait = (secs > 0 ? secs : 60) + 3;
+      if (wait > 100) throw e;
       console.error('Metabase login throttled, waiting ' + wait + 's before retry ' + (attempt + 1));
       await new Promise((r) => setTimeout(r, wait * 1000));
     }
