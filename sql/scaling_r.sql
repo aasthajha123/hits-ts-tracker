@@ -1,4 +1,4 @@
--- Scaling opportunity for the accounts moved from Revenue: the same logic as scaling.sql, but the account list and the GL / GM come from sql/revenue_sellers.tsv (filled in by api/refresh.js at __ROWS__), not from the HITS master data or the manager table.
+-- Scaling opportunity for the accounts moved from Revenue: the same logic as scaling.sql, but the account list and the GL / GM come from sql/revenue_sellers.tsv (filled in by api/refresh.js), not from the HITS master data or the manager table.
 -- Runs on Metabase database 23. Spend and GMV are pre-tax Meta spend and order GMV, as on the Potential Management 5k tab.
 -- s3 / s1 = S/GMV % over the last 3 / last 1 complete days. be = breakeven S/GMV %: the S/GMV at which last week's P&L would have been exactly 0,
 --   worked out from last week's profit (spend + profit rupees converted to pre-tax) divided by last week's GMV.
