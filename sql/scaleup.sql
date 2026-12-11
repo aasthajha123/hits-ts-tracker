@@ -29,33 +29,34 @@ base AS (
   UNION ALL
   SELECT h.seller_id, IFNULL(m.gl, 'Unassigned') gl, IFNULL(m.gm, 'Unassigned') gm, 'standup' src
   FROM hits h LEFT JOIN mgr m ON m.seller_id = h.seller_id
-  WHERE h.seller_id NOT IN (SELECT seller_id FROM mp)
+  LEFT JOIN (SELECT DISTINCT seller_id FROM mp) x ON x.seller_id = h.seller_id
+  WHERE x.seller_id IS NULL
+),
+ids AS (
+  SELECT DISTINCT seller_id sid FROM base
 ),
 pnl AS (
   SELECT CAST(g.seller_id AS STRING) seller_id,
     MAX(IF(DATE(g.start_date) = wk.m1, g.profit_loss_perc2, NULL)) p1,
     MAX(IF(DATE(g.start_date) = wk.m2, g.profit_loss_perc2, NULL)) p2
-  FROM `nushop.gc_view_3` g, wk
+  FROM `nushop.gc_view_3` g CROSS JOIN wk JOIN ids ON ids.sid = CAST(g.seller_id AS STRING)
   WHERE DATE(g.start_date) IN (wk.m1, wk.m2)
-    AND CAST(g.seller_id AS STRING) IN (SELECT seller_id FROM base)
   GROUP BY 1
 ),
 t1 AS (
   SELECT CAST(seller_id AS STRING) seller_id, DATETIME(TIMESTAMP_ADD(scheduled_hour, INTERVAL 330 MINUTE)) hr, CAST(campaign_id AS STRING) campaign_id, SUM(daily_budget) / 100 budget
-  FROM `fb_marketings.fb_campaign_budgets`
+  FROM `fb_marketings.fb_campaign_budgets` JOIN ids ON ids.sid = CAST(seller_id AS STRING)
   WHERE scheduled_hour >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 1 DAY)
     AND EXTRACT(MINUTE FROM TIMESTAMP_ADD(scheduled_hour, INTERVAL 330 MINUTE)) = 0
     AND (bid_strategy = 'LOWEST_COST_WITHOUT_CAP' OR bid_strategy IS NULL)
-    AND CAST(seller_id AS STRING) IN (SELECT seller_id FROM base)
   GROUP BY 1, 2, 3
 ),
 t2 AS (
   SELECT CAST(seller_id AS STRING) seller_id, DATETIME(TIMESTAMP_ADD(scheduled_hour, INTERVAL 330 MINUTE)) hr, CAST(campaign_id AS STRING) campaign_id, SUM(daily_budget) / 100 budget
-  FROM `fb_marketings.fb_campaign_adsets_budget`
+  FROM `fb_marketings.fb_campaign_adsets_budget` JOIN ids ON ids.sid = CAST(seller_id AS STRING)
   WHERE scheduled_hour >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 1 DAY)
     AND EXTRACT(MINUTE FROM TIMESTAMP_ADD(scheduled_hour, INTERVAL 330 MINUTE)) = 0
     AND (bid_strategy = 'LOWEST_COST_WITHOUT_CAP' OR bid_strategy IS NULL)
-    AND CAST(seller_id AS STRING) IN (SELECT seller_id FROM base)
   GROUP BY 1, 2, 3
 ),
 bud AS (
@@ -69,9 +70,8 @@ bnow AS (
 ),
 arr AS (
   SELECT CAST(seller_id AS STRING) seller_id, SUM(IFNULL(arr_overall, 0)) arr
-  FROM `analytics.seller_wise_day_wise_arr_frm_jan25`
+  FROM `analytics.seller_wise_day_wise_arr_frm_jan25` JOIN ids ON ids.sid = CAST(seller_id AS STRING)
   WHERE date = DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY)
-    AND CAST(seller_id AS STRING) IN (SELECT seller_id FROM base)
   GROUP BY 1
 )
 SELECT b.seller_id, TRIM(s.display_name) name, b.gl, b.gm, b.src,
