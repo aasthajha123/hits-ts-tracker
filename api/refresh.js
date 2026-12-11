@@ -274,6 +274,21 @@ export default async function handler(req, res) {
       surInfo = { listed: rv.length, accounts: surAcc.length, rows: surRows.length };
     } catch (rErr) { console.error(rErr); surInfo = { error: String(rErr.message || rErr).replace(/\s+/g, ' ').slice(0, 900) }; }
 
+    // Scaleup: moved-from-Revenue accounts plus the HITS standup accounts without hypercare (GM Anshika Satpathy), with P&L of the last two ISO weeks, current budget and ARR. Own try/catch.
+    let upInfo = null;
+    try {
+      const rv2 = readFileSync(join(process.cwd(), 'sql', 'revenue_sellers.tsv'), 'utf8').split('\n').map((l) => l.replace(/\r$/, '').split('\t')).filter((a) => /^[0-9a-f]{20,24}$/.test((a[0] || '').trim()));
+      const lit2 = (s) => "'" + String(s || '').trim().replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
+      const rvRows2 = rv2.map((a) => '(' + lit2(a[0]) + ', ' + lit2(a[2]) + ', ' + lit2(a[3]) + ')').join(', ');
+      const upRaw = await runQuery(headers, sql('scaleup.sql').replace('__ROWS__', rvRows2));
+      const upRev = upRaw.filter((r) => r.src === 'revenue');
+      const upStd = fixGm(upRaw.filter((r) => r.src === 'standup'), 'gl').filter((r) => r.gm !== 'Anshika Satpathy');
+      const nn = (x) => (x == null ? null : Number(x));
+      const upRows = upRev.concat(upStd).map((r) => ({ i: r.seller_id, n: r.name, gl: r.gl, gm: r.gm, src: r.src, p1: nn(r.p1), p2: nn(r.p2), b: nn(r.budget), a: Number(r.arr) || 0 }));
+      await put('ts-tracker/scaleup.json', JSON.stringify({ generated_at: new Date().toISOString(), w1: upRaw.length ? Number(upRaw[0].w1) : null, w2: upRaw.length ? Number(upRaw[0].w2) : null, rows: upRows }), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
+      upInfo = { revenue: upRev.length, standup: upStd.length, with_pnl1: upRows.filter((r) => r.p1 != null).length, with_budget: upRows.filter((r) => r.b != null).length };
+    } catch (uErr2) { console.error(uErr2); upInfo = { error: String(uErr2.message || uErr2).replace(/\s+/g, ' ').slice(0, 900) }; }
+
     // Google standup (dashboard 837 Google 2 definitions): one row per 1k-5k seller, rolled up per GL / GM. Own try/catch.
     let sugInfo = null;
     try {
@@ -423,7 +438,7 @@ export default async function handler(req, res) {
       console.error(nErr);
       npsInfo = { error: String(nErr.message || nErr) };
     }
-    return res.status(200).json({ ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, scaling: scInfo, flagging: flInfo, standup: suInfo, standup_r: surInfo, standupg: sugInfo, diwali: dpInfo, nps: npsInfo, url: blob.url });
+    return res.status(200).json({ ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, scaling: scInfo, flagging: flInfo, standup: suInfo, standup_r: surInfo, scaleup: upInfo, standupg: sugInfo, diwali: dpInfo, nps: npsInfo, url: blob.url });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: String(err.message || err) });
