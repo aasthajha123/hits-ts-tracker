@@ -4,8 +4,9 @@
 -- y_live / t_live = accounts with spend > 10 yesterday / today (IST). paused = accounts that spent > 10 on some day D-6..D-3 but <= 10 on both yesterday and the day before (paused 2+ days).
 -- arr_y = yesterday's ARR (arr_overall). calls = outbound calls attempted yesterday by the GL to their assigned accounts; called = distinct accounts called.
 WITH mp AS (
-  SELECT IFNULL((SELECT CAST(_id AS STRING) FROM nushop.sellers WHERE STARTS_WITH(CAST(_id AS STRING), r.seller_id) LIMIT 1), r.seller_id) seller_id, r.gl, r.gm
+  SELECT DISTINCT COALESCE(sl.sid, r.seller_id) seller_id, r.gl, r.gm
   FROM UNNEST(ARRAY<STRUCT<seller_id STRING, gl STRING, gm STRING>>[__ROWS__]) r
+  LEFT JOIN (SELECT CAST(_id AS STRING) sid FROM nushop.sellers) sl ON STARTS_WITH(sl.sid, r.seller_id)
 ),
 base AS (SELECT DISTINCT seller_id FROM mp),
 total_spend AS (
@@ -36,10 +37,11 @@ agg AS (
     MAX(IF(d <= DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 3 DAY) AND sp > 10, 1, 0)) was_live
   FROM dd GROUP BY 1
 ),
+glu AS (
+  SELECT REGEXP_REPLACE(TRIM(CONCAT(first_name, ' ', IFNULL(last_name, ''))), r'\s+', ' ') nm, ANY_VALUE(_id) uid FROM nushop.users GROUP BY 1
+),
 mgr AS (
-  SELECT mp.seller_id, mp.gm, mp.gl,
-    (SELECT ANY_VALUE(u._id) FROM nushop.users u WHERE REGEXP_REPLACE(TRIM(CONCAT(u.first_name, ' ', IFNULL(u.last_name, ''))), r'\s+', ' ') = mp.gl) gl_id
-  FROM mp
+  SELECT mp.seller_id, mp.gm, mp.gl, glu.uid gl_id FROM mp LEFT JOIN glu ON glu.nm = mp.gl
 ),
 arr AS (
   SELECT CAST(seller_id AS STRING) seller_id, SUM(IFNULL(arr_overall, 0)) arr_y
