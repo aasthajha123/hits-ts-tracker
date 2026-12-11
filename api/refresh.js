@@ -13,7 +13,21 @@ const METABASE_DB_ID = Number(process.env.METABASE_DB_ID || 23);
 
 const sql = (name) => readFileSync(join(process.cwd(), 'sql', name), 'utf8');
 
+// Metabase throttles logins ("Too many attempts! You must wait N seconds"). Wait it out and retry instead of failing the whole refresh.
 async function authHeaders() {
+  for (let attempt = 0; ; attempt++) {
+    try { return await authHeadersOnce(); } catch (e) {
+      const msg = String((e && e.message) || e);
+      if (!/Too many attempts/i.test(msg) || attempt >= 2) throw e;
+      const secs = Number((/wait (\d+) seconds/.exec(msg) || [])[1]);
+      const wait = Math.min(100, (secs > 0 ? secs : 40) + 3);
+      console.error('Metabase login throttled, waiting ' + wait + 's before retry ' + (attempt + 1));
+      await new Promise((r) => setTimeout(r, wait * 1000));
+    }
+  }
+}
+
+async function authHeadersOnce() {
   if (METABASE_API_KEY) return { 'x-api-key': METABASE_API_KEY };
   const res = await fetch(`${METABASE_URL}/api/session`, {
     method: 'POST',
