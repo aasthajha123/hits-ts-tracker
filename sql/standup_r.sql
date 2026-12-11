@@ -1,4 +1,4 @@
--- Standup for accounts moved from Revenue: the same numbers as standup.sql, but the account list and each account's GL / GM come from sql/revenue_sellers.tsv (__ROWS__ is filled in by api/refresh.js). Generated from standup.sql.
+-- Standup for accounts moved from Revenue: the same numbers as standup.sql, but the account list and each account's GL / GM come from sql/revenue_sellers.tsv (the account rows are filled in by api/refresh.js). Generated from standup.sql.
 -- Standup: one row per account (the refresh job rolls these up per GL and keeps the account list for the drop-down). HITS accounts (team = HITS, no good-seller tag).
 -- assigned = all such accounts of the GL; spend3500 = accounts with 7-day pre-tax spend >= 3,500 (same rule as the TS tab).
 -- y_live / t_live = accounts with spend > 10 yesterday / today (IST). paused = accounts that spent > 10 on some day D-6..D-3 but <= 10 on both yesterday and the day before (paused 2+ days).
