@@ -381,10 +381,11 @@ setInterval(load, 15 * 60 * 1000);
   <div class="wrap">
     <header>
       <h1>Scaling Opportunity</h1>
-      <p class="sub">HITS accounts that made 5% or more profit last week, with their recent S/GMV against breakeven and their Meta budgets. Sellers running better than breakeven that have not been scaled are flagged.</p>
+      <p class="sub">HITS accounts that made 5% or more profit last week, with their recent S/GMV against breakeven and their Meta budgets. Sellers running better than breakeven that have not been scaled are flagged. The Moved from Revenue button shows the same view for the accounts moved from Revenue, with the GL and GM taken from the Revenue list.</p>
       <p class="sub" id="scAsof">Loading…</p>
     </header>
     <div class="dtiles" id="scStats"></div>
+    <div class="subtabs" id="scSrc" style="padding:0 0 8px"><button class="scsrc" data-s="hits" aria-pressed="true">HITS accounts</button><button class="scsrc" data-s="revenue" aria-pressed="false">Moved from Revenue</button></div>
     <div class="dctl">
       <div><label>Show</label><span><button class="mgchip scchip" data-f="all" aria-pressed="false">All</button> <button class="mgchip scchip" data-f="flag" aria-pressed="true">Scale opportunity</button> <button class="mgchip scchip" data-f="done" aria-pressed="false">Already scaled</button> <button class="mgchip scchip" data-f="no" aria-pressed="false">Not better than breakeven</button></span></div>
       <div><label for="scGM">GM</label><select id="scGM"><option value="">All GMs</option></select></div>
@@ -1546,7 +1547,7 @@ setInterval(load, 15 * 60 * 1000);
   others.forEach(function (o) { var b = $(o[0]); if (b) b.addEventListener('click', hideS); });
   if (location.hash === '#scaling') { $('tabUp').click(); var sb = document.querySelector('.upsec[data-s="sc"]'); if (sb) sb.click(); }
 
-  var D = null, filt = 'flag', gmf = '', glf = '', sort = { k: 'headroom', dir: -1 };
+  var D = null, srcf = 'hits', scFill = null, filt = 'flag', gmf = '', glf = '', sort = { k: 'headroom', dir: -1 };
   var cols = [['name', 'Seller', 1], ['gl', 'GL', 1], ['gm', 'GM', 1], ['w1', 'W-1 profit', 0], ['s3', 'Last 3d S/GMV', 0], ['s1', 'Yesterday S/GMV', 0], ['be', 'Breakeven S/GMV', 0], ['headroom', 'Headroom (pp)', 0],
     ['b_wk', 'Week-start budget', 0], ['b_yday', 'Yesterday budget', 0], ['b_now', 'Current budget', 0], ['sp_yday', 'Yesterday spend', 0], ['sp_now', 'Spend today', 0], ['status', 'Flag', 1]];
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -1564,7 +1565,7 @@ setInterval(load, 15 * 60 * 1000);
 
   function render() {
     if (!D) return;
-    var rows = D.rows.map(function (r) { var o = {}; for (var k in r) o[k] = r[k]; o.status = statusOf(r); o.headroom = (r.be != null && r.s3 != null) ? r.be - r.s3 : null; return o; });
+    var rows = D.rows.filter(function (r) { return (r.src || 'hits') === srcf; }).map(function (r) { var o = {}; for (var k in r) o[k] = r[k]; o.status = statusOf(r); o.headroom = (r.be != null && r.s3 != null) ? r.be - r.s3 : null; return o; });
     var cnt = { flag: 0, done: 0, no: 0, na: 0 }; rows.forEach(function (r) { cnt[r.status]++; });
     var view = rows.filter(function (r) { return (filt === 'all' || r.status === filt) && (!gmf || r.gm === gmf) && (!glf || r.gl === glf); });
     view.sort(function (a, b) {
@@ -1612,14 +1613,25 @@ setInterval(load, 15 * 60 * 1000);
   });
   $('scGM').onchange = function (e) { gmf = e.target.value; if (gmf) { filt = 'all'; Array.prototype.forEach.call(document.querySelectorAll('.scchip'), function (x) { x.setAttribute('aria-pressed', String(x.dataset.f === 'all')); }); } render(); };
   $('scGL').onchange = function (e) { glf = e.target.value; render(); };
+  Array.prototype.forEach.call(document.querySelectorAll('.scsrc'), function (b) {
+    b.addEventListener('click', function () {
+      srcf = b.dataset.s; gmf = ''; glf = '';
+      Array.prototype.forEach.call(document.querySelectorAll('.scsrc'), function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      if (scFill) scFill();
+      render();
+    });
+  });
 
   fetch(API + '/api/data?set=scaling')
     .then(function (r) { if (!r.ok) throw new Error('No scaling data yet. It appears after the next refresh.'); return r.json(); })
     .then(function (d) {
       D = d;
-      function uniq(k) { var a = []; d.rows.forEach(function (r) { if (r[k] && a.indexOf(r[k]) < 0) a.push(r[k]); }); return a.sort(); }
+      scFill = function () {
+      function uniq(k) { var a = []; d.rows.filter(function (r) { return (r.src || 'hits') === srcf; }).forEach(function (r) { if (r[k] && a.indexOf(r[k]) < 0) a.push(r[k]); }); return a.sort(); }
       $('scGM').innerHTML = '<option value="">All GMs</option>' + uniq('gm').map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('');
       $('scGL').innerHTML = '<option value="">All GLs</option>' + uniq('gl').map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('');
+      };
+      scFill();
       $('scAsof').textContent = 'Updated ' + new Date(d.generated_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }) + ' IST. Refreshes every 5 hours with the rest of the dashboard.';
       render();
     })
