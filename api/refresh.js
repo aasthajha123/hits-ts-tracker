@@ -15,14 +15,15 @@ const sql = (name) => readFileSync(join(process.cwd(), 'sql', name), 'utf8');
 
 // Metabase throttles logins ("Too many attempts! You must wait N seconds"). Wait it out and retry instead of failing the whole refresh.
 async function authHeaders() {
+  const t0 = Date.now();
   for (let attempt = 0; ; attempt++) {
     try { return await authHeadersOnce(); } catch (e) {
       const msg = String((e && e.message) || e);
-      if (!/Too many attempts/i.test(msg) || attempt >= 2) throw e;
+      if (!/Too many attempts/i.test(msg) || attempt >= 5) throw e;
       const secs = Number((/wait (\d+) seconds/.exec(msg) || [])[1]);
       // Every attempt during a throttle makes the next wait longer, so only retry once the stated wait has fully passed, and only if it is short.
       const wait = (secs > 0 ? secs : 60) + 3;
-      if (wait > 100) throw e;
+      if (wait > 100 || Date.now() - t0 + wait * 1000 > 170000) throw e;
       console.error('Metabase login throttled, waiting ' + wait + 's before retry ' + (attempt + 1));
       await new Promise((r) => setTimeout(r, wait * 1000));
     }
