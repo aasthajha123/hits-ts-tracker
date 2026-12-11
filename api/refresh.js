@@ -322,18 +322,18 @@ export default async function handler(req, res) {
       sugInfo = { error: String(gErr.message || gErr) };
     }
     // Diwali Pause recovery: Meta budgets and spend for the sellers paused over Diwali. The 26 Oct budget is fixed history, so it is fetched once and cached in Blob. Own try/catch.
-    let dpInfo = null;
+    const dpRun = async (dpFile, dpOut, dpC1, dpC2) => {
     try {
-      const dpSellers = readFileSync(join(process.cwd(), 'sql', 'diwali_sellers.tsv'), 'utf8').split('\n').map((l) => l.replace(/\r$/, '').split('\t')).filter((a) => /^[0-9a-f]{24}$/.test((a[0] || '').trim())).map((a) => ({ i: a[0].trim(), n: (a[1] || '').trim() }));
+      const dpSellers = readFileSync(join(process.cwd(), 'sql', dpFile), 'utf8').split('\n').map((l) => l.replace(/\r$/, '').split('\t')).filter((a) => /^[0-9a-f]{24}$/.test((a[0] || '').trim())).map((a) => ({ i: a[0].trim(), n: (a[1] || '').trim() }));
       const dpIds = dpSellers.map((s) => "'" + s.i + "'").join(',');
       let oct = null;
-      try { const oh = await head('ts-tracker/diwali-oct.json'); oct = await (await fetch(oh.url + '?t=' + Date.now())).json(); } catch (e) { oct = null; }
+      try { const oh = await head(dpC1); oct = await (await fetch(oh.url + '?t=' + Date.now())).json(); } catch (e) { oct = null; }
       let octRows = null;
       if (!oct) {
         const orows = await runQuery(headers, sql('diwali_oct.sql').replace(/__IDS__/g, dpIds));
         octRows = orows.length;
         oct = {}; orows.forEach((r) => { oct[r.seller_id] = r.b_oct26; });
-        if (orows.length) await put('ts-tracker/diwali-oct.json', JSON.stringify(oct), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
+        if (orows.length) await put(dpC1, JSON.stringify(oct), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
       }
       const dy = {}; (await runQuery(headers, sql('diwali.sql').replace(/__IDS__/g, dpIds))).forEach((r) => { dy[r.seller_id] = r; });
       // ARR and Orders sections: spend (Meta + Google), ARR, orders, GL and GM for 26 Oct (fetched once, cached) and yesterday. Own try/catch so the budget section never depends on it.
@@ -347,13 +347,13 @@ export default async function handler(req, res) {
           catch (e1) { xInfo.ord_fallback = String(e1.message || e1).slice(0, 200); return await runQuery(headers, mkq('diwali_ord.sql', day).replace('COUNT(DISTINCT oi.order_id)', 'COUNT(*)')); }
         };
         let x0 = null;
-        try { const xh = await head('ts-tracker/diwali-oct2.json'); x0 = await (await fetch(xh.url + '?t=' + Date.now())).json(); } catch (e) { x0 = null; }
+        try { const xh = await head(dpC2); x0 = await (await fetch(xh.url + '?t=' + Date.now())).json(); } catch (e) { x0 = null; }
         if (!x0) {
           const xs = await runQuery(headers, mkq('diwali_x.sql', DO));
           const os = await ordq(DO);
           x0 = {}; xs.forEach((r) => { x0[r.seller_id] = { s: Number(r.sp) || 0, a: Number(r.arr) || 0, o: 0 }; });
           os.forEach((r) => { if (x0[r.seller_id]) x0[r.seller_id].o = Number(r.ord) || 0; });
-          if (xs.length) await put('ts-tracker/diwali-oct2.json', JSON.stringify(x0), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
+          if (xs.length) await put(dpC2, JSON.stringify(x0), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
         }
         Object.assign(xOct, x0);
         const ys = await runQuery(headers, mkq('diwali_x.sql', DY));
@@ -365,9 +365,13 @@ export default async function handler(req, res) {
         gl: xY[s.i] ? xY[s.i].gl : null, gm: xY[s.i] ? xY[s.i].gm : null,
         s0: xOct[s.i] ? xOct[s.i].s : null, a0: xOct[s.i] ? xOct[s.i].a : null, o0: xOct[s.i] ? xOct[s.i].o : null,
         s1: xY[s.i] ? xY[s.i].s : null, a1: xY[s.i] ? xY[s.i].a : null, o1: xY[s.i] ? xY[s.i].o : null }));
-      await put('ts-tracker/diwali.json', JSON.stringify({ generated_at: new Date().toISOString(), rows: dpRows }), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
-      dpInfo = { sellers: dpRows.length, with_oct: dpRows.filter((r) => r.b_oct != null).length, with_yday: dpRows.filter((r) => r.b_yday != null).length, oct_query_rows: octRows, x: xInfo };
-    } catch (dErr) { console.error(dErr); dpInfo = { error: String(dErr.message || dErr) }; }
+      await put(dpOut, JSON.stringify({ generated_at: new Date().toISOString(), rows: dpRows }), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
+      return { sellers: dpRows.length, with_oct: dpRows.filter((r) => r.b_oct != null).length, with_yday: dpRows.filter((r) => r.b_yday != null).length, oct_query_rows: octRows, x: xInfo };
+    } catch (dErr) { console.error(dErr); return { error: String(dErr.message || dErr) }; }
+    };
+    // Restart recovery: the 99 sellers paused over Diwali. Baseline recovery: the sellers that were in the 26 Oct baseline.
+    const dpInfo = await dpRun('diwali_sellers.tsv', 'ts-tracker/diwali.json', 'ts-tracker/diwali-oct.json', 'ts-tracker/diwali-oct2.json');
+    const dpInfo2 = await dpRun('baseline_sellers.tsv', 'ts-tracker/diwali2.json', 'ts-tracker/diwali2-oct.json', 'ts-tracker/diwali2-oct2.json');
     // Flagging (private): HITS accounts running only engagement campaigns. Stored under a name derived from CRON_SECRET; served only with the access code.
     let flInfo = null;
     try {
@@ -438,7 +442,7 @@ export default async function handler(req, res) {
       console.error(nErr);
       npsInfo = { error: String(nErr.message || nErr) };
     }
-    return res.status(200).json({ ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, scaling: scInfo, flagging: flInfo, standup: suInfo, standup_r: surInfo, scaleup: upInfo, standupg: sugInfo, diwali: dpInfo, nps: npsInfo, url: blob.url });
+    return res.status(200).json({ ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, scaling: scInfo, flagging: flInfo, standup: suInfo, standup_r: surInfo, scaleup: upInfo, standupg: sugInfo, diwali: dpInfo, diwali2: dpInfo2, nps: npsInfo, url: blob.url });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: String(err.message || err) });
