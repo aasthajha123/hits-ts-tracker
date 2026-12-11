@@ -284,7 +284,7 @@ export default async function handler(req, res) {
       const upRev = upRaw.filter((r) => r.src === 'revenue');
       const upStd = fixGm(upRaw.filter((r) => r.src === 'standup'), 'gl').filter((r) => r.gm !== 'Anshika Satpathy');
       const nn = (x) => (x == null ? null : Number(x));
-      const upRows = upRev.concat(upStd).map((r) => ({ i: r.seller_id, n: r.name, gl: r.gl, gm: r.gm, src: r.src, p1: nn(r.p1), p2: nn(r.p2), b: nn(r.budget), a: Number(r.arr) || 0 }));
+      const upRows = upRev.concat(upStd).map((r) => ({ i: r.seller_id, n: r.name, gl: r.gl, gm: r.gm, src: r.src, p1: nn(r.p1), p2: nn(r.p2), b: nn(r.budget), a: Number(r.arr) || 0, ys: nn(r.ys) }));
       await put('ts-tracker/scaleup.json', JSON.stringify({ generated_at: new Date().toISOString(), w1: upRaw.length ? Number(upRaw[0].w1) : null, w2: upRaw.length ? Number(upRaw[0].w2) : null, rows: upRows }), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
       upInfo = { revenue: upRev.length, standup: upStd.length, with_pnl1: upRows.filter((r) => r.p1 != null).length, with_budget: upRows.filter((r) => r.b != null).length };
     } catch (uErr2) { console.error(uErr2); upInfo = { error: String(uErr2.message || uErr2).replace(/\s+/g, ' ').slice(0, 900) }; }
