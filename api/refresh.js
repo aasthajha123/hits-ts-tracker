@@ -3,7 +3,7 @@
 // Metabase login: either METABASE_API_KEY, or METABASE_USERNAME + METABASE_PASSWORD.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { createHash } from 'node:crypto';
+import { createHash, createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { put, head } from '@vercel/blob';
 
 const METABASE_URL = (process.env.METABASE_URL || '').replace(/\/$/, '');
@@ -13,16 +13,42 @@ const METABASE_DB_ID = Number(process.env.METABASE_DB_ID || 23);
 
 const sql = (name) => readFileSync(join(process.cwd(), 'sql', name), 'utf8');
 
+// A Metabase session lasts days, so it is reused between runs instead of logging in every time (each login attempt can feed the login throttle).
+// It is stored encrypted with a key derived from CRON_SECRET, so the public blob is useless without that secret.
+const sessKey = () => createHash('sha256').update('mbsession:' + (process.env.CRON_SECRET || '')).digest();
+async function cachedSession() {
+  try {
+    if (!process.env.CRON_SECRET) return null;
+    const h = await head('ts-tracker/mbs.json');
+    const j = await (await fetch(h.url + '?t=' + Date.now())).json();
+    const d = createDecipheriv('aes-256-gcm', sessKey(), Buffer.from(j.iv, 'hex'));
+    d.setAuthTag(Buffer.from(j.tag, 'hex'));
+    const id = Buffer.concat([d.update(Buffer.from(j.data, 'hex')), d.final()]).toString('utf8');
+    const r = await fetch(METABASE_URL + '/api/user/current', { headers: { 'x-metabase-session': id } });
+    return r.ok ? id : null;
+  } catch (e) { return null; }
+}
+async function saveSession(id) {
+  try {
+    if (!process.env.CRON_SECRET) return;
+    const iv = randomBytes(12);
+    const c = createCipheriv('aes-256-gcm', sessKey(), iv);
+    const data = Buffer.concat([c.update(id, 'utf8'), c.final()]);
+    await put('ts-tracker/mbs.json', JSON.stringify({ iv: iv.toString('hex'), tag: c.getAuthTag().toString('hex'), data: data.toString('hex') }), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 0 });
+  } catch (e) { console.error(e); }
+}
+
 // Metabase throttles logins ("Too many attempts! You must wait N seconds"). Wait it out and retry instead of failing the whole refresh.
 async function authHeaders() {
   const t0 = Date.now();
   for (let attempt = 0; ; attempt++) {
     try { return await authHeadersOnce(); } catch (e) {
       const msg = String((e && e.message) || e);
-      if (!/Too many attempts/i.test(msg) || attempt >= 5) throw e;
+      if (!/Too many attempts/i.test(msg) || attempt >= 2) throw e;
       const secs = Number((/wait (\d+) seconds/.exec(msg) || [])[1]);
       // Every attempt during a throttle makes the next wait longer, so only retry once the stated wait has fully passed, and only if it is short.
-      const wait = (secs > 0 ? secs : 60) + 3;
+      if (!(secs > 0)) throw e; // no countdown given: a long lockout, so do not add more attempts
+      const wait = secs + 3;
       if (wait > 100 || Date.now() - t0 + wait * 1000 > 170000) throw e;
       console.error('Metabase login throttled, waiting ' + wait + 's before retry ' + (attempt + 1));
       await new Promise((r) => setTimeout(r, wait * 1000));
@@ -32,6 +58,8 @@ async function authHeaders() {
 
 async function authHeadersOnce() {
   if (METABASE_API_KEY) return { 'x-api-key': METABASE_API_KEY };
+  const cs = await cachedSession();
+  if (cs) return { 'x-metabase-session': cs };
   const res = await fetch(`${METABASE_URL}/api/session`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -41,6 +69,7 @@ async function authHeadersOnce() {
   if (!res.ok || !body.id) {
     throw new Error(`Metabase login failed (${res.status}): ${typeof (body.message || body.errors) === 'string' ? (body.message || body.errors) : JSON.stringify(body.message || body.errors || 'check METABASE_USERNAME and METABASE_PASSWORD')}`);
   }
+  await saveSession(body.id);
   return { 'x-metabase-session': body.id };
 }
 
