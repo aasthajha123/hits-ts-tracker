@@ -1,4 +1,4 @@
--- Diwali Pause recovery, ARR section: spend (Meta + Google) and ARR for one IST day, plus each seller's GL and GM. __DAY__ is replaced with a date expression and __IDS__ with the seller id list by api/refresh.js.
+-- Diwali Pause recovery, ARR section: Meta spend and overall ARR for one IST day, plus each seller's GL and GM. __DAY__ is replaced with a date expression and __IDS__ with the seller id list by api/refresh.js.
 WITH d AS (SELECT __DAY__ AS day),
 fb AS (
   SELECT CAST(seller_id AS STRING) seller_id, SUM(spend) sp
@@ -6,13 +6,6 @@ fb AS (
   WHERE breakdown_key IS NULL
     AND spend_date >= TIMESTAMP(DATE_SUB(d.day, INTERVAL 2 DAY))
     AND DATE(spend_date, 'Asia/Kolkata') = d.day
-    AND CAST(seller_id AS STRING) IN (__IDS__)
-  GROUP BY 1
-),
-gg AS (
-  SELECT CAST(seller_id AS STRING) seller_id, SUM(spend) sp
-  FROM `nushop.google_marketing_insights_master`, d
-  WHERE breakdown_key IS NULL AND spend_date = d.day
     AND CAST(seller_id AS STRING) IN (__IDS__)
   GROUP BY 1
 ),
@@ -31,11 +24,10 @@ mgr AS (
   GROUP BY 1
 )
 SELECT s AS seller_id,
-  ROUND(IFNULL(fb.sp, 0) + IFNULL(gg.sp, 0)) sp,
+  ROUND(IFNULL(fb.sp, 0)) sp,
   ROUND(IFNULL(arr.arr, 0)) arr,
   m.gl, m.gm
 FROM UNNEST([__IDS__]) s
 LEFT JOIN fb ON fb.seller_id = s
-LEFT JOIN gg ON gg.seller_id = s
 LEFT JOIN arr ON arr.seller_id = s
 LEFT JOIN mgr m ON m.seller_id = s
