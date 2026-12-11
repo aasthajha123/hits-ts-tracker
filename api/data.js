@@ -25,7 +25,7 @@ export default async function handler(req, res) {
       return await sendBlob(res, `ts-tracker/flagging-${name}.json`, 'public, s-maxage=60, stale-while-revalidate=300');
     }
     res.setHeader('access-control-allow-origin', '*'); // public sets only, so the page can also be embedded elsewhere
-    return await sendBlob(res, ({ arr: 'ts-tracker/arr.json', arrdaily: 'ts-tracker/arrdaily.json', mgmt: 'ts-tracker/mgmt.json', nps: 'ts-tracker/nps.json', cohorts: 'ts-tracker/cohorts.json', scaling: 'ts-tracker/scaling.json', standup: 'ts-tracker/standup.json', standupg: 'ts-tracker/standupg.json' })[set] || 'ts-tracker/data.json', 'public, s-maxage=60, stale-while-revalidate=300');
+    return await sendBlob(res, ({ arr: 'ts-tracker/arr.json', arrdaily: 'ts-tracker/arrdaily.json', mgmt: 'ts-tracker/mgmt.json', nps: 'ts-tracker/nps.json', cohorts: 'ts-tracker/cohorts.json', scaling: 'ts-tracker/scaling.json', standup: 'ts-tracker/standup.json', standupg: 'ts-tracker/standupg.json', diwali: 'ts-tracker/diwali.json' })[set] || 'ts-tracker/data.json', 'public, s-maxage=60, stale-while-revalidate=300');
   } catch (err) {
     const notYet = /not.*found|does not exist/i.test(String(err.message || err));
     return res.status(notYet ? 404 : 500).json({ error: notYet ? 'No data yet. Run /api/refresh once.' : String(err.message || err) });
