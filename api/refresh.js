@@ -272,7 +272,7 @@ export default async function handler(req, res) {
       const surAccounts = surAcc.map((a) => ({ i: a.seller_id, n: a.name, gl: a.gl, gm: a.gm, s7: Math.round(a.mg7), ys: Math.round(a.y_sp), ts: Math.round(a.t_sp), p: (a.was_live == 1 && a.y_sp <= 10 && a.d2_sp <= 10) ? 1 : 0, arr: Math.round(a.arr_y || 0), c: Number(a.calls) || 0 }));
       await put('ts-tracker/standupr.json', JSON.stringify({ generated_at: new Date().toISOString(), rows: surRows, accounts: surAccounts }), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
       surInfo = { listed: rv.length, accounts: surAcc.length, rows: surRows.length };
-    } catch (rErr) { console.error(rErr); surInfo = { error: String(rErr.message || rErr).slice(0, 300) }; }
+    } catch (rErr) { console.error(rErr); surInfo = { error: String(rErr.message || rErr).replace(/\s+/g, ' ').slice(0, 900) }; }
 
     // Google standup (dashboard 837 Google 2 definitions): one row per 1k-5k seller, rolled up per GL / GM. Own try/catch.
     let sugInfo = null;
