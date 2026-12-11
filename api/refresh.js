@@ -212,9 +212,20 @@ export default async function handler(req, res) {
     // Scaling opportunity: profitable HITS accounts vs their breakeven S/GMV and budgets. Own try/catch.
     let scInfo = null;
     try {
-      const scRows = fixGm(await runQuery(headers, sql('scaling.sql')), 'gl');
+      const scHits = fixGm(await runQuery(headers, sql('scaling.sql')), 'gl'); scHits.forEach((r) => { r.src = 'hits'; });
+      // Same logic for the accounts moved from Revenue: list and GL / GM from sql/revenue_sellers.tsv (not the manager table).
+      let scRev = [], scRevErr = null;
+      try {
+        const rvS = readFileSync(join(process.cwd(), 'sql', 'revenue_sellers.tsv'), 'utf8').split('\n').map((l) => l.replace(/\r$/, '').split('\t')).filter((a) => /^[0-9a-f]{24}$/.test((a[0] || '').trim()));
+        const q = (s) => "'" + String(s || '').replace(/[^A-Za-z0-9 ._-]/g, '') + "'";
+        const rowsLit = rvS.map((a) => '(' + q(a[0].trim()) + ', ' + q(a[2]) + ', ' + q(a[3]) + ')').join(', ');
+        scRev = await runQuery(headers, sql('scaling_r.sql').replace('__ROWS__', rowsLit));
+        const have = new Set(scHits.map((r) => r.seller_id));
+        scRev = scRev.filter((r) => !have.has(r.seller_id)); scRev.forEach((r) => { r.src = 'revenue'; });
+      } catch (rErr) { console.error(rErr); scRevErr = String(rErr.message || rErr); }
+      const scRows = scHits.concat(scRev);
       await put('ts-tracker/scaling.json', JSON.stringify({ generated_at: new Date().toISOString(), rows: scRows }), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
-      scInfo = { accounts: scRows.length };
+      scInfo = { accounts: scRows.length, hits: scHits.length, revenue: scRev.length, revError: scRevErr };
     } catch (sErr) { console.error(sErr); scInfo = { error: String(sErr.message || sErr) }; }
 
     // Standup: GL / GM wise daily numbers for HITS accounts. Own try/catch.
