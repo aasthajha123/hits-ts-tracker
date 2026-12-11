@@ -234,6 +234,25 @@ export default async function handler(req, res) {
       console.error(gErr);
       sugInfo = { error: String(gErr.message || gErr) };
     }
+    // Diwali Pause recovery: Meta budgets and spend for the sellers paused over Diwali. The 26 Oct budget is fixed history, so it is fetched once and cached in Blob. Own try/catch.
+    let dpInfo = null;
+    try {
+      const dpSellers = readFileSync(join(process.cwd(), 'sql', 'diwali_sellers.tsv'), 'utf8').split('\n').map((l) => l.replace(/\r$/, '').split('\t')).filter((a) => /^[0-9a-f]{24}$/.test((a[0] || '').trim())).map((a) => ({ i: a[0].trim(), n: (a[1] || '').trim() }));
+      const dpIds = dpSellers.map((s) => "'" + s.i + "'").join(',');
+      let oct = null;
+      try { const oh = await head('ts-tracker/diwali-oct.json'); oct = await (await fetch(oh.url + '?t=' + Date.now())).json(); } catch (e) { oct = null; }
+      let octRows = null;
+      if (!oct) {
+        const orows = await runQuery(headers, sql('diwali_oct.sql').replace(/__IDS__/g, dpIds));
+        octRows = orows.length;
+        oct = {}; orows.forEach((r) => { oct[r.seller_id] = r.b_oct26; });
+        if (orows.length) await put('ts-tracker/diwali-oct.json', JSON.stringify(oct), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
+      }
+      const dy = {}; (await runQuery(headers, sql('diwali.sql').replace(/__IDS__/g, dpIds))).forEach((r) => { dy[r.seller_id] = r; });
+      const dpRows = dpSellers.map((s) => ({ i: s.i, n: s.n, b_oct: oct[s.i] == null ? null : oct[s.i], b_yday: dy[s.i] && dy[s.i].b_yday != null ? dy[s.i].b_yday : null, sp_yday: dy[s.i] ? dy[s.i].sp_yday : null }));
+      await put('ts-tracker/diwali.json', JSON.stringify({ generated_at: new Date().toISOString(), rows: dpRows }), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
+      dpInfo = { sellers: dpRows.length, with_oct: dpRows.filter((r) => r.b_oct != null).length, with_yday: dpRows.filter((r) => r.b_yday != null).length, oct_query_rows: octRows };
+    } catch (dErr) { console.error(dErr); dpInfo = { error: String(dErr.message || dErr) }; }
     // Flagging (private): HITS accounts running only engagement campaigns. Stored under a name derived from CRON_SECRET; served only with the access code.
     let flInfo = null;
     try {
@@ -304,7 +323,7 @@ export default async function handler(req, res) {
       console.error(nErr);
       npsInfo = { error: String(nErr.message || nErr) };
     }
-    return res.status(200).json({ ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, scaling: scInfo, flagging: flInfo, standup: suInfo, standupg: sugInfo, nps: npsInfo, url: blob.url });
+    return res.status(200).json({ ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, scaling: scInfo, flagging: flInfo, standup: suInfo, standupg: sugInfo, diwali: dpInfo, nps: npsInfo, url: blob.url });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: String(err.message || err) });
