@@ -277,7 +277,7 @@ export default async function handler(req, res) {
     // Scaleup: moved-from-Revenue accounts plus the HITS standup accounts without hypercare (GM Anshika Satpathy), with P&L of the last two ISO weeks, current budget and ARR. Own try/catch.
     let upInfo = null;
     try {
-      const rv2 = readFileSync(join(process.cwd(), 'sql', 'revenue_sellers.tsv'), 'utf8').split('\n').map((l) => l.replace(/\r$/, '').split('\t')).filter((a) => /^[0-9a-f]{20,24}$/.test((a[0] || '').trim()));
+      const rv2 = readFileSync(join(process.cwd(), 'sql', 'revenue_sellers.tsv'), 'utf8').split('\n').map((l) => l.replace(/\r$/, '').split('\t')).filter((a) => /^[0-9a-f]{24}$/.test((a[0] || '').trim()));
       const lit2 = (s) => "'" + String(s || '').trim().replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
       const rvRows2 = rv2.map((a) => '(' + lit2(a[0]) + ', ' + lit2(a[2]) + ', ' + lit2(a[3]) + ')').join(', ');
       const upRaw = await runQuery(headers, sql('scaleup.sql').replace('__ROWS__', rvRows2));
