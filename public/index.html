@@ -421,9 +421,10 @@ setInterval(load, 15 * 60 * 1000);
     <div class="wrap">
       <header>
         <h1>Diwali Pause recovery</h1>
-        <p class="sub">Sellers whose Meta ads were paused over Diwali: their budget on 26 Oct against yesterday's budget and spend.</p>
+        <p class="sub" id="dpDesc">Restart recovery: sellers whose Meta ads were paused over Diwali, their 26 Oct budget, spend, ARR and orders against yesterday.</p>
         <p class="sub" id="dpAsof">Loading…</p>
       </header>
+      <div class="subtabs" id="dpSec" style="padding:8px 0 0"><button class="dpsec" data-s="" aria-pressed="true">Restart recovery</button><button class="dpsec" data-s="2" aria-pressed="false">Baseline recovery</button></div>
       <div class="subtabs" id="dpSub" style="padding:8px 0 0"><button class="dps" data-v="bud" aria-pressed="true">Budget</button><button class="dps" data-v="arr" aria-pressed="false">ARR</button><button class="dps" data-v="ord" aria-pressed="false">Orders</button></div>
       <div id="dpBud"><div class="dtiles" id="dpStats"></div>
       <div class="dscroll"><table class="dw" id="dpTbl"></table></div></div>
@@ -660,7 +661,7 @@ setInterval(load, 15 * 60 * 1000);
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var D = null, loading = false, sort = { k: 'n', dir: 1 };
+  var D = null, loading = false, sort = { k: 'n', dir: 1 }, sec = '', cacheD = {};
   var cols = [['i', 'Seller ID', 1], ['n', 'Seller name', 1], ['gl', 'GL', 1], ['gm', 'GM', 1], ['b_oct', '26 Oct budget', 0], ['b_yday', 'Yesterday budget', 0], ['db', 'Δ budget', 0], ['ratio', 'Budget vs 26 Oct', 0], ['s0', '26 Oct spend (Meta+Google)', 0], ['s1', 'Yesterday spend (Meta+Google)', 0], ['ds', 'Δ spend', 0], ['sp_yday', 'Yesterday Meta spend', 0]];
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function nf(v) { return v == null ? '—' : Math.round(v).toLocaleString('en-IN'); }
@@ -675,7 +676,7 @@ setInterval(load, 15 * 60 * 1000);
     });
     var T = { b_oct: 0, b_yday: 0, sp_yday: 0, spending: 0, s0: 0, s1: 0 };
     rows.forEach(function (r) { T.b_oct += r.b_oct || 0; T.b_yday += r.b_yday || 0; T.sp_yday += r.sp_yday || 0; T.s0 += r.s0 || 0; T.s1 += r.s1 || 0; if (r.sp_yday > 0) T.spending++; });
-    $('dpStats').innerHTML = [['Sellers', nf(rows.length), 'Paused over Diwali'], ['Spent yesterday', nf(T.spending), Math.round(100 * T.spending / (rows.length || 1)) + '% of sellers'], ['26 Oct budget', nf(T.b_oct), 'Total daily budget'], ['Yesterday budget', nf(T.b_yday), T.b_oct ? Math.round(100 * T.b_yday / T.b_oct) + '% of 26 Oct' : ''], ['Yesterday spend', nf(T.sp_yday), 'Meta, IST day'], ['Δ budget', dn(T.b_yday - T.b_oct), 'Yesterday vs 26 Oct'], ['26 Oct spend', nf(T.s0), 'Meta + Google'], ['Yesterday spend', nf(T.s1), 'Meta + Google'], ['Δ spend', dn(T.s1 - T.s0), 'Yesterday vs 26 Oct']].map(function (a) {
+    $('dpStats').innerHTML = [['Sellers', nf(rows.length), (sec ? 'In the 26 Oct baseline' : 'Paused over Diwali')], ['Spent yesterday', nf(T.spending), Math.round(100 * T.spending / (rows.length || 1)) + '% of sellers'], ['26 Oct budget', nf(T.b_oct), 'Total daily budget'], ['Yesterday budget', nf(T.b_yday), T.b_oct ? Math.round(100 * T.b_yday / T.b_oct) + '% of 26 Oct' : ''], ['Yesterday spend', nf(T.sp_yday), 'Meta, IST day'], ['Δ budget', dn(T.b_yday - T.b_oct), 'Yesterday vs 26 Oct'], ['26 Oct spend', nf(T.s0), 'Meta + Google'], ['Yesterday spend', nf(T.s1), 'Meta + Google'], ['Δ spend', dn(T.s1 - T.s0), 'Yesterday vs 26 Oct']].map(function (a) {
       return '<div class="dtile"><div class="k">' + a[0] + '</div><div class="v">' + a[1] + '</div><div class="n">' + a[2] + '</div></div>';
     }).join('');
     var h = '<thead><tr>' + cols.map(function (c) { return '<th class="srt' + (c[2] ? ' l' : '') + '" data-k="' + c[0] + '">' + c[1] + (sort.k === c[0] ? (sort.dir > 0 ? ' ↑' : ' ↓') : ' ↕') + '</th>'; }).join('') + '</tr></thead><tbody>';
@@ -685,8 +686,8 @@ setInterval(load, 15 * 60 * 1000);
   }
   function load() {
     loading = true;
-    fetch(API + '/api/data?set=diwali', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('No Diwali Pause recovery data yet (' + r.status + '). It fills in after the next refresh.'); return r.json(); }).then(function (d) {
-      D = d; loading = false;
+    var s = sec; fetch(API + '/api/data?set=diwali' + s, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('No Diwali Pause recovery data yet (' + r.status + '). It fills in after the next refresh.'); return r.json(); }).then(function (d) {
+      loading = false; cacheD[s] = d; if (s !== sec) return; D = d;
       $('dpAsof').textContent = 'Updated ' + new Date(d.generated_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) + '. Yesterday is in IST; refreshed every 5 hours.';
       renderAll();
     }).catch(function (e) { loading = false; $('dpAsof').textContent = String(e.message || e); });
@@ -761,6 +762,15 @@ setInterval(load, 15 * 60 * 1000);
     var k = tr.dataset.k; openO[k] = !openO[k]; renderOrd();
   });
   $('dpBtn').addEventListener('click', showDP);
+  document.querySelectorAll('.dpsec').forEach(function (b) {
+    b.addEventListener('click', function () {
+      sec = b.dataset.s; openO = {};
+      document.querySelectorAll('.dpsec').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      $('dpDesc').textContent = sec ? 'Baseline recovery: sellers that were in the 26 Oct baseline, their 26 Oct budget, spend, ARR and orders against yesterday.' : 'Restart recovery: sellers whose Meta ads were paused over Diwali, their 26 Oct budget, spend, ARR and orders against yesterday.';
+      if (cacheD[sec]) { D = cacheD[sec]; $('dpAsof').textContent = 'Updated ' + new Date(D.generated_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) + '. Yesterday is in IST; refreshed every 5 hours.'; renderAll(); }
+      else { D = null; $('dpAsof').textContent = 'Loading…'; ['dpStats', 'dpTbl', 'dpArrStats', 'dpArrTbl', 'dpOrdStats', 'dpOrdTbl'].forEach(function (id) { $(id).innerHTML = ''; }); load(); }
+    });
+  });
   document.querySelectorAll('.susrc').forEach(function (b) { b.addEventListener('click', hideDP); });
   $('dpTbl').addEventListener('click', function (e) {
     var th = e.target.closest('th.srt'); if (!th) return;
