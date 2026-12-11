@@ -248,6 +248,32 @@ export default async function handler(req, res) {
       console.error(uErr);
       suInfo = { error: String(uErr.message || uErr) };
     }
+    // Standup for the accounts moved from Revenue (list and new GL / GM in sql/revenue_sellers.tsv). Same numbers and rollup as the HITS standup. Own try/catch.
+    let surInfo = null;
+    try {
+      const rv = readFileSync(join(process.cwd(), 'sql', 'revenue_sellers.tsv'), 'utf8').split('\n').map((l) => l.replace(/\r$/, '').split('\t')).filter((a) => /^[0-9a-f]{20,24}$/.test((a[0] || '').trim()));
+      const lit = (s) => "'" + String(s || '').trim().replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
+      const rvRows = rv.map((a) => '(' + lit(a[0]) + ', ' + lit(a[2]) + ', ' + lit(a[3]) + ')').join(', ');
+      const surAcc = await runQuery(headers, sql('standup_r.sql').replace('__ROWS__', rvRows));
+      const surMap = {};
+      surAcc.forEach((a) => {
+        const k = a.gl + '||' + a.gm;
+        const o = surMap[k] || (surMap[k] = { gl: a.gl, gm: a.gm, assigned: 0, spend3500: 0, y_live: 0, t_live: 0, arr_y: 0, paused: 0, calls: 0, called: 0 });
+        o.assigned++;
+        if (a.mg7 >= 3500) o.spend3500++;
+        if (a.y_sp > 10) o.y_live++;
+        if (a.t_sp > 10) o.t_live++;
+        o.arr_y += Math.round(a.arr_y || 0);
+        if (a.was_live == 1 && a.y_sp <= 10 && a.d2_sp <= 10) o.paused++;
+        o.calls += Number(a.calls) || 0;
+        if (a.calls > 0) o.called++;
+      });
+      const surRows = Object.values(surMap);
+      const surAccounts = surAcc.map((a) => ({ i: a.seller_id, n: a.name, gl: a.gl, gm: a.gm, s7: Math.round(a.mg7), ys: Math.round(a.y_sp), ts: Math.round(a.t_sp), p: (a.was_live == 1 && a.y_sp <= 10 && a.d2_sp <= 10) ? 1 : 0, arr: Math.round(a.arr_y || 0), c: Number(a.calls) || 0 }));
+      await put('ts-tracker/standupr.json', JSON.stringify({ generated_at: new Date().toISOString(), rows: surRows, accounts: surAccounts }), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
+      surInfo = { listed: rv.length, accounts: surAcc.length, rows: surRows.length };
+    } catch (rErr) { console.error(rErr); surInfo = { error: String(rErr.message || rErr).slice(0, 300) }; }
+
     // Google standup (dashboard 837 Google 2 definitions): one row per 1k-5k seller, rolled up per GL / GM. Own try/catch.
     let sugInfo = null;
     try {
@@ -397,7 +423,7 @@ export default async function handler(req, res) {
       console.error(nErr);
       npsInfo = { error: String(nErr.message || nErr) };
     }
-    return res.status(200).json({ ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, scaling: scInfo, flagging: flInfo, standup: suInfo, standupg: sugInfo, diwali: dpInfo, nps: npsInfo, url: blob.url });
+    return res.status(200).json({ ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, scaling: scInfo, flagging: flInfo, standup: suInfo, standup_r: surInfo, standupg: sugInfo, diwali: dpInfo, nps: npsInfo, url: blob.url });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: String(err.message || err) });
