@@ -661,26 +661,26 @@ setInterval(load, 15 * 60 * 1000);
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var D = null, loading = false, sort = { k: 'n', dir: 1 };
-  var cols = [['i', 'Seller ID', 1], ['n', 'Seller name', 1], ['b_oct', '26 Oct budget', 0], ['b_yday', 'Yesterday budget', 0], ['sp_yday', 'Yesterday spend', 0], ['ratio', 'Budget vs 26 Oct', 0]];
+  var cols = [['i', 'Seller ID', 1], ['n', 'Seller name', 1], ['gl', 'GL', 1], ['gm', 'GM', 1], ['b_oct', '26 Oct budget', 0], ['b_yday', 'Yesterday budget', 0], ['db', 'Δ budget', 0], ['ratio', 'Budget vs 26 Oct', 0], ['s0', '26 Oct spend (Meta+Google)', 0], ['s1', 'Yesterday spend (Meta+Google)', 0], ['ds', 'Δ spend', 0], ['sp_yday', 'Yesterday Meta spend', 0]];
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function nf(v) { return v == null ? '—' : Math.round(v).toLocaleString('en-IN'); }
   function render() {
     if (!D) return;
-    var rows = D.rows.map(function (r) { var o = {}; for (var k in r) o[k] = r[k]; o.ratio = (r.b_oct > 0 && r.b_yday != null) ? r.b_yday / r.b_oct : null; return o; });
+    var rows = D.rows.map(function (r) { var o = {}; for (var k in r) o[k] = r[k]; o.ratio = (r.b_oct > 0 && r.b_yday != null) ? r.b_yday / r.b_oct : null; o.db = (r.b_oct == null && r.b_yday == null) ? null : (r.b_yday || 0) - (r.b_oct || 0); o.ds = (r.s0 == null && r.s1 == null) ? null : (r.s1 || 0) - (r.s0 || 0); return o; });
     rows.sort(function (a, b) {
       var x = a[sort.k], y = b[sort.k];
       if (x == null) return 1; if (y == null) return -1;
       if (typeof x === 'string') return sort.dir * x.localeCompare(y);
       return sort.dir * (x - y);
     });
-    var T = { b_oct: 0, b_yday: 0, sp_yday: 0, spending: 0 };
-    rows.forEach(function (r) { T.b_oct += r.b_oct || 0; T.b_yday += r.b_yday || 0; T.sp_yday += r.sp_yday || 0; if (r.sp_yday > 0) T.spending++; });
-    $('dpStats').innerHTML = [['Sellers', nf(rows.length), 'Paused over Diwali'], ['Spent yesterday', nf(T.spending), Math.round(100 * T.spending / (rows.length || 1)) + '% of sellers'], ['26 Oct budget', nf(T.b_oct), 'Total daily budget'], ['Yesterday budget', nf(T.b_yday), T.b_oct ? Math.round(100 * T.b_yday / T.b_oct) + '% of 26 Oct' : ''], ['Yesterday spend', nf(T.sp_yday), 'Meta, IST day']].map(function (a) {
+    var T = { b_oct: 0, b_yday: 0, sp_yday: 0, spending: 0, s0: 0, s1: 0 };
+    rows.forEach(function (r) { T.b_oct += r.b_oct || 0; T.b_yday += r.b_yday || 0; T.sp_yday += r.sp_yday || 0; T.s0 += r.s0 || 0; T.s1 += r.s1 || 0; if (r.sp_yday > 0) T.spending++; });
+    $('dpStats').innerHTML = [['Sellers', nf(rows.length), 'Paused over Diwali'], ['Spent yesterday', nf(T.spending), Math.round(100 * T.spending / (rows.length || 1)) + '% of sellers'], ['26 Oct budget', nf(T.b_oct), 'Total daily budget'], ['Yesterday budget', nf(T.b_yday), T.b_oct ? Math.round(100 * T.b_yday / T.b_oct) + '% of 26 Oct' : ''], ['Yesterday spend', nf(T.sp_yday), 'Meta, IST day'], ['Δ budget', dn(T.b_yday - T.b_oct), 'Yesterday vs 26 Oct'], ['26 Oct spend', nf(T.s0), 'Meta + Google'], ['Yesterday spend', nf(T.s1), 'Meta + Google'], ['Δ spend', dn(T.s1 - T.s0), 'Yesterday vs 26 Oct']].map(function (a) {
       return '<div class="dtile"><div class="k">' + a[0] + '</div><div class="v">' + a[1] + '</div><div class="n">' + a[2] + '</div></div>';
     }).join('');
     var h = '<thead><tr>' + cols.map(function (c) { return '<th class="srt' + (c[2] ? ' l' : '') + '" data-k="' + c[0] + '">' + c[1] + (sort.k === c[0] ? (sort.dir > 0 ? ' ↑' : ' ↓') : ' ↕') + '</th>'; }).join('') + '</tr></thead><tbody>';
-    rows.forEach(function (r) { h += '<tr><td class="l id">' + esc(r.i) + '</td><td class="l">' + esc(r.n) + '</td><td>' + nf(r.b_oct) + '</td><td>' + nf(r.b_yday) + '</td><td>' + nf(r.sp_yday) + '</td><td>' + (r.ratio == null ? '—' : Math.round(100 * r.ratio) + '%') + '</td></tr>'; });
-    h += '<tr><td class="l"><b>Total</b></td><td class="l"></td><td><b>' + nf(T.b_oct) + '</b></td><td><b>' + nf(T.b_yday) + '</b></td><td><b>' + nf(T.sp_yday) + '</b></td><td></td></tr>';
+    rows.forEach(function (r) { h += '<tr><td class="l id">' + esc(r.i) + '</td><td class="l">' + esc(r.n) + '</td><td class="l">' + esc(r.gl) + '</td><td class="l">' + esc(r.gm) + '</td><td>' + nf(r.b_oct) + '</td><td>' + nf(r.b_yday) + '</td><td style="' + dcol(r.db) + '">' + dn(r.db) + '</td><td>' + (r.ratio == null ? '—' : Math.round(100 * r.ratio) + '%') + '</td><td>' + nf(r.s0) + '</td><td>' + nf(r.s1) + '</td><td style="' + dcol(r.ds) + '">' + dn(r.ds) + '</td><td>' + nf(r.sp_yday) + '</td></tr>'; });
+    h += '<tr><td class="l"><b>Total</b></td><td class="l"></td><td class="l"></td><td class="l"></td><td><b>' + nf(T.b_oct) + '</b></td><td><b>' + nf(T.b_yday) + '</b></td><td><b>' + dn(T.b_yday - T.b_oct) + '</b></td><td></td><td><b>' + nf(T.s0) + '</b></td><td><b>' + nf(T.s1) + '</b></td><td><b>' + dn(T.s1 - T.s0) + '</b></td><td><b>' + nf(T.sp_yday) + '</b></td></tr>';
     $('dpTbl').innerHTML = h + '</tbody>';
   }
   function load() {
@@ -764,7 +764,7 @@ setInterval(load, 15 * 60 * 1000);
   document.querySelectorAll('.susrc').forEach(function (b) { b.addEventListener('click', hideDP); });
   $('dpTbl').addEventListener('click', function (e) {
     var th = e.target.closest('th.srt'); if (!th) return;
-    var k = th.dataset.k; if (sort.k === k) sort.dir = -sort.dir; else { sort.k = k; sort.dir = (k === 'i' || k === 'n') ? 1 : -1; }
+    var k = th.dataset.k; if (sort.k === k) sort.dir = -sort.dir; else { sort.k = k; sort.dir = (k === 'i' || k === 'n' || k === 'gl' || k === 'gm') ? 1 : -1; }
     render();
   });
 })();
