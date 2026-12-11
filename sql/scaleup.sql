@@ -8,9 +8,8 @@ wk AS (
   SELECT DATE_TRUNC(DATE_SUB(d, INTERVAL 7 DAY), ISOWEEK) m1, DATE_TRUNC(DATE_SUB(d, INTERVAL 14 DAY), ISOWEEK) m2 FROM nowt
 ),
 mp AS (
-  SELECT DISTINCT COALESCE(sl.sid, r.seller_id) seller_id, r.gl, r.gm
+  SELECT DISTINCT r.seller_id, r.gl, r.gm
   FROM UNNEST(ARRAY<STRUCT<seller_id STRING, gl STRING, gm STRING>>[__ROWS__]) r
-  LEFT JOIN (SELECT CAST(_id AS STRING) sid FROM nushop.sellers) sl ON STARTS_WITH(sl.sid, r.seller_id)
 ),
 hits AS (
   SELECT DISTINCT CAST(seller_id AS STRING) seller_id
