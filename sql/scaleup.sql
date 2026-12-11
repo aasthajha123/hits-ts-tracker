@@ -1,6 +1,6 @@
 -- Scaleup: one row per account. Accounts = sellers moved from Revenue (list and new GL / GM in sql/revenue_sellers.tsv) plus the HITS standup sellers (team = HITS, no good-seller tag).
 -- Hypercare (GM Anshika Satpathy) is removed afterwards by api/refresh.js. p1 / p2 = profit_loss_perc2 (P&L %) from gc_view_3 for the last two completed ISO weeks (week starts are Mondays).
--- budget = current total daily Meta budget (campaigns + ad sets, latest hourly snapshot). arr = yesterday's ARR (arr_overall). The account rows are filled in by api/refresh.js.
+-- ys = Meta spend yesterday (IST). budget = current total daily Meta budget (campaigns + ad sets, latest hourly snapshot). arr = yesterday's ARR (arr_overall). The account rows are filled in by api/refresh.js.
 WITH nowt AS (
   SELECT CURRENT_DATE('Asia/Kolkata') d
 ),
@@ -68,6 +68,14 @@ bnow AS (
   SELECT seller_id, budget FROM bud
   QUALIFY ROW_NUMBER() OVER (PARTITION BY seller_id ORDER BY hr DESC) = 1
 ),
+ysp AS (
+  SELECT CAST(f.seller_id AS STRING) seller_id, SUM(f.spend) sp
+  FROM `fb_marketings.fb_marketing_insights` f JOIN ids ON ids.sid = CAST(f.seller_id AS STRING)
+  WHERE f.breakdown_key IS NULL
+    AND f.spend_date >= TIMESTAMP(DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 3 DAY))
+    AND DATE(f.spend_date, 'Asia/Kolkata') = DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY)
+  GROUP BY 1
+),
 arr AS (
   SELECT CAST(seller_id AS STRING) seller_id, SUM(IFNULL(arr_overall, 0)) arr
   FROM `analytics.seller_wise_day_wise_arr_frm_jan25` JOIN ids ON ids.sid = CAST(seller_id AS STRING)
@@ -78,6 +86,7 @@ SELECT b.seller_id, TRIM(s.display_name) name, b.gl, b.gm, b.src,
   ROUND(p.p1, 1) p1, ROUND(p.p2, 1) p2,
   CAST(ROUND(bn.budget) AS INT64) budget,
   CAST(ROUND(IFNULL(a.arr, 0)) AS INT64) arr,
+  CAST(ROUND(IFNULL(y.sp, 0)) AS INT64) ys,
   EXTRACT(ISOWEEK FROM wk.m1) w1, EXTRACT(ISOWEEK FROM wk.m2) w2
 FROM base b
 CROSS JOIN wk
@@ -85,3 +94,4 @@ LEFT JOIN nushop.sellers s ON s._id = b.seller_id
 LEFT JOIN pnl p ON p.seller_id = b.seller_id
 LEFT JOIN bnow bn ON bn.seller_id = b.seller_id
 LEFT JOIN arr a ON a.seller_id = b.seller_id
+LEFT JOIN ysp y ON y.seller_id = b.seller_id
