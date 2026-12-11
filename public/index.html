@@ -132,7 +132,7 @@ details{color:var(--muted);font-size:12px}details p{margin:6px 0}
 </style>
 </head>
 <body>
-<div class="tabs" role="tablist"><button id="tabTS" aria-pressed="true">TS Tracker</button><button id="tabARR" aria-pressed="false">ARR vs Target</button><button id="tabMgmt" aria-pressed="false">Potential Management 5k</button><button id="tabNps" aria-pressed="false">NPS Tracker</button><button id="tabScale" aria-pressed="false">Scaling Opportunity</button><button id="tabStand" aria-pressed="false">Standup</button><button id="tabFlag" aria-pressed="false">Flagging</button></div>
+<div class="tabs" role="tablist"><button id="tabTS" aria-pressed="true">TS Tracker</button><button id="tabARR" aria-pressed="false">ARR vs Target</button><button id="tabMgmt" aria-pressed="false">Potential Management 5k</button><button id="tabNps" aria-pressed="false">NPS Tracker</button><button id="tabScale" aria-pressed="false">Scaling Opportunity</button><button id="tabStand" aria-pressed="false">Standup</button><button id="tabFlag" aria-pressed="false">Flagging</button><button id="tabUp" aria-pressed="false">Scaleup</button></div>
 <div id="tsPane">
 <div class="wrap">
   <header>
@@ -767,6 +767,107 @@ setInterval(load, 15 * 60 * 1000);
     var k = th.dataset.k; if (sort.k === k) sort.dir = -sort.dir; else { sort.k = k; sort.dir = (k === 'i' || k === 'n') ? 1 : -1; }
     render();
   });
+})();
+</script>
+<div id="upPane" hidden>
+  <div class="wrap">
+    <header>
+      <h1>Scaleup</h1>
+      <p class="sub">Accounts moved from Revenue plus the HITS standup accounts without hypercare: P&amp;L of the last two completed ISO weeks, current budget and yesterday's ARR.</p>
+      <p class="sub" id="upAsof">Loading…</p>
+    </header>
+    <div class="dtiles" id="upStats"></div>
+    <div class="dctl">
+      <div><label>Accounts</label><span><button class="mgchip upsrc" data-s="" aria-pressed="true">All</button> <button class="mgchip upsrc" data-s="revenue" aria-pressed="false">Moved from Revenue</button> <button class="mgchip upsrc" data-s="standup" aria-pressed="false">Standup sellers</button></span></div>
+      <div><label for="upGM">GM</label><select id="upGM"><option value="">All GMs</option></select></div>
+      <div><label for="upGL">GL</label><select id="upGL"><option value="">All GLs</option></select></div>
+      <div><button class="mgchip" id="upDl" type="button">Download CSV</button></div>
+    </div>
+    <div class="dscroll"><table class="dw" id="upTbl"></table></div>
+    <details>
+      <summary>How the columns are worked out</summary>
+      <p><b>Accounts.</b> The accounts moved from Revenue (with the GL and GM given in the list), plus the HITS standup accounts (team HITS, no good-seller tag) without hypercare, meaning GM Anshika Satpathy and her GLs are left out.</p>
+      <p><b>PnL W-1 and W-2.</b> Net profit and loss percentage for the last two completed ISO weeks, from the weekly seller table. For example, in week 50 the columns are week 49 (W-1) and week 48 (W-2). W-1 can still move for a few days as returns settle. Blank means the seller has no row for that week.</p>
+      <p><b>Budget.</b> Current total daily Meta budget (campaigns plus ad sets, latest hourly snapshot), the same source as the Scaling Opportunity tab.</p>
+      <p><b>ARR.</b> Yesterday's ARR (arr_overall).</p>
+    </details>
+  </div>
+</div>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var tU = $('tabUp'), pU = $('upPane');
+  var panes = ['tsPane', 'arrPane', 'mgmtPane', 'npsPane', 'scPane', 'suPane', 'flPane'], btns = ['tabTS', 'tabARR', 'tabMgmt', 'tabNps', 'tabScale', 'tabStand', 'tabFlag'];
+  function showUp() {
+    panes.forEach(function (id) { var p = $(id); if (p) p.hidden = true; });
+    btns.forEach(function (id) { var b = $(id); if (b) b.setAttribute('aria-pressed', 'false'); });
+    pU.hidden = false; tU.setAttribute('aria-pressed', 'true');
+    try { history.replaceState(null, '', '#scaleup'); } catch (e) {}
+    if (!D && !loading) load();
+  }
+  function hideUp() { pU.hidden = true; tU.setAttribute('aria-pressed', 'false'); }
+  tU.addEventListener('click', showUp);
+  btns.forEach(function (id) { var b = $(id); if (b) b.addEventListener('click', hideUp); });
+  var D = null, loading = false, srcf = '', gmf = '', glf = '', sort = { k: 'gm', dir: 1 }, lastView = [];
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function nf(v) { return v == null ? '—' : Math.round(v).toLocaleString('en-IN'); }
+  function pc(v) { return v == null ? '<span style="color:var(--muted)">—</span>' : '<span style="' + (v < 0 ? 'color:#b42318' : 'color:#1a7f37') + '">' + v.toFixed(1) + '%</span>'; }
+  function cols() { return [['i', 'Seller ID', 1], ['n', 'Seller name', 1], ['gl', 'GL', 1], ['gm', 'GM', 1], ['p1', 'PnL W-1' + (D.w1 ? ' (wk ' + D.w1 + ')' : ''), 0], ['p2', 'PnL W-2' + (D.w2 ? ' (wk ' + D.w2 + ')' : ''), 0], ['b', 'Budget', 0], ['a', 'ARR (yesterday)', 0]]; }
+  function render() {
+    if (!D) return;
+    var view = D.rows.filter(function (r) { return (!srcf || r.src === srcf) && (!gmf || r.gm === gmf) && (!glf || r.gl === glf); });
+    view.sort(function (a, b) {
+      var x = a[sort.k], y = b[sort.k];
+      if (x == null) return 1; if (y == null) return -1;
+      if (typeof x === 'string') return sort.dir * x.localeCompare(y);
+      return sort.dir * (x - y);
+    });
+    lastView = view;
+    var T = { b: 0, a: 0, neg1: 0, neg2: 0, rev: 0 };
+    view.forEach(function (r) { T.b += r.b || 0; T.a += r.a || 0; if (r.p1 != null && r.p1 < 0) T.neg1++; if (r.p2 != null && r.p2 < 0) T.neg2++; if (r.src === 'revenue') T.rev++; });
+    $('upStats').innerHTML = [['Accounts', nf(view.length), nf(T.rev) + ' moved from Revenue'], ['Budget', nf(T.b), 'Total daily budget'], ['ARR (yesterday)', nf(T.a), 'arr_overall'], ['Negative PnL W-1', nf(T.neg1), 'Week ' + (D.w1 || '')], ['Negative PnL W-2', nf(T.neg2), 'Week ' + (D.w2 || '')]].map(function (a) {
+      return '<div class="dtile"><div class="k">' + a[0] + '</div><div class="v">' + a[1] + '</div><div class="n">' + a[2] + '</div></div>';
+    }).join('');
+    var h = '<thead><tr>' + cols().map(function (c) { return '<th class="srt' + (c[2] ? ' l' : '') + '" data-k="' + c[0] + '">' + c[1] + (sort.k === c[0] ? (sort.dir > 0 ? ' ↑' : ' ↓') : ' ↕') + '</th>'; }).join('') + '</tr></thead><tbody>';
+    view.forEach(function (r) { h += '<tr><td class="l id">' + esc(r.i) + '</td><td class="l">' + esc(r.n) + '</td><td class="l">' + esc(r.gl) + '</td><td class="l">' + esc(r.gm) + '</td><td>' + pc(r.p1) + '</td><td>' + pc(r.p2) + '</td><td>' + nf(r.b) + '</td><td>' + nf(r.a) + '</td></tr>'; });
+    h += '<tr class="tot"><td class="l">Total</td><td class="l"></td><td class="l"></td><td class="l"></td><td></td><td></td><td>' + nf(T.b) + '</td><td>' + nf(T.a) + '</td></tr>';
+    $('upTbl').innerHTML = h + '</tbody>';
+  }
+  function fill() {
+    function uniq(k) { var a = []; D.rows.forEach(function (r) { if (r[k] && a.indexOf(r[k]) < 0) a.push(r[k]); }); return a.sort(); }
+    $('upGM').innerHTML = '<option value="">All GMs</option>' + uniq('gm').map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('');
+    $('upGL').innerHTML = '<option value="">All GLs</option>' + uniq('gl').map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('');
+  }
+  function load() {
+    loading = true;
+    fetch(API + '/api/data?set=scaleup', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('No Scaleup data yet (' + r.status + '). It fills in after the next refresh.'); return r.json(); }).then(function (d) {
+      D = d; loading = false;
+      $('upAsof').textContent = 'Updated ' + new Date(d.generated_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }) + ' IST. Refreshes every 5 hours with the rest of the dashboard.';
+      fill(); render();
+    }).catch(function (e) { loading = false; $('upAsof').textContent = String(e.message || e); });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.upsrc'), function (b) {
+    b.addEventListener('click', function () {
+      srcf = b.dataset.s;
+      Array.prototype.forEach.call(document.querySelectorAll('.upsrc'), function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      render();
+    });
+  });
+  $('upGM').onchange = function (e) { gmf = e.target.value; render(); };
+  $('upGL').onchange = function (e) { glf = e.target.value; render(); };
+  $('upTbl').addEventListener('click', function (e) {
+    var th = e.target.closest('th.srt'); if (!th) return;
+    var k = th.dataset.k; if (sort.k === k) sort.dir = -sort.dir; else { sort.k = k; sort.dir = (k === 'i' || k === 'n' || k === 'gl' || k === 'gm') ? 1 : -1; }
+    render();
+  });
+  $('upDl').addEventListener('click', function () {
+    if (!D) return;
+    var q = function (s) { return '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"'; };
+    var lines = [['Seller ID', 'Seller name', 'GL', 'GM', 'PnL W-1 (wk ' + D.w1 + ')', 'PnL W-2 (wk ' + D.w2 + ')', 'Budget', 'ARR (yesterday)'].map(q).join(',')];
+    lastView.forEach(function (r) { lines.push([r.i, r.n, r.gl, r.gm, r.p1, r.p2, r.b, r.a].map(q).join(',')); });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' })); a.download = 'scaleup.csv'; a.click();
+  });
+  if (location.hash === '#scaleup') showUp();
 })();
 </script>
 <div id="flPane" hidden>
