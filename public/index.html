@@ -773,8 +773,8 @@ setInterval(load, 15 * 60 * 1000);
       + tl('Yesterday budget', nf(T.b), 'Total daily budget')
       + tl('Yesterday spend', nf(T.ys), 'Meta, IST day');
     var lh = '<thead><tr><th class="l">Seller ID</th><th class="l">Seller name</th><th class="l">GL</th><th class="l">GM</th><th>26 Oct budget</th><th>Yesterday budget</th></tr></thead><tbody>';
-    paused.slice().sort(function (a, b) { return String(a.gm || '~').localeCompare(String(b.gm || '~')) || String(a.gl || '~').localeCompare(String(b.gl || '~')) || String(a.n).localeCompare(String(b.n)); }).forEach(function (r) {
-      lh += '<tr><td class="l id">' + esc(r.i) + '</td><td class="l">' + esc(r.n) + '</td><td class="l">' + esc(r.gl) + '</td><td class="l">' + esc(r.gm) + '</td><td>' + nf(r.b_oct) + '</td><td>' + nf(r.b_yday) + '</td></tr>';
+    paused.slice().sort(function (a, b) { return String(a.gm || 'Unassigned').localeCompare(String(b.gm || 'Unassigned')) || String(a.gl || 'Unassigned').localeCompare(String(b.gl || 'Unassigned')) || String(a.n).localeCompare(String(b.n)); }).forEach(function (r) {
+      lh += '<tr><td class="l id">' + esc(r.i) + '</td><td class="l">' + esc(r.n) + '</td><td class="l">' + esc(r.gl || 'Unassigned') + '</td><td class="l">' + esc(r.gm || 'Unassigned') + '</td><td>' + nf(r.b_oct) + '</td><td>' + nf(r.b_yday) + '</td></tr>';
     });
     $('dpRstList').innerHTML = lh + '</tbody>';
     var h = '<thead><tr><th class="l">GM / GL</th><th>Sellers</th><th>Spent yesterday</th><th>Paused</th><th>Yesterday budget</th><th>Yesterday spend</th></tr></thead><tbody>';
