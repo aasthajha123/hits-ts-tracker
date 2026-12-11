@@ -790,6 +790,7 @@ setInterval(load, 15 * 60 * 1000);
       <p><b>PnL W-1 and W-2.</b> Net profit and loss percentage for the last two completed ISO weeks, from the weekly seller table. For example, in week 50 the columns are week 49 (W-1) and week 48 (W-2). W-1 can still move for a few days as returns settle. Blank means the seller has no row for that week.</p>
       <p><b>Budget.</b> Current total daily Meta budget (campaigns plus ad sets, latest hourly snapshot), the same source as the Scaling Opportunity tab.</p>
       <p><b>ARR.</b> Yesterday's ARR (arr_overall).</p>
+      <p><b>Scaleup suggestion.</b> The extra daily budget to add, based on PnL W-1 (the latest completed week). Below 0%: 500. From 0% to 5%: 500 to 1,000. From 5% to 10%: 1,000 to 1,500. From 10%: 1,500 to 2,000, reaching 2,000 at 20% and above. Inside each band a higher PnL gives a higher amount, rounded to the nearest 50. Blank means the seller has no PnL for that week.</p>
     </details>
   </div>
 </div>
@@ -812,9 +813,16 @@ setInterval(load, 15 * 60 * 1000);
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function nf(v) { return v == null ? '—' : Math.round(v).toLocaleString('en-IN'); }
   function pc(v) { return v == null ? '<span style="color:var(--muted)">—</span>' : '<span style="' + (v < 0 ? 'color:#b42318' : 'color:#1a7f37') + '">' + v.toFixed(1) + '%</span>'; }
-  function cols() { return [['i', 'Seller ID', 1], ['n', 'Seller name', 1], ['gl', 'GL', 1], ['gm', 'GM', 1], ['p1', 'PnL W-1' + (D.w1 ? ' (wk ' + D.w1 + ')' : ''), 0], ['p2', 'PnL W-2' + (D.w2 ? ' (wk ' + D.w2 + ')' : ''), 0], ['b', 'Budget', 0], ['a', 'ARR (yesterday)', 0]]; }
+  // Scale-up suggestion (extra daily budget, in rupees) from the latest weekly PnL %: below 0 -> 500; 0-5 -> 500 to 1000; 5-10 -> 1000 to 1500; 10 and above -> 1500 to 2000 (reached at 20%). Higher PnL gives a higher value inside its band.
+  function sug(p) {
+    if (p == null) return null;
+    var x = p < 0 ? 500 : p < 5 ? 500 + 500 * p / 5 : p < 10 ? 1000 + 500 * (p - 5) / 5 : 1500 + 500 * Math.min(p - 10, 10) / 10;
+    return Math.round(x / 50) * 50;
+  }
+  function cols() { return [['i', 'Seller ID', 1], ['n', 'Seller name', 1], ['gl', 'GL', 1], ['gm', 'GM', 1], ['p1', 'PnL W-1' + (D.w1 ? ' (wk ' + D.w1 + ')' : ''), 0], ['p2', 'PnL W-2' + (D.w2 ? ' (wk ' + D.w2 + ')' : ''), 0], ['b', 'Current budget', 0], ['a', 'ARR (yesterday)', 0], ['sg', 'Scaleup suggestion (add per day)', 0]]; }
   function render() {
     if (!D) return;
+    D.rows.forEach(function (r) { r.sg = sug(r.p1); });
     var view = D.rows.filter(function (r) { return (!srcf || r.src === srcf) && (!gmf || r.gm === gmf) && (!glf || r.gl === glf); });
     view.sort(function (a, b) {
       var x = a[sort.k], y = b[sort.k];
@@ -823,14 +831,14 @@ setInterval(load, 15 * 60 * 1000);
       return sort.dir * (x - y);
     });
     lastView = view;
-    var T = { b: 0, a: 0, neg1: 0, neg2: 0, rev: 0 };
-    view.forEach(function (r) { T.b += r.b || 0; T.a += r.a || 0; if (r.p1 != null && r.p1 < 0) T.neg1++; if (r.p2 != null && r.p2 < 0) T.neg2++; if (r.src === 'revenue') T.rev++; });
-    $('upStats').innerHTML = [['Accounts', nf(view.length), nf(T.rev) + ' moved from Revenue'], ['Budget', nf(T.b), 'Total daily budget'], ['ARR (yesterday)', nf(T.a), 'arr_overall'], ['Negative PnL W-1', nf(T.neg1), 'Week ' + (D.w1 || '')], ['Negative PnL W-2', nf(T.neg2), 'Week ' + (D.w2 || '')]].map(function (a) {
+    var T = { b: 0, a: 0, neg1: 0, neg2: 0, rev: 0, sg: 0 };
+    view.forEach(function (r) { T.b += r.b || 0; T.a += r.a || 0; T.sg += r.sg || 0; if (r.p1 != null && r.p1 < 0) T.neg1++; if (r.p2 != null && r.p2 < 0) T.neg2++; if (r.src === 'revenue') T.rev++; });
+    $('upStats').innerHTML = [['Accounts', nf(view.length), nf(T.rev) + ' moved from Revenue'], ['Current budget', nf(T.b), 'Total daily budget'], ['ARR (yesterday)', nf(T.a), 'arr_overall'], ['Scaleup suggestion', nf(T.sg), 'Total to add per day'], ['Negative PnL W-1', nf(T.neg1), 'Week ' + (D.w1 || '')], ['Negative PnL W-2', nf(T.neg2), 'Week ' + (D.w2 || '')]].map(function (a) {
       return '<div class="dtile"><div class="k">' + a[0] + '</div><div class="v">' + a[1] + '</div><div class="n">' + a[2] + '</div></div>';
     }).join('');
     var h = '<thead><tr>' + cols().map(function (c) { return '<th class="srt' + (c[2] ? ' l' : '') + '" data-k="' + c[0] + '">' + c[1] + (sort.k === c[0] ? (sort.dir > 0 ? ' ↑' : ' ↓') : ' ↕') + '</th>'; }).join('') + '</tr></thead><tbody>';
-    view.forEach(function (r) { h += '<tr><td class="l id">' + esc(r.i) + '</td><td class="l">' + esc(r.n) + '</td><td class="l">' + esc(r.gl) + '</td><td class="l">' + esc(r.gm) + '</td><td>' + pc(r.p1) + '</td><td>' + pc(r.p2) + '</td><td>' + nf(r.b) + '</td><td>' + nf(r.a) + '</td></tr>'; });
-    h += '<tr class="tot"><td class="l">Total</td><td class="l"></td><td class="l"></td><td class="l"></td><td></td><td></td><td>' + nf(T.b) + '</td><td>' + nf(T.a) + '</td></tr>';
+    view.forEach(function (r) { h += '<tr><td class="l id">' + esc(r.i) + '</td><td class="l">' + esc(r.n) + '</td><td class="l">' + esc(r.gl) + '</td><td class="l">' + esc(r.gm) + '</td><td>' + pc(r.p1) + '</td><td>' + pc(r.p2) + '</td><td>' + nf(r.b) + '</td><td>' + nf(r.a) + '</td><td>' + (r.sg == null ? '—' : nf(r.sg)) + '</td></tr>'; });
+    h += '<tr class="tot"><td class="l">Total</td><td class="l"></td><td class="l"></td><td class="l"></td><td></td><td></td><td>' + nf(T.b) + '</td><td>' + nf(T.a) + '</td><td>' + nf(T.sg) + '</td></tr>';
     $('upTbl').innerHTML = h + '</tbody>';
   }
   function fill() {
@@ -863,8 +871,8 @@ setInterval(load, 15 * 60 * 1000);
   $('upDl').addEventListener('click', function () {
     if (!D) return;
     var q = function (s) { return '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"'; };
-    var lines = [['Seller ID', 'Seller name', 'GL', 'GM', 'PnL W-1 (wk ' + D.w1 + ')', 'PnL W-2 (wk ' + D.w2 + ')', 'Budget', 'ARR (yesterday)'].map(q).join(',')];
-    lastView.forEach(function (r) { lines.push([r.i, r.n, r.gl, r.gm, r.p1, r.p2, r.b, r.a].map(q).join(',')); });
+    var lines = [['Seller ID', 'Seller name', 'GL', 'GM', 'PnL W-1 (wk ' + D.w1 + ')', 'PnL W-2 (wk ' + D.w2 + ')', 'Current budget', 'ARR (yesterday)', 'Scaleup suggestion (add per day)'].map(q).join(',')];
+    lastView.forEach(function (r) { lines.push([r.i, r.n, r.gl, r.gm, r.p1, r.p2, r.b, r.a, r.sg].map(q).join(',')); });
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' })); a.download = 'scaleup.csv'; a.click();
   });
   if (location.hash === '#scaleup') showUp();
