@@ -416,7 +416,7 @@ setInterval(load, 15 * 60 * 1000);
     .suclk:hover, .suclk.suon { border-color: var(--fg); }
     #suList { margin: 12px 0; }
   </style>
-  <div class="subtabs"><button class="susrc" data-s="standup" aria-pressed="true">Standup</button><button class="susrc" data-s="standupg" aria-pressed="false">Google Standup</button><button id="dpBtn" aria-pressed="false">Diwali Pause recovery</button></div>
+  <div class="subtabs"><button class="susrc" data-s="standup" aria-pressed="true">Standup</button><button class="susrc" data-s="standupg" aria-pressed="false">Google Standup</button><button class="susrc" data-s="standupr" aria-pressed="false">Revenue moved sellers</button><button id="dpBtn" aria-pressed="false">Diwali Pause recovery</button></div>
   <div id="dpPane" hidden>
     <div class="wrap">
       <header>
@@ -543,7 +543,7 @@ setInterval(load, 15 * 60 * 1000);
       if (typeof x === 'string') return sort.dir * x.localeCompare(y) || a.gl.localeCompare(b.gl);
       return sort.dir * (x - y);
     });
-    $('suStats').innerHTML = [['Assigned accounts', nf(T.assigned), (src === 'standupg' ? 'HIT2 accounts' : 'HITS, no good-seller tag')], ['Spending (3,500/week)', nf(T.spend3500), pc(T.spend3500, T.assigned) + ' of assigned'], ['Yesterday S/live', pc(T.y_live, T.assigned), nf(T.y_live) + ' accounts spent over ₹10'], ['Today S/live', pc(T.t_live, T.assigned), nf(T.t_live) + ' accounts so far'], ['Yesterday ARR', nf(T.arr_y), 'arr_overall'], ['Paused today', nf(accsF().filter(TILES.pt).length), 'Spent yesterday, not yet today. Click for list', 'pt'], ['Paused accounts', nf(T.paused), 'Spent earlier, none yesterday. Click for list', 'pa'], ['CRM calls', nf(T.calls), nf(T.called) + ' accounts called yesterday. Click for list', 'cr']].map(function (a) {
+    $('suStats').innerHTML = [['Assigned accounts', nf(T.assigned), (src === 'standupg' ? 'HIT2 accounts' : src === 'standupr' ? 'Moved from Revenue' : 'HITS, no good-seller tag')], ['Spending (3,500/week)', nf(T.spend3500), pc(T.spend3500, T.assigned) + ' of assigned'], ['Yesterday S/live', pc(T.y_live, T.assigned), nf(T.y_live) + ' accounts spent over ₹10'], ['Today S/live', pc(T.t_live, T.assigned), nf(T.t_live) + ' accounts so far'], ['Yesterday ARR', nf(T.arr_y), 'arr_overall'], ['Paused today', nf(accsF().filter(TILES.pt).length), 'Spent yesterday, not yet today. Click for list', 'pt'], ['Paused accounts', nf(T.paused), 'Spent earlier, none yesterday. Click for list', 'pa'], ['CRM calls', nf(T.calls), nf(T.called) + ' accounts called yesterday. Click for list', 'cr']].map(function (a) {
       return '<div class="dtile' + (a[3] ? ' suclk' + (tile === a[3] ? ' suon' : '') + '" data-t="' + a[3] + '" role="button" tabindex="0' : '') + '"><div class="k">' + a[0] + '</div><div class="v">' + a[1] + '</div><div class="n">' + a[2] + '</div></div>';
     }).join('');
     renderList();
@@ -621,7 +621,7 @@ setInterval(load, 15 * 60 * 1000);
     loading = true;
     var want = src; fetch(API + '/api/data?set=' + want, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('No standup data yet (' + r.status + ')'); return r.json(); }).then(function (d) {
       cache[want] = d; if (want !== src) { loading = false; return; } D = d; loading = false;
-      $('suAsof').textContent = (src === 'standupg' ? 'Google, 1k-5k sellers (dashboard 837). ' : '') + 'Updated ' + new Date(d.generated_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) + '. Yesterday and today are in IST; refreshed every 5 hours.';
+      $('suAsof').textContent = (src === 'standupg' ? 'Google, 1k-5k sellers (dashboard 837). ' : src === 'standupr' ? 'Accounts moved from Revenue, with their new GL and GM. ' : '') + 'Updated ' + new Date(d.generated_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) + '. Yesterday and today are in IST; refreshed every 5 hours.';
       fill(); render();
     }).catch(function (e) { loading = false; $('suAsof').textContent = String(e.message || e); });
   }
@@ -650,7 +650,7 @@ setInterval(load, 15 * 60 * 1000);
     b.addEventListener('click', function () {
       src = b.dataset.s; gmf = ''; open = {}; sort = { k: 'gm', dir: 1 };
       document.querySelectorAll('.susrc').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
-      if (cache[src]) { D = cache[src]; $('suAsof').textContent = (src === 'standupg' ? 'Google, 1k-5k sellers (dashboard 837). ' : '') + 'Updated ' + new Date(D.generated_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) + '. Yesterday and today are in IST; refreshed every 5 hours.'; fill(); render(); }
+      if (cache[src]) { D = cache[src]; $('suAsof').textContent = (src === 'standupg' ? 'Google, 1k-5k sellers (dashboard 837). ' : src === 'standupr' ? 'Accounts moved from Revenue, with their new GL and GM. ' : '') + 'Updated ' + new Date(D.generated_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) + '. Yesterday and today are in IST; refreshed every 5 hours.'; fill(); render(); }
       else { D = null; $('suTbl').innerHTML = ''; $('suStats').innerHTML = ''; $('suAsof').textContent = 'Loading…'; load(); }
     });
   });
