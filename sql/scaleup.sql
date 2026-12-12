@@ -1,5 +1,5 @@
 -- Scaleup: one row per account. Accounts = sellers moved from Revenue (list and new GL / GM in sql/revenue_sellers.tsv) plus the HITS standup sellers (team = HITS, no good-seller tag).
--- Hypercare (GM Anshika Satpathy) is removed afterwards by api/refresh.js. p1 / p2 = profit_loss_perc2 (P&L %) from gc_view_3 for the last two completed ISO weeks (week starts are Mondays).
+-- Hypercare (GM Anshika Satpathy) is removed afterwards by api/refresh.js. p1 / p2 = Meta (Facebook) net_profit_percentage from analytics.seller_fb_pnl_weekly (Metabase question 7240) for the last two completed ISO weeks (week starts are Mondays); a week with no Meta spend is left blank.
 -- ys = Meta spend yesterday (IST). budget = current total daily Meta budget (campaigns + ad sets, latest hourly snapshot). arr = yesterday's ARR (arr_overall). The account rows are filled in by api/refresh.js.
 WITH nowt AS (
   SELECT CURRENT_DATE('Asia/Kolkata') d
@@ -37,10 +37,10 @@ ids AS (
 ),
 pnl AS (
   SELECT CAST(g.seller_id AS STRING) seller_id,
-    MAX(IF(DATE(g.start_date) = wk.m1, g.profit_loss_perc2, NULL)) p1,
-    MAX(IF(DATE(g.start_date) = wk.m2, g.profit_loss_perc2, NULL)) p2
-  FROM `nushop.gc_view_3` g CROSS JOIN wk JOIN ids ON ids.sid = CAST(g.seller_id AS STRING)
-  WHERE DATE(g.start_date) IN (wk.m1, wk.m2)
+    MAX(IF(DATE(g.week_start_date) = wk.m1 AND IFNULL(g.total_marketing_spend, 0) != 0, g.net_profit_percentage, NULL)) p1,
+    MAX(IF(DATE(g.week_start_date) = wk.m2 AND IFNULL(g.total_marketing_spend, 0) != 0, g.net_profit_percentage, NULL)) p2
+  FROM `blitzscale-prod-project.analytics.seller_fb_pnl_weekly` g CROSS JOIN wk JOIN ids ON ids.sid = CAST(g.seller_id AS STRING)
+  WHERE DATE(g.week_start_date) IN (wk.m1, wk.m2)
   GROUP BY 1
 ),
 t1 AS (
