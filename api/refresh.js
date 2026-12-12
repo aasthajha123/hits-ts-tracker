@@ -115,7 +115,7 @@ async function managerNames(headers, ids) {
 }
 
 // The same dashboards for the accounts moved from Revenue: each HITS query is reused with its HITS account list swapped for the list in sql/revenue_sellers.tsv (GL and GM from that list). Run by the workflow as /api/refresh?part=r.
-async function refreshRevenue(headers) {
+async function refreshRevenue(headers, fast) {
   const out = {};
   const putJson = (path, obj) => put(path, JSON.stringify(obj), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
   const rv = readFileSync(join(process.cwd(), 'sql', 'revenue_sellers.tsv'), 'utf8').split('\n').map((l) => l.replace(/\r$/, '').split('\t')).filter((a) => /^[0-9a-f]{24}$/.test((a[0] || '').trim()));
@@ -133,6 +133,7 @@ async function refreshRevenue(headers) {
     out.ts = { sellers: sellers.length, priority: priority.length, total: meta[0].total_sellers };
   } catch (e) { console.error(e); out.ts = { error: String(e.message || e).slice(0, 300) }; }
   try {
+    if (fast) throw new Error('skipped (fast run)');
     const dRows = await run('arr_daily.sql');
     const dgms = [...new Set(dRows.map((r) => r.gm))].sort();
     const dgcs = [...new Set(dRows.map((r) => r.gc))].sort();
@@ -141,11 +142,13 @@ async function refreshRevenue(headers) {
     out.arrdaily = { sellers: daily.sel.length };
   } catch (e) { console.error(e); out.arrdaily = { error: String(e.message || e).slice(0, 300) }; }
   try {
+    if (fast) throw new Error('skipped (fast run)');
     const mRows = await run('mgmt.sql', Number(process.env.METABASE_MGMT_DB_ID || 6));
     await putJson('ts-tracker/mgmt_r.json', { generated_at: new Date().toISOString(), rows: mRows.map((r) => ({ id: r.seller_id, name: r.name, gl: r.gl, gm: r.gm, best: r.best, w1: r.w1, w1spend: r.w1_spend, spend7: r.spend7, s7: r.s7, prior: r.prior, hit5k: Number(r.hit2) === 1 })) });
     out.mgmt = { accounts: mRows.length };
   } catch (e) { console.error(e); out.mgmt = { error: String(e.message || e).slice(0, 300) }; }
   try {
+    if (fast) throw new Error('skipped (fast run)');
     const flRows = await run('flagging.sql');
     let flNeg = null;
     try { flNeg = await run('negremit.sql'); } catch (nErr) { console.error(nErr); }
@@ -154,6 +157,7 @@ async function refreshRevenue(headers) {
     out.flagging = { accounts: flRows.length, negative: flNeg ? flNeg.length : null };
   } catch (e) { console.error(e); out.flagging = { error: String(e.message || e).slice(0, 300) }; }
   try {
+    if (fast) throw new Error('skipped (fast run)');
     const nDb = Number(process.env.METABASE_NPS_DB_ID || 3);
     const [eRows, sRows] = await Promise.all([runQuery(headers, swap(sql('nps_entities.sql')), nDb), runQuery(headers, swap(sql('nps_sellers.sql')), nDb)]);
     const nDays = [...new Set(eRows.flatMap((r) => JSON.parse(r.days).map((x) => x.d)))].sort();
@@ -183,7 +187,9 @@ export default async function handler(req, res) {
   }
   try {
     const headers = await authHeaders();
-    if (req.query && req.query.part === 'r') return res.status(200).json({ ok: true, revenue: await refreshRevenue(headers) });
+    // Fast runs (tier=fast) skip the slow-changing, heavy datasets; the first run of the day does everything.
+    const fast = !!(req.query && req.query.tier === 'fast');
+    if (req.query && req.query.part === 'r') return res.status(200).json({ ok: true, revenue: await refreshRevenue(headers, fast) });
     const [meta, sellers, priority] = await Promise.all([
       runQuery(headers, sql('meta.sql')),
       runQuery(headers, sql('sellers.sql')),
@@ -208,6 +214,7 @@ export default async function handler(req, res) {
     // ARR section: its own try/catch so an ARR problem never blocks the TS data above.
     let arrInfo = null;
     try {
+      if (fast) throw new Error('skipped (fast run)');
       const arrRows = fixGm(await runQuery(headers, sql('arr.sql')));
       const gms = [...new Set(arrRows.map((r) => r.gm))].sort();
       const gcs = [...new Set(arrRows.map((r) => r.gc))].sort();
@@ -248,6 +255,7 @@ export default async function handler(req, res) {
     // Management board: own try/catch too. It reads saved questions, so it runs on the database those questions belong to.
     let mgmtInfo = null;
     try {
+      if (fast) throw new Error('skipped (fast run)');
       const mRows = fixGm(await runQuery(headers, sql('mgmt.sql'), Number(process.env.METABASE_MGMT_DB_ID || 6)), 'gl');
       const mgmt = {
         generated_at: new Date().toISOString(),
@@ -271,6 +279,7 @@ export default async function handler(req, res) {
     // Scaling opportunity: profitable HITS accounts vs their breakeven S/GMV and budgets. Own try/catch.
     let scInfo = null;
     try {
+      if (fast) throw new Error('skipped (fast run)');
       const scHits = fixGm(await runQuery(headers, sql('scaling.sql')), 'gl'); scHits.forEach((r) => { r.src = 'hits'; });
       // Same logic for the accounts moved from Revenue: list and GL / GM from sql/revenue_sellers.tsv (not the manager table).
       let scRev = [], scRevErr = null;
@@ -362,6 +371,7 @@ export default async function handler(req, res) {
     // Google standup (dashboard 837 Google 2 definitions): one row per 1k-5k seller, rolled up per GL / GM. Own try/catch.
     let sugInfo = null;
     try {
+      if (fast) throw new Error('skipped (fast run)');
       const sugRaw = await runQuery(headers, sql('google_standup.sql'));
       const mgrMap = await managerNames(headers, [...new Set(sugRaw.flatMap((a) => [a.gl_id, a.gm_id]))]);
       const sugAcc = fixGm(sugRaw.map((a) => ({ ...a, gl: mgrMap[a.gl_id] || 'Unassigned', gm: mgrMap[a.gm_id] || 'Unassigned' })), 'gl');
@@ -440,11 +450,12 @@ export default async function handler(req, res) {
     } catch (dErr) { console.error(dErr); return { error: String(dErr.message || dErr) }; }
     };
     // Restart recovery: the 99 sellers paused over Diwali. Baseline recovery: the sellers that were in the 26 Oct baseline.
-    const dpInfo = await dpRun('diwali_sellers.tsv', 'ts-tracker/diwali.json', 'ts-tracker/diwali-oct.json', 'ts-tracker/diwali-oct3.json');
-    const dpInfo2 = await dpRun('baseline_sellers.tsv', 'ts-tracker/diwali2.json', 'ts-tracker/diwali2-oct.json', 'ts-tracker/diwali2-oct3.json');
+    const dpInfo = fast ? { skipped: 'fast run' } : await dpRun('diwali_sellers.tsv', 'ts-tracker/diwali.json', 'ts-tracker/diwali-oct.json', 'ts-tracker/diwali-oct3.json');
+    const dpInfo2 = fast ? { skipped: 'fast run' } : await dpRun('baseline_sellers.tsv', 'ts-tracker/diwali2.json', 'ts-tracker/diwali2-oct.json', 'ts-tracker/diwali2-oct3.json');
     // Flagging (private): HITS accounts running only engagement campaigns. Stored under a name derived from CRON_SECRET; served only with the access code.
     let flInfo = null;
     try {
+      if (fast) throw new Error('skipped (fast run)');
       const flRows = fixGm(await runQuery(headers, sql('flagging.sql')), 'gl');
       let flNeg = null;
       try { flNeg = fixGm(await runQuery(headers, sql('negremit.sql')), 'gl'); } catch (nErr) { console.error(nErr); }
@@ -464,6 +475,7 @@ export default async function handler(req, res) {
     // HIT1 seller ARR cohorts (Metabase card 11020 logic): own try/catch, runs on database 6.
     let cohInfo = null;
     try {
+      if (fast) throw new Error('skipped (fast run)');
       const cRows = await runQuery(headers, sql('cohorts.sql'), Number(process.env.METABASE_MGMT_DB_ID || 6));
       const MS = Array.from({ length: 13 }, (_, i) => i);
       const cohorts = { generated_at: new Date().toISOString(), latest: cRows.length ? cRows[0].latest : null,
@@ -485,6 +497,7 @@ export default async function handler(req, res) {
     // NPS tracker (Seller Pulse, Metabase question 18504): own try/catch, runs on the database that holds poc_nps.
     let npsInfo = null;
     try {
+      if (fast) throw new Error('skipped (fast run)');
       const nDb = Number(process.env.METABASE_NPS_DB_ID || 3);
       const [eRows, sRows] = await Promise.all([
         runQuery(headers, sql('nps_entities.sql'), nDb),
