@@ -1,6 +1,6 @@
 -- Scaleup: one row per account. Accounts = sellers moved from Revenue (list and new GL / GM in sql/revenue_sellers.tsv) plus the HITS standup sellers (team = HITS, no good-seller tag).
 -- Hypercare (GM Anshika Satpathy) is removed afterwards by api/refresh.js. p1 / p2 = Meta (Facebook) net_profit_percentage from analytics.seller_fb_pnl_weekly (Metabase question 7240) for the last two completed ISO weeks (week starts are Mondays); a week with no Meta spend is left blank.
--- ys = Meta spend yesterday (IST), tsp = Meta spend so far today (IST), yb = daily budget at the last snapshot yesterday (budget = latest snapshot, i.e. today's budget). budget = current total daily Meta budget (campaigns + ad sets, latest hourly snapshot). arr = yesterday's ARR (arr_overall). The account rows are filled in by api/refresh.js.
+-- ys = Meta spend yesterday (IST), tsp = Meta spend so far today (IST), yb = daily budget at the same hourly snapshot yesterday (budget = latest snapshot, i.e. today's budget; btime = that snapshot time), ysm = Meta spend yesterday up to the same hour (hourly table; hs = latest hour of spend data today). budget = current total daily Meta budget (campaigns + ad sets, latest hourly snapshot). arr = yesterday's ARR (arr_overall). The account rows are filled in by api/refresh.js.
 WITH nowt AS (
   SELECT CURRENT_DATE('Asia/Kolkata') d
 ),
@@ -68,10 +68,26 @@ bnow AS (
   SELECT seller_id, budget FROM bud
   QUALIFY ROW_NUMBER() OVER (PARTITION BY seller_id ORDER BY hr DESC) = 1
 ),
+bsnap AS (
+  SELECT MAX(hr) h FROM bud
+),
 byd AS (
-  SELECT seller_id, budget FROM bud, nowt
-  WHERE hr >= DATETIME(DATE_SUB(nowt.d, INTERVAL 1 DAY), TIME(0, 0, 0)) AND hr < DATETIME(nowt.d, TIME(0, 0, 0))
+  SELECT seller_id, budget FROM bud, bsnap
+  WHERE hr <= DATETIME_SUB(bsnap.h, INTERVAL 1 DAY) AND hr >= DATETIME_SUB(bsnap.h, INTERVAL 30 HOUR)
   QUALIFY ROW_NUMBER() OVER (PARTITION BY seller_id ORDER BY hr DESC) = 1
+),
+hsp AS (
+  SELECT CAST(h.seller_id AS STRING) seller_id, DATE(h.spend_date) d, CAST(SUBSTR(h.hourly_stats_aggregated_by_audience_time_zone, 1, 2) AS INT64) hh, h.spend
+  FROM `fb_marketings.hourly_fb_marketing_spends` h JOIN ids ON ids.sid = CAST(h.seller_id AS STRING)
+  WHERE h.spend_date >= TIMESTAMP(DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY))
+),
+hcut AS (
+  SELECT MAX(hh) c FROM hsp WHERE d = CURRENT_DATE('Asia/Kolkata')
+),
+ysm AS (
+  SELECT seller_id, SUM(IF(d = DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY) AND hh <= hcut.c, spend, 0)) sp_same
+  FROM hsp, hcut
+  GROUP BY 1
 ),
 ysp AS (
   SELECT CAST(f.seller_id AS STRING) seller_id,
@@ -95,12 +111,17 @@ SELECT b.seller_id, TRIM(s.display_name) name, b.gl, b.gm, b.src,
   CAST(ROUND(IFNULL(y.sp, 0)) AS INT64) ys,
   CAST(ROUND(IFNULL(y.tsp, 0)) AS INT64) tsp,
   CAST(ROUND(bd.budget) AS INT64) yb,
+  CAST(ROUND(IFNULL(sm.sp_same, 0)) AS INT64) ysm,
+  hc.c hs, FORMAT_DATETIME('%H:%M', bs.h) btime,
   EXTRACT(ISOWEEK FROM wk.m1) w1, EXTRACT(ISOWEEK FROM wk.m2) w2
 FROM base b
 CROSS JOIN wk
+CROSS JOIN hcut hc
+CROSS JOIN bsnap bs
 LEFT JOIN nushop.sellers s ON s._id = b.seller_id
 LEFT JOIN pnl p ON p.seller_id = b.seller_id
 LEFT JOIN bnow bn ON bn.seller_id = b.seller_id
 LEFT JOIN byd bd ON bd.seller_id = b.seller_id
+LEFT JOIN ysm sm ON sm.seller_id = b.seller_id
 LEFT JOIN arr a ON a.seller_id = b.seller_id
 LEFT JOIN ysp y ON y.seller_id = b.seller_id
