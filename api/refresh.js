@@ -114,6 +114,48 @@ async function managerNames(headers, ids) {
   return map;
 }
 
+// The same dashboards for the accounts moved from Revenue: each HITS query is reused with its HITS account list swapped for the list in sql/revenue_sellers.tsv (GL and GM from that list). Run by the workflow as /api/refresh?part=r.
+async function refreshRevenue(headers) {
+  const out = {};
+  const putJson = (path, obj) => put(path, JSON.stringify(obj), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
+  const rv = readFileSync(join(process.cwd(), 'sql', 'revenue_sellers.tsv'), 'utf8').split('\n').map((l) => l.replace(/\r$/, '').split('\t')).filter((a) => /^[0-9a-f]{24}$/.test((a[0] || '').trim()));
+  const q = (s) => "'" + String(s || '').replace(/[^A-Za-z0-9 ._-]/g, '') + "'";
+  const rows = rv.map((a) => '(' + q(a[0].trim()) + ', ' + q(a[2]) + ', ' + q(a[3]) + ')').join(', ');
+  const LIST = "(SELECT r.seller_id AS seller_id, r.gl AS gl, r.gm AS gm, 2025 AS hit_year, 1 AS hit_month, 0 AS hit2, 'HITS' AS team, CAST(NULL AS STRING) AS good_seller FROM UNNEST(ARRAY<STRUCT<seller_id STRING, gl STRING, gm STRING>>[" + rows + "]) r)";
+  const swap = (t) => t
+    .replace(/FROM `blitzscale-prod-project\.csv_upload\.hit_master_data`(\s+)WHERE UPPER\(team\) = 'HITS' AND good_seller IS NULL/g, (m, ws) => 'FROM ' + LIST + ' hm' + ws + "WHERE UPPER(hm.team) = 'HITS' AND hm.good_seller IS NULL")
+    .replace(/mgr AS \(\s*SELECT CAST\(sm\.seller_id AS STRING\) seller_id,[\s\S]*?GROUP BY 1\s*\)/, () => 'mgr AS (SELECT l.seller_id AS seller_id, l.gm AS gm, l.gl AS gl, l.gl AS gc FROM ' + LIST + ' l)');
+  const run = (file, db) => runQuery(headers, swap(sql(file)), db);
+  out.list = rv.length;
+  try {
+    const [meta, sellers, priority] = await Promise.all([run('meta.sql'), run('sellers.sql'), run('priority.sql')]);
+    await putJson('ts-tracker/data_r.json', { generated_at: new Date().toISOString(), week_start: meta[0].week_start, week_end: meta[0].week_end, total_sellers: meta[0].total_sellers, sellers, priority });
+    out.ts = { sellers: sellers.length, priority: priority.length, total: meta[0].total_sellers };
+  } catch (e) { console.error(e); out.ts = { error: String(e.message || e).slice(0, 300) }; }
+  try {
+    const dRows = await run('arr_daily.sql');
+    const dgms = [...new Set(dRows.map((r) => r.gm))].sort();
+    const dgcs = [...new Set(dRows.map((r) => r.gc))].sort();
+    const daily = { asof: dRows.length ? dRows[0].asof : null, start: dRows.length ? dRows[0].start_date : null, gms: dgms, gcs: dgcs, sel: dRows.map((r) => [r.name, dgms.indexOf(r.gm), dgcs.indexOf(r.gc), JSON.parse(r.a)]) };
+    await putJson('ts-tracker/arrdaily_r.json', daily);
+    out.arrdaily = { sellers: daily.sel.length };
+  } catch (e) { console.error(e); out.arrdaily = { error: String(e.message || e).slice(0, 300) }; }
+  try {
+    const mRows = await run('mgmt.sql', Number(process.env.METABASE_MGMT_DB_ID || 6));
+    await putJson('ts-tracker/mgmt_r.json', { generated_at: new Date().toISOString(), rows: mRows.map((r) => ({ id: r.seller_id, name: r.name, gl: r.gl, gm: r.gm, best: r.best, w1: r.w1, w1spend: r.w1_spend, spend7: r.spend7, s7: r.s7, prior: r.prior, hit5k: Number(r.hit2) === 1 })) });
+    out.mgmt = { accounts: mRows.length };
+  } catch (e) { console.error(e); out.mgmt = { error: String(e.message || e).slice(0, 300) }; }
+  try {
+    const flRows = await run('flagging.sql');
+    let flNeg = null;
+    try { flNeg = await run('negremit.sql'); } catch (nErr) { console.error(nErr); }
+    const flName = createHash('sha256').update(process.env.CRON_SECRET + ':flagging_r').digest('hex').slice(0, 24);
+    await putJson('ts-tracker/flagging-' + flName + '.json', { generated_at: new Date().toISOString(), rows: flRows, neg_rows: flNeg });
+    out.flagging = { accounts: flRows.length, negative: flNeg ? flNeg.length : null };
+  } catch (e) { console.error(e); out.flagging = { error: String(e.message || e).slice(0, 300) }; }
+  return out;
+}
+
 export default async function handler(req, res) {
   const secret = process.env.CRON_SECRET;
   if (!secret || req.headers.authorization !== `Bearer ${secret}`) {
@@ -125,6 +167,7 @@ export default async function handler(req, res) {
   }
   try {
     const headers = await authHeaders();
+    if (req.query && req.query.part === 'r') return res.status(200).json({ ok: true, revenue: await refreshRevenue(headers) });
     const [meta, sellers, priority] = await Promise.all([
       runQuery(headers, sql('meta.sql')),
       runQuery(headers, sql('sellers.sql')),
