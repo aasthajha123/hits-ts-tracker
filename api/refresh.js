@@ -94,7 +94,7 @@ async function runQuery(headers, query, db = METABASE_DB_ID) {
 }
 
 // Manual GM overrides: GL (lower case) -> GM. Applied to every dashboard section except NPS.
-const GM_OVERRIDE = { 'harsh pratapsingh': 'Umesh Sahu' };
+const GM_OVERRIDE = {};
 const fixGm = (rows, glKey = 'gc') => { for (const r of rows) { const g = GM_OVERRIDE[String(r[glKey] || '').toLowerCase()]; if (g) r.gm = g; } return rows; };
 
 // Manager id -> name lookup, cached in Blob so the expensive users table is only scanned when a new manager id appears.
