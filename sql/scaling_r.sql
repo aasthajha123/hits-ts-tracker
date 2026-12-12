@@ -69,7 +69,7 @@ bud AS (
       CAST(campaign_id AS STRING) AS campaign_id,
       SUM(daily_budget) / 100 AS budget
     FROM `fb_marketings.fb_campaign_budgets`, wk
-    WHERE scheduled_hour >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 10 DAY)
+    WHERE scheduled_hour >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 8 DAY)
       AND DATETIME(TIMESTAMP_ADD(scheduled_hour, INTERVAL 330 MINUTE)) >= DATETIME_SUB(wk.wk_start, INTERVAL 6 HOUR)
       AND EXTRACT(MINUTE FROM TIMESTAMP_ADD(scheduled_hour, INTERVAL 330 MINUTE)) = 0
       AND (bid_strategy = 'LOWEST_COST_WITHOUT_CAP' OR bid_strategy IS NULL)
@@ -83,7 +83,7 @@ bud AS (
       CAST(campaign_id AS STRING) AS campaign_id,
       SUM(daily_budget) / 100 AS budget
     FROM `fb_marketings.fb_campaign_adsets_budget`, wk
-    WHERE scheduled_hour >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 10 DAY)
+    WHERE scheduled_hour >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 8 DAY)
       AND DATETIME(TIMESTAMP_ADD(scheduled_hour, INTERVAL 330 MINUTE)) >= DATETIME_SUB(wk.wk_start, INTERVAL 6 HOUR)
       AND EXTRACT(MINUTE FROM TIMESTAMP_ADD(scheduled_hour, INTERVAL 330 MINUTE)) = 0
       AND (bid_strategy = 'LOWEST_COST_WITHOUT_CAP' OR bid_strategy IS NULL)
