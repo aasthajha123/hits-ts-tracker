@@ -207,6 +207,44 @@ const matchFor = (list) => (r) => Object.keys(state[list]).every((k) => !state[l
 const names = (rows, key) => [...new Set(rows.map((r) => r[key]).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 const fmtDate = (iso) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
+const srt = { gm_wise: { k: 'eligible', d: -1 }, gc_wise: { k: 'eligible', d: -1 }, prio: { k: 'priority', d: -1 }, pend: { k: 'spend_7d', d: -1 } };
+const heads = {};
+function sortBy(rows, list) {
+  const s = srt[list], k = s.k, d = s.d;
+  return rows.slice().sort((x, y) => {
+    let a = x[k], b = y[k];
+    if (typeof a === 'boolean') a = a ? 1 : 0;
+    if (typeof b === 'boolean') b = b ? 1 : 0;
+    const an = a == null, bn = b == null;
+    let c = 0;
+    if (an || bn) c = an && bn ? 0 : (an ? 1 : -1) * d;
+    else if (typeof a === 'number' && typeof b === 'number') c = d * (a - b);
+    else c = d * String(a).localeCompare(String(b));
+    return c || ((y.w1_spend || y.spend_7d || y.eligible || 0) - (x.w1_spend || x.spend_7d || x.eligible || 0));
+  });
+}
+function markHeads(list) {
+  const s = srt[list];
+  (heads[list] || []).forEach((x) => { x.th.textContent = x.lab + (s.k === x.k ? (s.d > 0 ? ' ↑' : ' ↓') : ''); });
+}
+function sth(list, lab, k, attrs, redraw) {
+  const s = srt[list], cls = attrs && attrs.class;
+  const th = h('th', Object.assign({}, attrs, { class: 'srt' + (cls ? ' ' + cls : ''), style: 'cursor:pointer', title: 'Click to sort' }), lab + (s.k === k ? (s.d > 0 ? ' ↑' : ' ↓') : ''));
+  th.onclick = () => { if (s.k === k) s.d = -s.d; else { s.k = k; s.d = (cls === 'n' || k === 'priority') ? -1 : 1; } redraw(); markHeads(list); };
+  (heads[list] = heads[list] || []).push({ th, lab, k });
+  return th;
+}
+function csvDl(name, head, rows) {
+  const q = (v) => { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const t = [head].concat(rows).map((r) => r.map(q).join(',')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + t], { type: 'text/csv;charset=utf-8' }));
+  a.download = name + '-' + new Date().toISOString().slice(0, 10) + '.csv';
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+const dlBtn = (label, fn) => h('button', { type: 'button', class: 'mgchip', onclick: fn }, label);
+
 function group(sellers, key) {
   const m = new Map();
   for (const s of sellers) {
@@ -232,7 +270,7 @@ function renderTeam(secId, list, title, who, key) {
   const rowsAll = group(D.sellers, key);
   const body = h('tbody');
   const draw = () => {
-    const rows = rowsAll.filter(matchFor(list)).sort((a, b) => b.eligible - a.eligible || b.pending - a.pending);
+    const rows = sortBy(rowsAll.filter(matchFor(list)), list);
     const titles = { eligible: 'Eligible sellers', auto_ts: 'Auto TS done', manual_ts: 'Manual TS done', pending: 'Pending TS' };
     const statusOf = { auto_ts: 'Auto', manual_ts: 'Manual', pending: 'Pending' };
     const out = [];
@@ -270,7 +308,7 @@ function renderTeam(secId, list, title, who, key) {
           lab + (sk === k ? (sd > 0 ? ' ↑' : ' ↓') : ''));
         out.push(h('tr', { class: 'detail' }, h('td', { colspan: '5' },
           h('div', { class: 'dh' }, `${titles[o.field]} for ${r.name} (${sellers.length})`),
-          h('div', { class: 'filters' }, h('label', { class: 'fl' }, otherLab, fsel)),
+          h('div', { class: 'filters' }, h('label', { class: 'fl' }, otherLab, fsel), dlBtn('Download CSV', () => csvDl('ts-' + titles[o.field].toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + String(r.name).toLowerCase().replace(/[^a-z0-9]+/g, '-'), ['Seller ID', 'Seller', 'GM', 'GL', '7-day spend (pre-tax)', 'TS status', 'TS date'], sellers.map((s) => [s.seller_id, s.display_name, s.gm, s.gc, s.spend_7d, s.status, s.ts_date || ''])))),
           h('table', { class: 'sub-t' },
             h('thead', {}, h('tr', {}, th('Seller', 'display_name'), th('Seller ID', 'seller_id'), th(otherLab, other), th('7-day spend (₹, pre-tax)', 'spend_7d', 'n'), th('TS status', 'status'), th('TS date', 'ts_date'))),
             h('tbody', {}, sellers.map((s) => h('tr', {}, h('td', {}, s.display_name), h('td', { class: 'id' }, s.seller_id), h('td', {}, s[other]), h('td', { class: 'n' }, fmt.format(s.spend_7d)), h('td', {}, statusPill(s.status)), h('td', {}, s.ts_date || '–'))))))));
@@ -278,13 +316,14 @@ function renderTeam(secId, list, title, who, key) {
     }
     body.replaceChildren(...out);
   };
+  heads[list] = [];
   sec.replaceChildren(
     h('h2', {}, title),
     h('div', { class: 'filters' }, select(list, 'name', who, names(rowsAll, 'name'), draw)),
     h('p', { class: 'sub' }, 'Click any number to see which sellers it covers, for example the Auto TS sellers of a ' + who + '.'),
     h('div', { class: 'tw' }, h('table', {},
-      h('thead', {}, h('tr', {}, h('th', { rowspan: '2' }, who), h('th', { rowspan: '2', class: 'n' }, 'Total eligible sellers for TS'), h('th', { colspan: '2', class: 'grp' }, 'Total TS done'), h('th', { rowspan: '2', class: 'n' }, 'Total pending TS')),
-        h('tr', {}, h('th', { class: 'n' }, 'Auto TS'), h('th', { class: 'n' }, 'Manual TS'))),
+      h('thead', {}, h('tr', {}, sth(list, who, 'name', { rowspan: '2' }, draw), sth(list, 'Total eligible sellers for TS', 'eligible', { rowspan: '2', class: 'n' }, draw), h('th', { colspan: '2', class: 'grp' }, 'Total TS done'), sth(list, 'Total pending TS', 'pending', { rowspan: '2', class: 'n' }, draw)),
+        h('tr', {}, sth(list, 'Auto TS', 'auto_ts', { class: 'n' }, draw), sth(list, 'Manual TS', 'manual_ts', { class: 'n' }, draw))),
       body)));
   draw();
 }
@@ -292,9 +331,10 @@ function renderTeam(secId, list, title, who, key) {
 function renderPriority() {
   const sec = document.getElementById('priority-list');
   const body = h('tbody');
+  let cur = []; heads.prio = [];
   const total = D.priority.length, pend = D.priority.filter((r) => r.priority === true).length;
   const draw = () => {
-    const rows = D.priority.filter(matchFor('prio')).sort((a, b) => (b.priority === true) - (a.priority === true) || b.w1_spend - a.w1_spend);
+    const rows = cur = sortBy(D.priority.filter(matchFor('prio')), 'prio');
     const pct = (v) => (v == null ? '–' : Number(v).toFixed(1) + '%');
     body.replaceChildren(...rows.map((r) => h('tr', { class: r.priority === true ? 'prio' : '' },
       h('td', {}, h('span', { class: 'pill ' + (r.priority === true ? 'hot' : 'ok') }, r.priority === true ? 'Priority' : 'Done')),
@@ -304,10 +344,10 @@ function renderPriority() {
   };
   sec.replaceChildren(
     h('h2', {}, 'Priority sellers for TS, day wise'),
-    h('div', { class: 'filters' }, select('prio', 'gm', 'Filter priority list by GM', names(D.priority, 'gm'), draw), select('prio', 'gc', 'Filter priority list by GL', names(D.priority, 'gc'), draw)),
+    h('div', { class: 'filters' }, select('prio', 'gm', 'Filter priority list by GM', names(D.priority, 'gm'), draw), select('prio', 'gc', 'Filter priority list by GL', names(D.priority, 'gc'), draw), dlBtn('Download priority CSV', () => csvDl('priority-sellers-ts', ['Priority', 'Seller ID', 'Seller', 'GM', 'GL', 'W-1 spend (pre-tax)', 'W-1 profit %', 'W-2 profit %', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], cur.map((r) => [r.priority === true ? 'Priority' : 'Done', r.seller_id, r.display_name, r.gm, r.gc, r.w1_spend, r.w1_profit, r.w2_profit].concat(DAYS.map((d) => r[d] || '')))))),
     h('p', { class: 'sub' }, `${pend} of ${total} priority sellers have no TS yet this week. Priority sellers had at least ₹28,000 pre-tax spend and profit above -5% last week.`),
     h('div', { class: 'tw' }, h('table', {},
-      h('thead', {}, h('tr', {}, ['Priority', 'Seller', 'GM', 'GL'].map((x) => h('th', {}, x)), h('th', { class: 'n' }, 'W-1 spend (₹, pre-tax)'), h('th', { class: 'n' }, 'W-1 profit %'), h('th', { class: 'n' }, 'W-2 profit %'), DAYS.map((d) => h('th', {}, d[0].toUpperCase() + d.slice(1))))),
+      h('thead', {}, h('tr', {}, sth('prio', 'Priority', 'priority', {}, draw), sth('prio', 'Seller', 'display_name', {}, draw), sth('prio', 'GM', 'gm', {}, draw), sth('prio', 'GL', 'gc', {}, draw), sth('prio', 'W-1 spend (₹, pre-tax)', 'w1_spend', { class: 'n' }, draw), sth('prio', 'W-1 profit %', 'w1_profit', { class: 'n' }, draw), sth('prio', 'W-2 profit %', 'w2_profit', { class: 'n' }, draw), DAYS.map((d) => sth('prio', d[0].toUpperCase() + d.slice(1), d, {}, draw)))),
       body)));
   draw();
 }
@@ -315,16 +355,18 @@ function renderPriority() {
 function renderPending() {
   const sec = document.getElementById('pending-list');
   const pending = D.sellers.filter((s) => s.status === 'Pending');
+  let cur = []; heads.pend = [];
   const body = h('tbody');
   const draw = () => {
-    const rows = pending.filter(matchFor('pend')).sort((a, b) => b.spend_7d - a.spend_7d);
+    const rows = cur = sortBy(pending.filter(matchFor('pend')), 'pend');
     body.replaceChildren(...rows.map((r) => h('tr', {}, h('td', {}, r.display_name), h('td', {}, r.gm), h('td', {}, r.gc), h('td', { class: 'n' }, fmt.format(r.spend_7d)), h('td', { class: 'id' }, r.seller_id))));
   };
   sec.replaceChildren(
-    h('h2', {}, 'Sellers still needing a TS this week, highest spend first'),
-    h('div', { class: 'filters' }, select('pend', 'gm', 'Filter pending list by GM', names(pending, 'gm'), draw), select('pend', 'gc', 'Filter pending list by GL', names(pending, 'gc'), draw)),
+    h('h2', {}, 'Sellers still needing a TS this week'),
+    h('div', { class: 'filters' }, select('pend', 'gm', 'Filter pending list by GM', names(pending, 'gm'), draw), select('pend', 'gc', 'Filter pending list by GL', names(pending, 'gc'), draw), dlBtn('Download pending TS CSV', () => csvDl('pending-ts', ['Seller ID', 'Seller', 'GM', 'GL', '7-day spend (pre-tax)'], cur.map((r) => [r.seller_id, r.display_name, r.gm, r.gc, r.spend_7d])))),
+    h('p', { class: 'sub' }, 'Click a column heading to sort. The download follows the GM and GL filters and the sort order shown.'),
     h('div', { class: 'tw' }, h('table', {},
-      h('thead', {}, h('tr', {}, h('th', {}, 'Seller'), h('th', {}, 'GM'), h('th', {}, 'GL'), h('th', { class: 'n' }, '7-day spend (₹, pre-tax)'), h('th', {}, 'Seller ID'))),
+      h('thead', {}, h('tr', {}, sth('pend', 'Seller', 'display_name', {}, draw), sth('pend', 'GM', 'gm', {}, draw), sth('pend', 'GL', 'gc', {}, draw), sth('pend', '7-day spend (₹, pre-tax)', 'spend_7d', { class: 'n' }, draw), sth('pend', 'Seller ID', 'seller_id', {}, draw))),
       body)));
   draw();
 }
