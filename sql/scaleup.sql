@@ -1,6 +1,6 @@
 -- Scaleup: one row per account. Accounts = sellers moved from Revenue (list and new GL / GM in sql/revenue_sellers.tsv) plus the HITS standup sellers (team = HITS, no good-seller tag).
 -- Hypercare (GM Anshika Satpathy) is removed afterwards by api/refresh.js. p1 / p2 = Meta (Facebook) net_profit_percentage from analytics.seller_fb_pnl_weekly (Metabase question 7240) for the last two completed ISO weeks (week starts are Mondays); a week with no Meta spend is left blank.
--- ys = Meta spend yesterday (IST). budget = current total daily Meta budget (campaigns + ad sets, latest hourly snapshot). arr = yesterday's ARR (arr_overall). The account rows are filled in by api/refresh.js.
+-- ys = Meta spend yesterday (IST), tsp = Meta spend so far today (IST), yb = daily budget at the last snapshot yesterday (budget = latest snapshot, i.e. today's budget). budget = current total daily Meta budget (campaigns + ad sets, latest hourly snapshot). arr = yesterday's ARR (arr_overall). The account rows are filled in by api/refresh.js.
 WITH nowt AS (
   SELECT CURRENT_DATE('Asia/Kolkata') d
 ),
@@ -46,7 +46,7 @@ pnl AS (
 t1 AS (
   SELECT CAST(seller_id AS STRING) seller_id, DATETIME(TIMESTAMP_ADD(scheduled_hour, INTERVAL 330 MINUTE)) hr, CAST(campaign_id AS STRING) campaign_id, SUM(daily_budget) / 100 budget
   FROM `fb_marketings.fb_campaign_budgets` JOIN ids ON ids.sid = CAST(seller_id AS STRING)
-  WHERE scheduled_hour >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 1 DAY)
+  WHERE scheduled_hour >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 3 DAY)
     AND EXTRACT(MINUTE FROM TIMESTAMP_ADD(scheduled_hour, INTERVAL 330 MINUTE)) = 0
     AND (bid_strategy = 'LOWEST_COST_WITHOUT_CAP' OR bid_strategy IS NULL)
   GROUP BY 1, 2, 3
@@ -54,7 +54,7 @@ t1 AS (
 t2 AS (
   SELECT CAST(seller_id AS STRING) seller_id, DATETIME(TIMESTAMP_ADD(scheduled_hour, INTERVAL 330 MINUTE)) hr, CAST(campaign_id AS STRING) campaign_id, SUM(daily_budget) / 100 budget
   FROM `fb_marketings.fb_campaign_adsets_budget` JOIN ids ON ids.sid = CAST(seller_id AS STRING)
-  WHERE scheduled_hour >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 1 DAY)
+  WHERE scheduled_hour >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 3 DAY)
     AND EXTRACT(MINUTE FROM TIMESTAMP_ADD(scheduled_hour, INTERVAL 330 MINUTE)) = 0
     AND (bid_strategy = 'LOWEST_COST_WITHOUT_CAP' OR bid_strategy IS NULL)
   GROUP BY 1, 2, 3
@@ -68,12 +68,18 @@ bnow AS (
   SELECT seller_id, budget FROM bud
   QUALIFY ROW_NUMBER() OVER (PARTITION BY seller_id ORDER BY hr DESC) = 1
 ),
+byd AS (
+  SELECT seller_id, budget FROM bud, nowt
+  WHERE hr >= DATETIME(DATE_SUB(nowt.d, INTERVAL 1 DAY), TIME(0, 0, 0)) AND hr < DATETIME(nowt.d, TIME(0, 0, 0))
+  QUALIFY ROW_NUMBER() OVER (PARTITION BY seller_id ORDER BY hr DESC) = 1
+),
 ysp AS (
-  SELECT CAST(f.seller_id AS STRING) seller_id, SUM(f.spend) sp
+  SELECT CAST(f.seller_id AS STRING) seller_id,
+    SUM(IF(DATE(f.spend_date, 'Asia/Kolkata') = DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY), f.spend, 0)) sp,
+    SUM(IF(DATE(f.spend_date, 'Asia/Kolkata') = CURRENT_DATE('Asia/Kolkata'), f.spend, 0)) tsp
   FROM `fb_marketings.fb_marketing_insights` f JOIN ids ON ids.sid = CAST(f.seller_id AS STRING)
   WHERE f.breakdown_key IS NULL
     AND f.spend_date >= TIMESTAMP(DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 3 DAY))
-    AND DATE(f.spend_date, 'Asia/Kolkata') = DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY)
   GROUP BY 1
 ),
 arr AS (
@@ -87,11 +93,14 @@ SELECT b.seller_id, TRIM(s.display_name) name, b.gl, b.gm, b.src,
   CAST(ROUND(bn.budget) AS INT64) budget,
   CAST(ROUND(IFNULL(a.arr, 0)) AS INT64) arr,
   CAST(ROUND(IFNULL(y.sp, 0)) AS INT64) ys,
+  CAST(ROUND(IFNULL(y.tsp, 0)) AS INT64) tsp,
+  CAST(ROUND(bd.budget) AS INT64) yb,
   EXTRACT(ISOWEEK FROM wk.m1) w1, EXTRACT(ISOWEEK FROM wk.m2) w2
 FROM base b
 CROSS JOIN wk
 LEFT JOIN nushop.sellers s ON s._id = b.seller_id
 LEFT JOIN pnl p ON p.seller_id = b.seller_id
 LEFT JOIN bnow bn ON bn.seller_id = b.seller_id
+LEFT JOIN byd bd ON bd.seller_id = b.seller_id
 LEFT JOIN arr a ON a.seller_id = b.seller_id
 LEFT JOIN ysp y ON y.seller_id = b.seller_id
