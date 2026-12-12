@@ -16,3 +16,12 @@ jobs:
           echo "HTTP $code"
           head -c 2500 out.json; echo
           if [ "$code" -ge 400 ]; then cat out.json; echo; exit 1; fi
+      - name: Call refresh (moved from Revenue)
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          code=$(curl --silent --show-error --max-time 300 -o out_r.json -w "%{http_code}" -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/refresh?part=r")
+          echo "HTTP $code"
+          head -c 2500 out_r.json; echo
+          if [ "$code" -ge 400 ]; then cat out_r.json; echo; exit 1; fi
