@@ -134,6 +134,33 @@ details{color:var(--muted);font-size:12px}details p{margin:6px 0}
 </head>
 <body>
 <div class="tabs" role="tablist"><button id="tabTS" aria-pressed="true">TS Tracker</button><button id="tabARR" aria-pressed="false">ARR vs Target</button><button id="tabMgmt" aria-pressed="false">Potential Management 5k</button><button id="tabNps" aria-pressed="false">NPS Tracker</button><button id="tabScale" aria-pressed="false">Scaling Opportunity</button><button id="tabStand" aria-pressed="false">Standup</button><button id="tabFlag" aria-pressed="false">Flagging</button><button id="tabUp" aria-pressed="false">Scaleup</button></div>
+<div id="acctSw" style="max-width:1200px;margin:0 auto;padding:10px 16px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--muted)">
+  <span>Accounts shown in TS Tracker, Day-wise ARR, Potential Management 5k and Flagging:</span>
+  <button class="mgchip acsw" data-s="hits" aria-pressed="true">HITS</button><button class="mgchip acsw" data-s="revenue" aria-pressed="false">Moved from Revenue</button>
+</div>
+<script>
+// Account group for the HITS-based tabs. "Moved from Revenue" runs the same queries on the Revenue list (sql/revenue_sellers.tsv): the data is read from the *_r data sets.
+var ACCT = 'hits';
+try { ACCT = localStorage.getItem('acctSrc') === 'revenue' ? 'revenue' : 'hits'; } catch (e) {}
+(function () {
+  var f = window.fetch.bind(window);
+  window.fetch = function (u, o) {
+    if (ACCT === 'revenue' && typeof u === 'string' && u.indexOf('/api/data') > -1) {
+      if (/\/api\/data$/.test(u)) u += '?set=data_r';
+      else u = u.replace(/set=(arrdaily|mgmt|flagging)(?![a-z_])/, 'set=$1_r');
+    }
+    return f(u, o);
+  };
+  Array.prototype.forEach.call(document.querySelectorAll('.acsw'), function (b) {
+    b.setAttribute('aria-pressed', String(b.dataset.s === ACCT));
+    b.addEventListener('click', function () {
+      if (b.dataset.s === ACCT) return;
+      try { localStorage.setItem('acctSrc', b.dataset.s); } catch (e) {}
+      location.reload();
+    });
+  });
+})();
+</script>
 <div id="tsPane">
 <div class="wrap">
   <header>
