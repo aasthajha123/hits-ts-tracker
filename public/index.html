@@ -840,7 +840,7 @@ setInterval(load, 15 * 60 * 1000);
     <div id="upMain">
     <header>
       <h1>Scaleup</h1>
-      <p class="sub">Accounts moved from Revenue plus the HITS standup accounts without hypercare: P&amp;L of the last two completed ISO weeks, current budget and yesterday's ARR.</p>
+      <p class="sub">Accounts moved from Revenue plus the HITS standup accounts without hypercare: Meta P&amp;L of the last two completed ISO weeks, current budget and yesterday's ARR.</p>
       <p class="sub" id="upAsof">Loading…</p>
     </header>
     <div class="dtiles" id="upStats"></div>
@@ -854,10 +854,10 @@ setInterval(load, 15 * 60 * 1000);
     <details>
       <summary>How the columns are worked out</summary>
       <p><b>Accounts.</b> The accounts moved from Revenue (with the GL and GM given in the list), plus the HITS standup accounts (team HITS, no good-seller tag) without hypercare, meaning GM Anshika Satpathy and her GLs are left out.</p>
-      <p><b>PnL W-1 and W-2.</b> Net profit and loss percentage for the last two completed ISO weeks, from the weekly seller table. For example, in week 50 the columns are week 49 (W-1) and week 48 (W-2). W-1 can still move for a few days as returns settle. Blank means the seller has no row for that week.</p>
+      <p><b>PnL W-1 and W-2.</b> Meta (Facebook) net profit and loss percentage for the last two completed ISO weeks, from the weekly Facebook seller PnL table (Metabase question 7240), not the overall figure that includes Google. For example, in week 50 the columns are week 49 (W-1) and week 48 (W-2). W-1 can still move for a few days as returns settle. Blank means the seller had no Meta spend that week, or no row.</p>
       <p><b>Budget.</b> Current total daily Meta budget (campaigns plus ad sets, latest hourly snapshot), the same source as the Scaling Opportunity section.</p>
       <p><b>ARR.</b> Yesterday's ARR (arr_overall).</p>
-      <p><b>Scaleup suggestion.</b> Accounts with no Meta spend yesterday: restart at 1,000. Accounts that are spending but in loss (PnL W-1 below 0%): no scaleup. Accounts that are spending and profitable get the extra daily budget to add, based on PnL W-1 (the latest completed week): 0% to 5%: 500 to 1,000. 5% to 10%: 1,000 to 1,500. 10% and above: 1,500 to 2,000, reaching 2,000 at 20%. Inside each band a higher PnL gives a higher amount, rounded to the nearest 50. A spending account with no PnL for that week gets no suggestion.</p>
+      <p><b>Scaleup suggestion.</b> Accounts with no Meta spend yesterday: restart at 1,000. Accounts that are spending but in loss (PnL W-1 below 0%): no scaleup. Accounts that are spending and profitable get the extra daily budget to add, based on the Meta PnL W-1 (the latest completed week): 0% to 5%: 500 to 1,000. 5% to 10%: 1,000 to 1,500. 10% and above: 1,500 to 2,000, reaching 2,000 at 20%. Inside each band a higher PnL gives a higher amount, rounded to the nearest 50. A spending account with no PnL for that week gets no suggestion.</p>
     </details>
     </div>
     <div id="upSc" hidden></div>
