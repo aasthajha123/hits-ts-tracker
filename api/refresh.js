@@ -153,6 +153,22 @@ async function refreshRevenue(headers) {
     await putJson('ts-tracker/flagging-' + flName + '.json', { generated_at: new Date().toISOString(), rows: flRows, neg_rows: flNeg });
     out.flagging = { accounts: flRows.length, negative: flNeg ? flNeg.length : null };
   } catch (e) { console.error(e); out.flagging = { error: String(e.message || e).slice(0, 300) }; }
+  try {
+    const nDb = Number(process.env.METABASE_NPS_DB_ID || 3);
+    const [eRows, sRows] = await Promise.all([runQuery(headers, swap(sql('nps_entities.sql')), nDb), runQuery(headers, swap(sql('nps_sellers.sql')), nDb)]);
+    const nDays = [...new Set(eRows.flatMap((r) => JSON.parse(r.days).map((x) => x.d)))].sort();
+    const npsR = {
+      asof: eRows.length ? eRows[0].asof : null,
+      days: nDays,
+      entities: eRows.map((r) => {
+        const byDay = Object.fromEntries(JSON.parse(r.days).map((x) => [x.d, [x.p, x.w, x.x, x.n]]));
+        return { level: r.level, name: r.name, gm: r.gm, d: nDays.map((d) => byDay[d] || [0, 0, 0, 0]), lm: [r.lmp, r.lmd, r.lmn] };
+      }),
+      sellers: sRows.map((r) => ({ gl: r.gl, list: JSON.parse(r.sellers) })),
+    };
+    await putJson('ts-tracker/nps_r.json', npsR);
+    out.nps = { entities: npsR.entities.length, gls_with_sellers: npsR.sellers.length, asof: npsR.asof };
+  } catch (e) { console.error(e); out.nps = { error: String(e.message || e).slice(0, 300) }; }
   return out;
 }
 
@@ -419,7 +435,7 @@ export default async function handler(req, res) {
         gl: xY[s.i] ? xY[s.i].gl : null, gm: xY[s.i] ? xY[s.i].gm : null,
         s0: xOct[s.i] ? xOct[s.i].s : null, a0: xOct[s.i] ? xOct[s.i].a : null, o0: xOct[s.i] ? xOct[s.i].o : null,
         s1: xY[s.i] ? xY[s.i].s : null, a1: xY[s.i] ? xY[s.i].a : null, o1: xY[s.i] ? xY[s.i].o : null }));
-      await put(dpOut, JSON.stringify({ generated_at: new Date().toISOString(), rows: dpRows }), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
+      fixGm(dpRows, 'gl'); await put(dpOut, JSON.stringify({ generated_at: new Date().toISOString(), rows: dpRows }), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
       return { sellers: dpRows.length, with_oct: dpRows.filter((r) => r.b_oct != null).length, with_yday: dpRows.filter((r) => r.b_yday != null).length, oct_query_rows: octRows, x: xInfo };
     } catch (dErr) { console.error(dErr); return { error: String(dErr.message || dErr) }; }
     };
