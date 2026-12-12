@@ -10,7 +10,7 @@ WITH base AS (
 roster AS (
   SELECT seller_id, poc_id,
     REGEXP_REPLACE(TRIM(poc_name), r'\s+', ' ') gl,
-    IF(TRIM(gm_name) IN ('-', ''), 'Unassigned', REGEXP_REPLACE(TRIM(gm_name), r'\s+', ' ')) gm
+    IF(LOWER(REGEXP_REPLACE(TRIM(poc_name), r'\s+', ' ')) = 'harsh pratapsingh', 'Vatsal Sharma', IF(TRIM(gm_name) IN ('-', ''), 'Unassigned', REGEXP_REPLACE(TRIM(gm_name), r'\s+', ' '))) gm
   FROM `poc_nps.roster`
   WHERE poc_role = 'gc' AND CAST(seller_id AS STRING) IN (SELECT seller_id FROM base)
   QUALIFY ROW_NUMBER() OVER (PARTITION BY seller_id ORDER BY uploaded_at DESC) = 1
