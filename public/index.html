@@ -1366,6 +1366,7 @@ setInterval(load, 15 * 60 * 1000);
   fetch(API + '/api/data?set=nps')
     .then(function (r) { if (!r.ok) throw new Error('No NPS data yet. It appears after the next refresh.'); return r.json(); })
     .then(function (d) {
+      if (!d.asof || !d.entities || !d.entities.length) { $('npAsof').textContent = 'No NPS data for these accounts. The Seller Pulse roster only covers HITS sellers, so there are no NPS scores for the accounts moved from Revenue. Switch to HITS to see NPS.'; return; }
       D = d;
       d.sellers.forEach(function (g) { g.list.forEach(function (s) { all.push({ gl: g.gl, n: s.n, g: s.g, b: s.b, r: s.r, l: s.l, s: s.s }); }); });
       var gms = d.entities.filter(function (e) { return e.level === 'GM'; }).map(function (e) { return e.name; }).sort();
