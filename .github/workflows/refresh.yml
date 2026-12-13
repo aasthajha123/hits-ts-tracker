@@ -3,6 +3,8 @@ on:
   schedule:
     # 11:00, 13:00, 15:00, 17:00 and 19:00 IST. The first run of the day (11:00 IST) refreshes everything; the later runs skip the slow-changing, heavy datasets (tier=fast) to save Metabase data.
     - cron: "30 5,7,9,11,13 * * *"
+    # One-off extra run: 13 Dec 2026 at 18:00 IST (12:30 UTC). This date only matches once a year, so it never repeats; remove any time.
+    - cron: "30 12 13 12 *"
   workflow_dispatch: {}
 jobs:
   refresh:
