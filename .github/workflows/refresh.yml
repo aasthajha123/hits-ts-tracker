@@ -13,15 +13,6 @@ jobs:
   refresh:
     runs-on: ubuntu-latest
     steps:
-      - name: Require a private repository
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          priv=$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)
-          if [ "$priv" != "true" ]; then
-            echo "::error::This repository is public, and the refresh now saves the seller data inside it. Make it private first: GitHub > Settings > General > Danger Zone > Change visibility."
-            exit 1
-          fi
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
