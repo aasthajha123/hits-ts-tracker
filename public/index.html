@@ -940,7 +940,7 @@ setInterval(load, 15 * 60 * 1000);
     <div id="upRt" hidden>
       <header>
         <h1>Retention recovery</h1>
-        <p class="sub">Accounts from HITS (team HITS, no good-seller tag) and accounts moved from Revenue that were once at high spend and high ARR but have had no Meta spend for the last 15 days. High = peak weekly Meta spend of at least 30,000 and peak monthly ARR of at least 5,000.</p>
+        <p class="sub">Accounts from HITS (team HITS, no good-seller tag) and accounts moved from Revenue that were once at high spend and high ARR but have had no Meta spend for the last 4 days (today included). High = peak weekly Meta spend of at least 20,000 and peak monthly ARR of at least 5,000.</p>
         <p class="sub" id="rtAsof">Loading…</p>
       </header>
       <div class="dtiles" id="rtStats"></div>
@@ -954,9 +954,9 @@ setInterval(load, 15 * 60 * 1000);
       <details>
         <summary>How this is worked out</summary>
         <p><b>Accounts.</b> HITS accounts (team HITS, no good-seller tag) and the accounts moved from Revenue. Hypercare means a HITS account under GM Anshika Satpathy; it is kept here and tagged.</p>
-        <p><b>Paused.</b> No Meta spend at all in the last 15 days.</p>
-        <p><b>High spend and ARR once.</b> Peak weekly Meta spend of at least 30,000 (weekly Facebook seller PnL table, spend as an absolute number) and peak monthly ARR of at least 5,000 (highest monthly average of daily ARR since Jan 2025).</p>
-        <p><b>Current ARR.</b> This month's average daily ARR so far. <b>Last spend week</b> is the last week with Meta spend; days since last spend count from the end of that week.</p>
+        <p><b>Paused.</b> No Meta spend at all in the last 4 days, today included (so the last spend was 4 or more days ago).</p>
+        <p><b>High spend and ARR once.</b> Peak weekly Meta spend of at least 20,000 (weekly Facebook seller PnL table, spend as an absolute number) and peak monthly ARR of at least 5,000 (highest monthly average of daily ARR since Jan 2025).</p>
+        <p><b>Current ARR.</b> This month's average daily ARR so far. <b>Last spend date</b> is the last day with Meta spend; days since last spend count from that date.</p>
         <p>The list refreshes once a day with the 11 am IST run.</p>
       </details>
       <script>
@@ -964,13 +964,13 @@ setInterval(load, 15 * 60 * 1000);
         var $ = function (id) { return document.getElementById(id); };
         var D = null, catf = '', gmf = '', glf = '', sort = { k: 'pk', dir: -1 };
         var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        var cols = [['cat', 'Category', 1], ['i', 'Seller ID', 1], ['n', 'Seller', 1], ['gl', 'GL', 1], ['gm', 'GM', 1], ['pk', 'Peak weekly Meta spend', 0], ['pkw', 'Peak spend week', 1], ['pa', 'Peak monthly ARR', 0], ['pam', 'Peak ARR month', 0], ['ca', 'Current ARR', 0], ['lw', 'Last spend week', 1], ['dsl', 'Days since last spend', 0]];
+        var cols = [['cat', 'Category', 1], ['i', 'Seller ID', 1], ['n', 'Seller', 1], ['gl', 'GL', 1], ['gm', 'GM', 1], ['pk', 'Peak weekly Meta spend', 0], ['pkw', 'Peak spend week', 1], ['pa', 'Peak monthly ARR', 0], ['pam', 'Peak ARR month', 0], ['ca', 'Current ARR', 0], ['lw', 'Last spend date', 1], ['dsl', 'Days since last spend', 0]];
         function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
         function inr(v) { return v == null ? '—' : '₹' + Math.round(v).toLocaleString('en-IN'); }
         function num(v) { return v == null ? '—' : Math.round(v).toLocaleString('en-IN'); }
         function mlabel(ym) { return ym ? MON[(ym % 100) - 1] + ' ' + Math.floor(ym / 100) : '—'; }
         function cat(r) { return r.src === 'revenue' ? 'Moved from Revenue' : (String(r.gm || '').toLowerCase() === 'anshika satpathy' ? 'Hypercare' : 'HITS (original)'); }
-        function dsl(r) { if (!r.lw) return null; var t = new Date(r.lw + 'T00:00:00Z').getTime() + 6 * 86400000; return Math.max(0, Math.floor((Date.now() - t) / 86400000)); }
+        function dsl(r) { if (!r.lw) return null; var t = new Date(r.lw + 'T00:00:00Z').getTime(); return Math.max(0, Math.floor((Date.now() + 19800000 - t) / 86400000)); }
         function prep() { D.rows.forEach(function (r) { r.cat = cat(r); r.dsl = dsl(r); }); }
         function rows() { return D.rows.filter(function (r) { return (!catf || r.cat === catf) && (!gmf || r.gm === gmf) && (!glf || r.gl === glf); }); }
         function fill() {
