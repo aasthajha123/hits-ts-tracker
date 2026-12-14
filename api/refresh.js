@@ -1,10 +1,17 @@
-// Runs the Metabase queries, bundles the results and stores them in Vercel Blob.
+// Runs the Metabase queries and streams the results back, one JSON line per file ({"path":..., "json":...}) plus a final {"summary":...} line.
+// The GitHub workflow saves each line as a file in the repo (dashboard data in public/data/, small caches in sql/cache/) and commits them, so no Vercel Blob is used.
 // Called by GitHub Actions (or a manual curl) with the CRON_SECRET.
 // Metabase login: either METABASE_API_KEY, or METABASE_USERNAME + METABASE_PASSWORD.
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash, createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
-import { put, head } from '@vercel/blob';
+
+// Storage without Vercel Blob. put() streams the file back to the caller; head() finds a cache file that was committed to the repo and bundled with this function (sql/cache/).
+let sink = () => {};
+const CACHE_RE = /^(mbs|managers|diwali2?-oct3?)\.json$/;
+const fileFor = (p) => { const n = String(p).replace(/^ts-tracker\//, ''); return (CACHE_RE.test(n) ? 'sql/cache/' : 'public/data/') + n; };
+async function put(path, body) { sink(fileFor(path), typeof body === 'string' ? body : JSON.stringify(body)); return { url: '' }; }
+async function head(path) { const f = join(process.cwd(), fileFor(path)); if (!existsSync(f)) throw new Error('not found'); return { path: f }; }
 
 const METABASE_URL = (process.env.METABASE_URL || '').replace(/\/$/, '');
 const METABASE_API_KEY = process.env.METABASE_API_KEY;
@@ -20,7 +27,7 @@ async function cachedSession() {
   try {
     if (!process.env.CRON_SECRET) return null;
     const h = await head('ts-tracker/mbs.json');
-    const j = await (await fetch(h.url + '?t=' + Date.now())).json();
+    const j = JSON.parse(readFileSync(h.path, 'utf8'));
     const d = createDecipheriv('aes-256-gcm', sessKey(), Buffer.from(j.iv, 'hex'));
     d.setAuthTag(Buffer.from(j.tag, 'hex'));
     const id = Buffer.concat([d.update(Buffer.from(j.data, 'hex')), d.final()]).toString('utf8');
@@ -119,7 +126,7 @@ async function managerNames(headers, ids) {
   let map = {};
   try {
     const h = await head('ts-tracker/managers.json');
-    map = await (await fetch(h.url + '?t=' + Date.now())).json();
+    map = JSON.parse(readFileSync(h.path, 'utf8'));
   } catch (e) { map = {}; }
   const missing = ids.filter((i) => i && !map[i]);
   if (missing.length) {
@@ -170,8 +177,7 @@ async function refreshRevenue(headers, fast) {
     const flRows = await run('flagging.sql');
     let flNeg = null;
     try { flNeg = await run('negremit.sql'); } catch (nErr) { console.error(nErr); }
-    const flName = createHash('sha256').update(process.env.CRON_SECRET + ':flagging_r').digest('hex').slice(0, 24);
-    await putJson('ts-tracker/flagging-' + flName + '.json', { generated_at: new Date().toISOString(), rows: flRows, neg_rows: flNeg });
+    await putJson('ts-tracker/flagging_r.json', { generated_at: new Date().toISOString(), rows: flRows, neg_rows: flNeg });
     out.flagging = { accounts: flRows.length, negative: flNeg ? flNeg.length : null };
   } catch (e) { console.error(e); out.flagging = { error: String(e.message || e).slice(0, 300) }; }
   try {
@@ -203,11 +209,16 @@ export default async function handler(req, res) {
   if (!METABASE_URL || !hasLogin) {
     return res.status(500).json({ error: 'Set METABASE_URL and either METABASE_API_KEY or METABASE_USERNAME and METABASE_PASSWORD' });
   }
+  res.status(200);
+  res.setHeader('content-type', 'application/x-ndjson');
+  res.setHeader('cache-control', 'no-store');
+  const emitLine = (o) => res.write(JSON.stringify(o) + '\n');
+  sink = (path, body) => { res.write('{"path":' + JSON.stringify(path) + ',"json":' + body + '}\n'); };
   try {
     const headers = await authHeaders();
     // Fast runs (tier=fast) skip the slow-changing, heavy datasets; the first run of the day does everything.
     const fast = !!(req.query && req.query.tier === 'fast');
-    if (req.query && req.query.part === 'r') return res.status(200).json({ ok: true, revenue: await refreshRevenue(headers, fast) });
+    if (req.query && req.query.part === 'r') { emitLine({ summary: { ok: true, revenue: await refreshRevenue(headers, fast) } }); return res.end(); }
     const [meta, sellers, priority] = await Promise.all([
       runQuery(headers, sql('meta.sql')),
       runQuery(headers, sql('sellers.sql')),
@@ -450,7 +461,7 @@ export default async function handler(req, res) {
       const dpSellers = readFileSync(join(process.cwd(), 'sql', dpFile), 'utf8').split('\n').map((l) => l.replace(/\r$/, '').split('\t')).filter((a) => /^[0-9a-f]{24}$/.test((a[0] || '').trim())).map((a) => ({ i: a[0].trim(), n: (a[1] || '').trim() }));
       const dpIds = dpSellers.map((s) => "'" + s.i + "'").join(',');
       let oct = null;
-      try { const oh = await head(dpC1); oct = await (await fetch(oh.url + '?t=' + Date.now())).json(); } catch (e) { oct = null; }
+      try { const oh = await head(dpC1); oct = JSON.parse(readFileSync(oh.path, 'utf8')); } catch (e) { oct = null; }
       let octRows = null;
       if (!oct) {
         const orows = await runQuery(headers, sql('diwali_oct.sql').replace(/__IDS__/g, dpIds));
@@ -470,7 +481,7 @@ export default async function handler(req, res) {
           catch (e1) { xInfo.ord_fallback = String(e1.message || e1).slice(0, 200); return await runQuery(headers, mkq('diwali_ord.sql', day).replace('COUNT(DISTINCT oi.order_id)', 'COUNT(*)')); }
         };
         let x0 = null;
-        try { const xh = await head(dpC2); x0 = await (await fetch(xh.url + '?t=' + Date.now())).json(); } catch (e) { x0 = null; }
+        try { const xh = await head(dpC2); x0 = JSON.parse(readFileSync(xh.path, 'utf8')); } catch (e) { x0 = null; }
         if (!x0) {
           const xs = await runQuery(headers, mkq('diwali_x.sql', DO));
           const os = await ordq(DO);
@@ -502,8 +513,7 @@ export default async function handler(req, res) {
       const flRows = fixGm(await runQuery(headers, sql('flagging.sql')), 'gl');
       let flNeg = null;
       try { flNeg = fixGm(await runQuery(headers, sql('negremit.sql')), 'gl'); } catch (nErr) { console.error(nErr); }
-      const flName = createHash('sha256').update(process.env.CRON_SECRET + ':flagging').digest('hex').slice(0, 24);
-      await put(`ts-tracker/flagging-${flName}.json`, JSON.stringify({ generated_at: new Date().toISOString(), rows: flRows, neg_rows: flNeg }), {
+      await put('ts-tracker/flagging.json', JSON.stringify({ generated_at: new Date().toISOString(), rows: flRows, neg_rows: flNeg }), {
         access: 'public',
         contentType: 'application/json',
         addRandomSuffix: false,
@@ -568,9 +578,11 @@ export default async function handler(req, res) {
       console.error(nErr);
       npsInfo = { error: String(nErr.message || nErr) };
     }
-    return res.status(200).json({ ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, scaling: scInfo, flagging: flInfo, standup: suInfo, standup_r: surInfo, scaleup: upInfo, retention: retInfo, standupg: sugInfo, diwali: dpInfo, diwali2: dpInfo2, nps: npsInfo, url: blob.url });
+    emitLine({ summary: { ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, scaling: scInfo, flagging: flInfo, standup: suInfo, standup_r: surInfo, scaleup: upInfo, retention: retInfo, standupg: sugInfo, diwali: dpInfo, diwali2: dpInfo2, nps: npsInfo, url: blob.url } });
+    return res.end();
   } catch (err) {
     console.error(err);
-    return res.status(500).json({ error: String(err.message || err) });
+    emitLine({ error: String(err.message || err) });
+    return res.end();
   }
 }
