@@ -1,4 +1,4 @@
--- Retention recovery: HITS accounts (team = HITS, no good-seller tag) and accounts moved from Revenue (list in sql/revenue_sellers.tsv, injected as __ROWS__) that were once high spend and high ARR but have had no Meta spend for the last 15 days.
+-- Retention recovery: HITS accounts (team = HITS, no good-seller tag) and accounts moved from Revenue (list in sql/revenue_sellers.tsv, injected by the refresh) that were once high spend and high ARR but have had no Meta spend for the last 15 days.
 -- High = peak weekly Meta spend >= 30,000 and peak monthly ARR >= 5,000 since Jan 2025. Paused = no Meta spend in fb_marketing_insights since 16 days ago. Hypercare (GM Anshika Satpathy) is kept and tagged on the page.
 WITH mp AS (
   SELECT DISTINCT r.seller_id, r.gl, r.gm FROM UNNEST(ARRAY<STRUCT<seller_id STRING, gl STRING, gm STRING>>[__ROWS__]) r
