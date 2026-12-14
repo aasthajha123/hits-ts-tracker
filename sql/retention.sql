@@ -1,5 +1,5 @@
 -- Retention recovery: HITS accounts (team = HITS, no good-seller tag) and accounts moved from Revenue (list in sql/revenue_sellers.tsv, injected by the refresh) that were once high spend and high ARR but have had no Meta spend for the last 15 days.
--- High = peak weekly Meta spend >= 30,000 and peak monthly ARR >= 5,000 since Jan 2025. Paused = no Meta spend in fb_marketing_insights since 16 days ago. Hypercare (GM Anshika Satpathy) is kept and tagged on the page.
+-- High = peak weekly Meta spend >= 20,000 and peak monthly ARR >= 5,000 since Jan 2025. Paused = no Meta spend in fb_marketing_insights for the last 4 days (today and the 3 days before). Hypercare (GM Anshika Satpathy) is kept and tagged on the page.
 WITH mp AS (
   SELECT DISTINCT r.seller_id, r.gl, r.gm FROM UNNEST(ARRAY<STRUCT<seller_id STRING, gl STRING, gm STRING>>[__ROWS__]) r
 ),
@@ -28,9 +28,11 @@ pk AS (
   SELECT seller_id, ARRAY_AGG(STRUCT(w, sp) ORDER BY sp DESC LIMIT 1)[OFFSET(0)] t, ARRAY_AGG(IF(sp > 0, w, NULL) IGNORE NULLS ORDER BY w DESC LIMIT 1)[SAFE_OFFSET(0)] last_wk FROM wkly GROUP BY 1
 ),
 rec AS (
-  SELECT CAST(f.seller_id AS STRING) seller_id, SUM(f.spend) sp15
+  SELECT CAST(f.seller_id AS STRING) seller_id,
+    SUM(IF(DATE(f.spend_date, 'Asia/Kolkata') >= DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 3 DAY), f.spend, 0)) sp4,
+    MAX(IF(f.spend > 0, DATE(f.spend_date, 'Asia/Kolkata'), NULL)) last_d
   FROM `fb_marketings.fb_marketing_insights` f JOIN ids ON ids.sid = CAST(f.seller_id AS STRING)
-  WHERE f.breakdown_key IS NULL AND f.spend_date >= TIMESTAMP(DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 16 DAY)) GROUP BY 1
+  WHERE f.breakdown_key IS NULL AND f.spend_date >= TIMESTAMP(DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 180 DAY)) GROUP BY 1
 ),
 ld AS (SELECT MAX(date) d FROM `analytics.seller_wise_day_wise_arr_frm_jan25`),
 dm AS (
@@ -47,12 +49,12 @@ SELECT b.seller_id, IFNULL(TRIM(s.display_name), b.seller_id) name, b.gl, b.gm, 
   CAST(ROUND(p.t.sp) AS INT64) pk, CAST(p.t.w AS STRING) pkw,
   CAST(ROUND(mm.t.arr) AS INT64) pa, mm.t.ym pam,
   CAST(ROUND(IFNULL(c.arr, 0)) AS INT64) ca,
-  CAST(p.last_wk AS STRING) lw
+  CAST(IFNULL(r.last_d, p.last_wk) AS STRING) lw
 FROM base b
 JOIN pk p ON p.seller_id = b.seller_id
 LEFT JOIN rec r ON r.seller_id = b.seller_id
 JOIN mxm mm ON mm.seller_id = b.seller_id
 LEFT JOIN curm c ON c.seller_id = b.seller_id
 LEFT JOIN nushop.sellers s ON s._id = b.seller_id
-WHERE IFNULL(r.sp15, 0) = 0 AND p.t.sp >= 30000 AND mm.t.arr >= 5000
+WHERE IFNULL(r.sp4, 0) = 0 AND p.t.sp >= 20000 AND mm.t.arr >= 5000
 ORDER BY p.t.sp DESC
