@@ -97,6 +97,23 @@ async function runQuery(headers, query, db = METABASE_DB_ID) {
 const GM_OVERRIDE = { 'harsh pratapsingh': 'Vatsal Sharma' };
 const fixGm = (rows, glKey = 'gc') => { for (const r of rows) { const g = GM_OVERRIDE[String(r[glKey] || '').toLowerCase()]; if (g) r.gm = g; } return rows; };
 
+// TS day rule for the manual TS: Monday = the top 10% of each GL's accounts by W-1 S/GMV (highest first); Tuesday = profitable accounts that are potentials (W-1 spend >= 28,000); Wednesday = the other profitable accounts; Thursday/Friday = everything else.
+function tsDays(sellers) {
+  const num = (v) => (v == null || v === '' ? null : Number(v));
+  const byGl = {};
+  sellers.forEach((s) => { (byGl[s.gc] = byGl[s.gc] || []).push(s); });
+  Object.values(byGl).forEach((list) => {
+    const n = Math.ceil(list.length * 0.1);
+    list.filter((s) => num(s.w1_sgmv) != null).sort((a, b) => num(b.w1_sgmv) - num(a.w1_sgmv)).slice(0, n).forEach((s) => { s.ts_day = 'Mon'; });
+  });
+  sellers.forEach((s) => {
+    if (s.ts_day) return;
+    const pnl = num(s.w1_pnl);
+    s.ts_day = pnl != null && pnl > 0 ? ((num(s.w1_spend) || 0) >= 28000 ? 'Tue' : 'Wed') : 'Thu/Fri';
+  });
+  return sellers;
+}
+
 // Manager id -> name lookup, cached in Blob so the expensive users table is only scanned when a new manager id appears.
 async function managerNames(headers, ids) {
   let map = {};
@@ -129,6 +146,7 @@ async function refreshRevenue(headers, fast) {
   out.list = rv.length;
   try {
     const [meta, sellers, priority] = await Promise.all([run('meta.sql'), run('sellers.sql'), run('priority.sql')]);
+    tsDays(sellers);
     await putJson('ts-tracker/data_r.json', { generated_at: new Date().toISOString(), week_start: meta[0].week_start, week_end: meta[0].week_end, total_sellers: meta[0].total_sellers, sellers, priority });
     out.ts = { sellers: sellers.length, priority: priority.length, total: meta[0].total_sellers };
   } catch (e) { console.error(e); out.ts = { error: String(e.message || e).slice(0, 300) }; }
@@ -195,7 +213,7 @@ export default async function handler(req, res) {
       runQuery(headers, sql('sellers.sql')),
       runQuery(headers, sql('priority.sql')),
     ]);
-    fixGm(sellers); fixGm(priority);
+    fixGm(sellers); fixGm(priority); tsDays(sellers);
     const data = {
       generated_at: new Date().toISOString(),
       week_start: meta[0].week_start,
@@ -388,8 +406,9 @@ export default async function handler(req, res) {
     try {
       if (fast) throw new Error('skipped (fast run)');
       const sugRaw = await runQuery(headers, sql('google_standup.sql'));
-      const mgrMap = await managerNames(headers, [...new Set(sugRaw.flatMap((a) => [a.gl_id, a.gm_id]))]);
-      const sugAcc = fixGm(sugRaw.map((a) => ({ ...a, gl: mgrMap[a.gl_id] || 'Unassigned', gm: mgrMap[a.gm_id] || 'Unassigned' })), 'gl');
+      const mgrMap = await managerNames(headers, [...new Set(sugRaw.flatMap((a) => [a.gl_id, a.gm_id, a.mgl_id, a.mgm_id]))]);
+      const sugAcc = fixGm(sugRaw.map((a) => ({ ...a, gl: mgrMap[a.gl_id] || 'Unassigned', gm: mgrMap[a.gm_id] || 'Unassigned', mgl: mgrMap[a.mgl_id] || 'Unassigned', mgm: mgrMap[a.mgm_id] || 'Unassigned' })), 'gl');
+      sugAcc.forEach((a) => { const g = GM_OVERRIDE[String(a.mgl || '').toLowerCase()]; if (g) a.mgm = g; }); // the Harsh Pratapsingh pin also applies to the Meta GM
       // Google GL / GM from the list in sql/google_map.tsv (seller_id, google_gl, google_gm). Sellers that are not in the list keep the manager-table mapping.
       const gMap = {};
       readFileSync(join(process.cwd(), 'sql', 'google_map.tsv'), 'utf8').split('\n').forEach((l) => { const p = l.replace(/\r$/, '').split('\t'); if (/^[0-9a-f]{24}$/.test((p[0] || '').trim()) && p[1]) gMap[p[0].trim()] = { gl: p[1].trim(), gm: (p[2] || '').trim() || 'Rajat Raghav' }; });
@@ -399,9 +418,12 @@ export default async function handler(req, res) {
       const sugMap = {};
       const n1 = (v) => Number(v) || 0;
       sugAcc.forEach((a) => {
-        const k = a.gl + '||' + a.gm;
-        const o = sugMap[k] || (sugMap[k] = { gl: a.gl, gm: a.gm, sellers: 0, golive: 0, y_live: 0, y_sp: 0, t_live: 0, t_sp: 0 });
+        const k = a.gl + '||' + a.gm + '||' + a.mgl + '||' + a.mgm;
+        const o = sugMap[k] || (sugMap[k] = { gl: a.gl, gm: a.gm, mgl: a.mgl, mgm: a.mgm, sellers: 0, golive: 0, y_live: 0, y_sp: 0, t_live: 0, t_sp: 0, ysp: 0, s35: 0, paused: 0 });
         o.sellers++;
+        o.ysp += n1(a.y_amt);
+        o.s35 += n1(a.mg7) >= 3500 ? 1 : 0;
+        o.paused += n1(a.paused);
         o.golive += n1(a.golive);
         o.y_live += n1(a.y_live);
         o.y_sp += n1(a.y_spend);
@@ -409,7 +431,7 @@ export default async function handler(req, res) {
         o.t_sp += n1(a.t_spend);
       });
       const sugRows = Object.values(sugMap);
-      const sugAccounts = sugAcc.map((a) => ({ i: a.seller_id, n: a.name, gl: a.gl, gm: a.gm, g: n1(a.golive), yl: n1(a.y_live), ys: n1(a.y_spend), tl: n1(a.t_live), ts: n1(a.t_spend) }));
+      const sugAccounts = sugAcc.map((a) => ({ i: a.seller_id, n: a.name, gl: a.gl, gm: a.gm, mgl: a.mgl, mgm: a.mgm, g: n1(a.golive), yl: n1(a.y_live), ys: n1(a.y_spend), tl: n1(a.t_live), ts: n1(a.t_spend), ya: Math.round(n1(a.y_amt)), s7: Math.round(n1(a.mg7)), p: n1(a.paused) }));
       await put('ts-tracker/standupg.json', JSON.stringify({ generated_at: new Date().toISOString(), rows: sugRows, accounts: sugAccounts }), {
         access: 'public',
         contentType: 'application/json',
