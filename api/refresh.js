@@ -368,6 +368,21 @@ export default async function handler(req, res) {
       upInfo = { revenue: upRev.length, standup: upStd.length, with_pnl1: upRows.filter((r) => r.p1 != null).length, with_budget: upRows.filter((r) => r.b != null).length };
     } catch (uErr2) { console.error(uErr2); upInfo = { error: String(uErr2.message || uErr2).replace(/\s+/g, ' ').slice(0, 900) }; }
 
+    // Retention recovery: accounts (HITS and moved from Revenue) once at high spend and ARR but paused for 15 days. Heavy, so it only runs on full runs.
+    let retInfo = null;
+    try {
+      if (fast) throw new Error('skipped (fast run)');
+      const rv3 = readFileSync(join(process.cwd(), 'sql', 'revenue_sellers.tsv'), 'utf8').split('\n').map((l) => l.replace(/\r$/, '').split('\t')).filter((a) => /^[0-9a-f]{24}$/.test((a[0] || '').trim()));
+      const lit3 = (s) => "'" + String(s || '').trim().replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
+      const rvRows3 = rv3.map((a) => '(' + lit3(a[0]) + ', ' + lit3(a[2]) + ', ' + lit3(a[3]) + ')').join(', ');
+      const rtRaw = await runQuery(headers, sql('retention.sql').replace('__ROWS__', rvRows3));
+      const rtRev = rtRaw.filter((r) => r.src === 'revenue');
+      const rtHits = fixGm(rtRaw.filter((r) => r.src === 'hits'), 'gl');
+      const rtRows = rtRev.concat(rtHits).map((r) => ({ i: r.seller_id, n: r.name, gl: r.gl, gm: r.gm, src: r.src, pk: Number(r.pk) || 0, pkw: r.pkw, pa: Number(r.pa) || 0, pam: Number(r.pam) || null, ca: Number(r.ca) || 0, lw: r.lw }));
+      await put('ts-tracker/retention.json', JSON.stringify({ generated_at: new Date().toISOString(), rows: rtRows }), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
+      retInfo = { revenue: rtRev.length, hits: rtHits.length };
+    } catch (rtErr) { console.error(rtErr); retInfo = { error: String(rtErr.message || rtErr).replace(/\s+/g, ' ').slice(0, 900) }; }
+
     // Google standup (dashboard 837 Google 2 definitions): one row per 1k-5k seller, rolled up per GL / GM. Own try/catch.
     let sugInfo = null;
     try {
@@ -525,7 +540,7 @@ export default async function handler(req, res) {
       console.error(nErr);
       npsInfo = { error: String(nErr.message || nErr) };
     }
-    return res.status(200).json({ ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, scaling: scInfo, flagging: flInfo, standup: suInfo, standup_r: surInfo, scaleup: upInfo, standupg: sugInfo, diwali: dpInfo, diwali2: dpInfo2, nps: npsInfo, url: blob.url });
+    return res.status(200).json({ ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, scaling: scInfo, flagging: flInfo, standup: suInfo, standup_r: surInfo, scaleup: upInfo, retention: retInfo, standupg: sugInfo, diwali: dpInfo, diwali2: dpInfo2, nps: npsInfo, url: blob.url });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: String(err.message || err) });
