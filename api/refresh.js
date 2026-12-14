@@ -390,6 +390,12 @@ export default async function handler(req, res) {
       const sugRaw = await runQuery(headers, sql('google_standup.sql'));
       const mgrMap = await managerNames(headers, [...new Set(sugRaw.flatMap((a) => [a.gl_id, a.gm_id]))]);
       const sugAcc = fixGm(sugRaw.map((a) => ({ ...a, gl: mgrMap[a.gl_id] || 'Unassigned', gm: mgrMap[a.gm_id] || 'Unassigned' })), 'gl');
+      // Google GL / GM from the list in sql/google_map.tsv (seller_id, google_gl, google_gm). Sellers that are not in the list keep the manager-table mapping.
+      const gMap = {};
+      readFileSync(join(process.cwd(), 'sql', 'google_map.tsv'), 'utf8').split('\n').forEach((l) => { const p = l.replace(/\r$/, '').split('\t'); if (/^[0-9a-f]{24}$/.test((p[0] || '').trim()) && p[1]) gMap[p[0].trim()] = { gl: p[1].trim(), gm: (p[2] || '').trim() || 'Rajat Raghav' }; });
+      let gListed = 0;
+      const gUnlisted = [];
+      sugAcc.forEach((a) => { const m = gMap[a.seller_id]; if (m) { a.gl = m.gl; a.gm = m.gm; gListed++; } else gUnlisted.push(a.seller_id); });
       const sugMap = {};
       const n1 = (v) => Number(v) || 0;
       sugAcc.forEach((a) => {
@@ -411,7 +417,7 @@ export default async function handler(req, res) {
         allowOverwrite: true,
         cacheControlMaxAge: 60,
       });
-      sugInfo = { rows: sugRows.length, sellers: sugAcc.length };
+      sugInfo = { rows: sugRows.length, sellers: sugAcc.length, google_map: { listed: gListed, not_listed: gUnlisted.length, not_listed_ids: gUnlisted.slice(0, 40) } };
     } catch (gErr) {
       console.error(gErr);
       sugInfo = { error: String(gErr.message || gErr) };
