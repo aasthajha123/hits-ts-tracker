@@ -38,7 +38,10 @@ golive AS (
 sp AS (
   SELECT seller_id,
     SUM(IF(d = DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY), sp, 0)) y_sp,
-    SUM(IF(d = CURRENT_DATE('Asia/Kolkata'), sp, 0)) t_sp
+    SUM(IF(d = CURRENT_DATE('Asia/Kolkata'), sp, 0)) t_sp,
+    SUM(IF(d = DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 2 DAY), sp, 0)) d2_sp,
+    SUM(IF(d >= DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 6 DAY), sp, 0)) mg7,
+    MAX(IF(d >= DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 6 DAY) AND d <= DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 3 DAY) AND sp > 10, 1, 0)) was_live
   FROM dd GROUP BY 1
 ),
 -- Manager ids only (names are looked up and cached by the refresh job, because the users table is expensive to scan).
@@ -53,11 +56,11 @@ mgr0 AS (
   WHERE manager_type IN ('google_growth_manager','growth_manager','google_growth_lead','growth_consultant','growth_lead')
   GROUP BY 1
 ),
-mgr AS (SELECT seller_id, COALESCE(ggm, gm0) gm_id, COALESCE(ggl, gc, gl0) gl_id FROM mgr0),
+mgr AS (SELECT seller_id, COALESCE(ggm, gm0) gm_id, COALESCE(ggl, gc, gl0) gl_id, gc mgl_id, gm0 mgm_id FROM mgr0),
 f AS (
   SELECT h.seller_id, h.seller_name, h.hit_wk, h.hit2_wk, g.golive_date, gh.ghw,
     DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY) yd, CURRENT_DATE('Asia/Kolkata') td,
-    IFNULL(s.y_sp, 0) y_sp, IFNULL(s.t_sp, 0) t_sp
+    IFNULL(s.y_sp, 0) y_sp, IFNULL(s.t_sp, 0) t_sp, IFNULL(s.d2_sp, 0) d2_sp, IFNULL(s.mg7, 0) mg7, IFNULL(s.was_live, 0) was_live
   FROM hs h LEFT JOIN golive g ON g.seller_id = h.seller_id LEFT JOIN gh ON gh.seller_id = h.seller_id LEFT JOIN sp s ON s.seller_id = h.seller_id
 ),
 fl AS (
@@ -68,7 +71,8 @@ fl AS (
        AND CAST(FORMAT_DATE('%G%V', td) AS INT64) <= LEAST(IFNULL(hit2_wk, 999999), IFNULL(ghw, 999999)), 1, 0) t_live
   FROM f
 )
-SELECT l.seller_id, TRIM(l.seller_name) name, m.gl_id, m.gm_id,
+SELECT l.seller_id, TRIM(l.seller_name) name, m.gl_id, m.gm_id, m.mgl_id, m.mgm_id,
+  ROUND(l.y_sp, 2) y_amt, ROUND(l.mg7, 2) mg7, IF(l.was_live = 1 AND l.y_sp <= 10 AND l.d2_sp <= 10, 1, 0) paused,
   IF(l.golive_date IS NOT NULL, 1, 0) golive, l.y_live, IF(l.y_live = 1 AND l.y_sp > 0, 1, 0) y_spend,
   l.t_live, IF(l.t_live = 1 AND l.t_sp > 0, 1, 0) t_spend
 FROM fl l
