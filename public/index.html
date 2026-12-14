@@ -906,7 +906,7 @@ setInterval(load, 15 * 60 * 1000);
 </script>
 <div id="upPane" hidden>
   <div class="wrap">
-    <div class="subtabs" id="upSec" style="padding:0 0 8px"><button class="upsec" data-s="" aria-pressed="true">Scaleup</button><button class="upsec" data-s="sc" aria-pressed="false">Scaling Opportunity</button></div>
+    <div class="subtabs" id="upSec" style="padding:0 0 8px"><button class="upsec" data-s="" aria-pressed="true">Scaleup</button><button class="upsec" data-s="sc" aria-pressed="false">Scaling Opportunity</button><button class="upsec" data-s="rt" aria-pressed="false">Retention recovery</button></div>
     <div id="upMain">
     <header>
       <h1>Scaleup</h1>
@@ -934,6 +934,78 @@ setInterval(load, 15 * 60 * 1000);
     </details>
     </div>
     <div id="upSc" hidden></div>
+    <div id="upRt" hidden>
+      <header>
+        <h1>Retention recovery</h1>
+        <p class="sub">Accounts from HITS (team HITS, no good-seller tag) and accounts moved from Revenue that were once at high spend and high ARR but have had no Meta spend for the last 15 days. High = peak weekly Meta spend of at least 30,000 and peak monthly ARR of at least 5,000.</p>
+        <p class="sub" id="rtAsof">Loading…</p>
+      </header>
+      <div class="dtiles" id="rtStats"></div>
+      <div class="dctl">
+        <div><label>Category</label><span><button class="mgchip rtcat" data-c="" aria-pressed="true">All</button> <button class="mgchip rtcat" data-c="Moved from Revenue" aria-pressed="false">Moved from Revenue</button> <button class="mgchip rtcat" data-c="HITS (original)" aria-pressed="false">HITS (original)</button> <button class="mgchip rtcat" data-c="Hypercare" aria-pressed="false">Hypercare</button></span></div>
+        <div><label for="rtGM">GM</label><select id="rtGM"><option value="">All GMs</option></select></div>
+        <div><label for="rtGL">GL</label><select id="rtGL"><option value="">All GLs</option></select></div>
+        <div><button class="mgchip" id="rtDl" type="button">Download CSV</button></div>
+      </div>
+      <div class="dscroll"><table class="dw" id="rtTbl"></table></div>
+      <details>
+        <summary>How this is worked out</summary>
+        <p><b>Accounts.</b> HITS accounts (team HITS, no good-seller tag) and the accounts moved from Revenue. Hypercare means a HITS account under GM Anshika Satpathy; it is kept here and tagged.</p>
+        <p><b>Paused.</b> No Meta spend at all in the last 15 days.</p>
+        <p><b>High spend and ARR once.</b> Peak weekly Meta spend of at least 30,000 (weekly Facebook seller PnL table, spend as an absolute number) and peak monthly ARR of at least 5,000 (highest monthly average of daily ARR since Jan 2025).</p>
+        <p><b>Current ARR.</b> This month's average daily ARR so far. <b>Last spend week</b> is the last week with Meta spend; days since last spend count from the end of that week.</p>
+        <p>The list refreshes once a day with the 11 am IST run.</p>
+      </details>
+      <script>
+      (function () {
+        var $ = function (id) { return document.getElementById(id); };
+        var D = null, catf = '', gmf = '', glf = '', sort = { k: 'pk', dir: -1 };
+        var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        var cols = [['cat', 'Category', 1], ['i', 'Seller ID', 1], ['n', 'Seller', 1], ['gl', 'GL', 1], ['gm', 'GM', 1], ['pk', 'Peak weekly Meta spend', 0], ['pkw', 'Peak spend week', 1], ['pa', 'Peak monthly ARR', 0], ['pam', 'Peak ARR month', 0], ['ca', 'Current ARR', 0], ['lw', 'Last spend week', 1], ['dsl', 'Days since last spend', 0]];
+        function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+        function inr(v) { return v == null ? '—' : '₹' + Math.round(v).toLocaleString('en-IN'); }
+        function num(v) { return v == null ? '—' : Math.round(v).toLocaleString('en-IN'); }
+        function mlabel(ym) { return ym ? MON[(ym % 100) - 1] + ' ' + Math.floor(ym / 100) : '—'; }
+        function cat(r) { return r.src === 'revenue' ? 'Moved from Revenue' : (String(r.gm || '').toLowerCase() === 'anshika satpathy' ? 'Hypercare' : 'HITS (original)'); }
+        function dsl(r) { if (!r.lw) return null; var t = new Date(r.lw + 'T00:00:00Z').getTime() + 6 * 86400000; return Math.max(0, Math.floor((Date.now() - t) / 86400000)); }
+        function prep() { D.rows.forEach(function (r) { r.cat = cat(r); r.dsl = dsl(r); }); }
+        function rows() { return D.rows.filter(function (r) { return (!catf || r.cat === catf) && (!gmf || r.gm === gmf) && (!glf || r.gl === glf); }); }
+        function fill() {
+          function uniq(k) { var a = []; D.rows.filter(function (r) { return !catf || r.cat === catf; }).forEach(function (r) { if (r[k] && a.indexOf(r[k]) < 0) a.push(r[k]); }); return a.sort(); }
+          $('rtGM').innerHTML = '<option value="">All GMs</option>' + uniq('gm').map(function (g) { return '<option' + (g === gmf ? ' selected' : '') + '>' + esc(g) + '</option>'; }).join('');
+          $('rtGL').innerHTML = '<option value="">All GLs</option>' + uniq('gl').map(function (g) { return '<option' + (g === glf ? ' selected' : '') + '>' + esc(g) + '</option>'; }).join('');
+        }
+        function sorted(rs) {
+          var k = sort.k, d = sort.dir, str = cols.filter(function (c) { return c[0] === k; })[0][2];
+          return rs.slice().sort(function (a, b) { var x = a[k], y = b[k]; if (x == null) return 1; if (y == null) return -1; return (str ? String(x).localeCompare(String(y)) : (x - y)) * d; });
+        }
+        function render() {
+          if (!D) return;
+          var rs = rows(), cnt = {}, tp = 0, ta = 0;
+          rs.forEach(function (r) { cnt[r.cat] = (cnt[r.cat] || 0) + 1; tp += r.pk; ta += r.pa; });
+          $('rtStats').innerHTML = [['Paused accounts', rs.length], ['Moved from Revenue', cnt['Moved from Revenue'] || 0], ['HITS (original)', cnt['HITS (original)'] || 0], ['Hypercare', cnt['Hypercare'] || 0], ['Peak weekly spend (total)', inr(tp)], ['Peak monthly ARR (total)', num(ta)]].map(function (t) { return '<div class="dtile"><div class="dv">' + t[1] + '</div><div class="dl">' + t[0] + '</div></div>'; }).join('');
+          var h = '<thead><tr>' + cols.map(function (c) { return '<th data-k="' + c[0] + '" style="cursor:pointer;white-space:nowrap">' + c[1] + (sort.k === c[0] ? (sort.dir > 0 ? ' ↑' : ' ↓') : '') + '</th>'; }).join('') + '</tr></thead>';
+          var b = sorted(rs).map(function (r) { return '<tr><td>' + esc(r.cat) + '</td><td>' + esc(r.i) + '</td><td>' + esc(r.n) + '</td><td>' + esc(r.gl) + '</td><td>' + esc(r.gm) + '</td><td>' + inr(r.pk) + '</td><td>' + esc(r.pkw || '—') + '</td><td>' + num(r.pa) + '</td><td>' + mlabel(r.pam) + '</td><td>' + num(r.ca) + '</td><td>' + esc(r.lw || '—') + '</td><td>' + (r.dsl == null ? '—' : r.dsl) + '</td></tr>'; }).join('');
+          $('rtTbl').innerHTML = h + '<tbody>' + (b || '<tr><td colspan="12">No accounts match.</td></tr>') + '</tbody>';
+          Array.prototype.forEach.call($('rtTbl').querySelectorAll('th'), function (th) { th.addEventListener('click', function () { var k = th.dataset.k; if (sort.k === k) sort.dir = -sort.dir; else { sort.k = k; sort.dir = 1; } render(); }); });
+        }
+        Array.prototype.forEach.call(document.querySelectorAll('.rtcat'), function (b) { b.addEventListener('click', function () { catf = b.dataset.c; gmf = ''; glf = ''; Array.prototype.forEach.call(document.querySelectorAll('.rtcat'), function (x) { x.setAttribute('aria-pressed', String(x === b)); }); fill(); render(); }); });
+        $('rtGM').addEventListener('change', function () { gmf = this.value; render(); });
+        $('rtGL').addEventListener('change', function () { glf = this.value; render(); });
+        $('rtDl').addEventListener('click', function () {
+          if (!D) return;
+          var head = cols.map(function (c) { return c[1]; });
+          var lines = [head].concat(sorted(rows()).map(function (r) { return [r.cat, r.i, r.n, r.gl, r.gm, r.pk, r.pkw || '', r.pa, mlabel(r.pam), r.ca, r.lw || '', r.dsl == null ? '' : r.dsl]; }));
+          var csv = lines.map(function (l) { return l.map(function (x) { x = String(x == null ? '' : x); return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }).join(','); }).join('\n');
+          var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'retention-recovery-' + new Date().toISOString().slice(0, 10) + '.csv'; document.body.appendChild(a); a.click(); a.remove();
+        });
+        fetch('/api/data?set=retention')
+          .then(function (r) { if (!r.ok) throw new Error('No retention data yet. It appears after the next full refresh.'); return r.json(); })
+          .then(function (d) { D = d; prep(); fill(); $('rtAsof').textContent = 'Updated ' + new Date(d.generated_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }) + ' IST. Refreshes once a day, at 11 am IST.'; render(); })
+          .catch(function (e) { $('rtAsof').textContent = String(e.message || e); });
+      })();
+      </script>
+    </div>
   </div>
 </div>
 <script>
@@ -944,9 +1016,9 @@ setInterval(load, 15 * 60 * 1000);
   var scw = $('scPane') && $('scPane').querySelector('.wrap');
   if (scw) while (scw.firstChild) $('upSc').appendChild(scw.firstChild);
   function setSec(s) {
-    $('upMain').hidden = s === 'sc'; $('upSc').hidden = s !== 'sc';
+    $('upMain').hidden = s === 'sc' || s === 'rt'; $('upSc').hidden = s !== 'sc'; $('upRt').hidden = s !== 'rt';
     document.querySelectorAll('.upsec').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.s === s ? 'true' : 'false'); });
-    try { history.replaceState(null, '', s === 'sc' ? '#scaling' : '#scaleup'); } catch (e) {}
+    try { history.replaceState(null, '', s === 'sc' ? '#scaling' : s === 'rt' ? '#retention' : '#scaleup'); } catch (e) {}
   }
   document.querySelectorAll('.upsec').forEach(function (b) { b.addEventListener('click', function () { setSec(b.dataset.s); }); });
   var panes = ['tsPane', 'arrPane', 'mgmtPane', 'npsPane', 'scPane', 'suPane', 'flPane'], btns = ['tabTS', 'tabARR', 'tabMgmt', 'tabNps', 'tabScale', 'tabStand', 'tabFlag'];
