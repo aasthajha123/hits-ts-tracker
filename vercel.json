@@ -1,11 +1,277 @@
 {
   "functions": {
-    "api/refresh.js": { "maxDuration": 300, "includeFiles": "sql/**" }
+    "api/refresh.js": {
+      "maxDuration": 300,
+      "includeFiles": "sql/**"
+    }
   },
+  "headers": [
+    {
+      "source": "/data/(.*)",
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        }
+      ]
+    },
+    {
+      "source": "/api/data",
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        }
+      ]
+    },
+    {
+      "source": "/arr/data.json",
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        }
+      ]
+    },
+    {
+      "source": "/data.json",
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        }
+      ]
+    }
+  ],
   "rewrites": [
-    { "source": "/arr/data.json", "destination": "/api/data?set=arr" },
-    { "source": "/data.json", "destination": "/api/data?set=arr" },
-    { "source": "/arr", "destination": "https://hits-arr-vs-target.vercel.app/" },
-    { "source": "/arr/", "destination": "https://hits-arr-vs-target.vercel.app/" }
+    {
+      "source": "/arr/data.json",
+      "destination": "/data/arr.json"
+    },
+    {
+      "source": "/data.json",
+      "destination": "/data/arr.json"
+    },
+    {
+      "source": "/arr",
+      "destination": "https://hits-arr-vs-target.vercel.app/"
+    },
+    {
+      "source": "/arr/",
+      "destination": "https://hits-arr-vs-target.vercel.app/"
+    },
+    {
+      "source": "/api/data",
+      "has": [
+        {
+          "type": "query",
+          "key": "set",
+          "value": "standupg"
+        }
+      ],
+      "destination": "/data/standupg.json"
+    },
+    {
+      "source": "/api/data",
+      "has": [
+        {
+          "type": "query",
+          "key": "set",
+          "value": "standupr"
+        }
+      ],
+      "destination": "/data/standupr.json"
+    },
+    {
+      "source": "/api/data",
+      "has": [
+        {
+          "type": "query",
+          "key": "set",
+          "value": "standup"
+        }
+      ],
+      "destination": "/data/standup.json"
+    },
+    {
+      "source": "/api/data",
+      "has": [
+        {
+          "type": "query",
+          "key": "set",
+          "value": "diwali2"
+        }
+      ],
+      "destination": "/data/diwali2.json"
+    },
+    {
+      "source": "/api/data",
+      "has": [
+        {
+          "type": "query",
+          "key": "set",
+          "value": "diwali"
+        }
+      ],
+      "destination": "/data/diwali.json"
+    },
+    {
+      "source": "/api/data",
+      "has": [
+        {
+          "type": "query",
+          "key": "set",
+          "value": "arrdaily_r"
+        }
+      ],
+      "destination": "/data/arrdaily_r.json"
+    },
+    {
+      "source": "/api/data",
+      "has": [
+        {
+          "type": "query",
+          "key": "set",
+          "value": "arrdaily"
+        }
+      ],
+      "destination": "/data/arrdaily.json"
+    },
+    {
+      "source": "/api/data",
+      "has": [
+        {
+          "type": "query",
+          "key": "set",
+          "value": "arr"
+        }
+      ],
+      "destination": "/data/arr.json"
+    },
+    {
+      "source": "/api/data",
+      "has": [
+        {
+          "type": "query",
+          "key": "set",
+          "value": "mgmt_r"
+        }
+      ],
+      "destination": "/data/mgmt_r.json"
+    },
+    {
+      "source": "/api/data",
+      "has": [
+        {
+          "type": "query",
+          "key": "set",
+          "value": "mgmt"
+        }
+      ],
+      "destination": "/data/mgmt.json"
+    },
+    {
+      "source": "/api/data",
+      "has": [
+        {
+          "type": "query",
+          "key": "set",
+          "value": "nps_r"
+        }
+      ],
+      "destination": "/data/nps_r.json"
+    },
+    {
+      "source": "/api/data",
+      "has": [
+        {
+          "type": "query",
+          "key": "set",
+          "value": "nps"
+        }
+      ],
+      "destination": "/data/nps.json"
+    },
+    {
+      "source": "/api/data",
+      "has": [
+        {
+          "type": "query",
+          "key": "set",
+          "value": "data_r"
+        }
+      ],
+      "destination": "/data/data_r.json"
+    },
+    {
+      "source": "/api/data",
+      "has": [
+        {
+          "type": "query",
+          "key": "set",
+          "value": "flagging_r"
+        }
+      ],
+      "destination": "/data/flagging_r.json"
+    },
+    {
+      "source": "/api/data",
+      "has": [
+        {
+          "type": "query",
+          "key": "set",
+          "value": "flagging"
+        }
+      ],
+      "destination": "/data/flagging.json"
+    },
+    {
+      "source": "/api/data",
+      "has": [
+        {
+          "type": "query",
+          "key": "set",
+          "value": "cohorts"
+        }
+      ],
+      "destination": "/data/cohorts.json"
+    },
+    {
+      "source": "/api/data",
+      "has": [
+        {
+          "type": "query",
+          "key": "set",
+          "value": "scaling"
+        }
+      ],
+      "destination": "/data/scaling.json"
+    },
+    {
+      "source": "/api/data",
+      "has": [
+        {
+          "type": "query",
+          "key": "set",
+          "value": "scaleup"
+        }
+      ],
+      "destination": "/data/scaleup.json"
+    },
+    {
+      "source": "/api/data",
+      "has": [
+        {
+          "type": "query",
+          "key": "set",
+          "value": "retention"
+        }
+      ],
+      "destination": "/data/retention.json"
+    },
+    {
+      "source": "/api/data",
+      "destination": "/data/data.json"
+    }
   ]
 }
