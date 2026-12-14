@@ -92,10 +92,12 @@ ysm AS (
 ysp AS (
   SELECT CAST(f.seller_id AS STRING) seller_id,
     SUM(IF(DATE(f.spend_date, 'Asia/Kolkata') = DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY), f.spend, 0)) sp,
-    SUM(IF(DATE(f.spend_date, 'Asia/Kolkata') = CURRENT_DATE('Asia/Kolkata'), f.spend, 0)) tsp
+    SUM(IF(DATE(f.spend_date, 'Asia/Kolkata') = CURRENT_DATE('Asia/Kolkata'), f.spend, 0)) tsp,
+    SUM(IF(DATE(f.spend_date, 'Asia/Kolkata') BETWEEN DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 3 DAY) AND DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY), f.spend, 0)) sp3,
+    SUM(IF(DATE(f.spend_date, 'Asia/Kolkata') BETWEEN DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 7 DAY) AND DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY), f.spend, 0)) sp7
   FROM `fb_marketings.fb_marketing_insights` f JOIN ids ON ids.sid = CAST(f.seller_id AS STRING)
   WHERE f.breakdown_key IS NULL
-    AND f.spend_date >= TIMESTAMP(DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 3 DAY))
+    AND f.spend_date >= TIMESTAMP(DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 8 DAY))
   GROUP BY 1
 ),
 arr AS (
@@ -103,6 +105,24 @@ arr AS (
   FROM `analytics.seller_wise_day_wise_arr_frm_jan25` JOIN ids ON ids.sid = CAST(seller_id AS STRING)
   WHERE date = DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY)
   GROUP BY 1
+),
+-- S/GMV: Meta spend (pre-tax, fb_marketing_insights) divided by order GMV (nushop.orderitems, the same definition as the Management board / question 10773) over the last 3 and 7 complete days (today excluded). Breakeven S/GMV = analytics.fb_seller_breakeven.breakeven_0_perc; the 84.75 default (no cost data) and zeros are treated as missing.
+gmvd AS (
+  SELECT CAST(oi.seller_id AS STRING) seller_id,
+    SUM(IF(DATE(oi.createdat, 'Asia/Kolkata') >= DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 3 DAY), oi.selling_price * oi.quantity + oi.cod_charge + oi.delivery_fees - oi.total_discount, 0)) g3,
+    SUM(oi.selling_price * oi.quantity + oi.cod_charge + oi.delivery_fees - oi.total_discount) g7
+  FROM `nushop.orderitems` oi JOIN ids ON ids.sid = CAST(oi.seller_id AS STRING)
+  WHERE oi.createdat >= TIMESTAMP(DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 9 DAY))
+    AND DATE(oi.createdat, 'Asia/Kolkata') >= DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 7 DAY)
+    AND DATE(oi.createdat, 'Asia/Kolkata') <= DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY)
+    AND oi.seller_last_status NOT IN ('initiated', 'enqueued', 'invalid')
+    AND oi.awb_no != 'None'
+    AND oi.in_house_status != 'awb_expired'
+  GROUP BY 1
+),
+bev AS (
+  SELECT CAST(seller_id AS STRING) seller_id, IF(breakeven_0_perc > 0 AND breakeven_0_perc < 84, breakeven_0_perc, NULL) b0
+  FROM `analytics.fb_seller_breakeven`
 )
 SELECT b.seller_id, TRIM(s.display_name) name, b.gl, b.gm, b.src,
   ROUND(p.p1, 1) p1, ROUND(p.p2, 1) p2,
@@ -112,6 +132,7 @@ SELECT b.seller_id, TRIM(s.display_name) name, b.gl, b.gm, b.src,
   CAST(ROUND(IFNULL(y.tsp, 0)) AS INT64) tsp,
   CAST(ROUND(bd.budget) AS INT64) yb,
   CAST(ROUND(IFNULL(sm.sp_same, 0)) AS INT64) ysm,
+  ROUND(100 * SAFE_DIVIDE(y.sp3, g.g3), 1) s3, ROUND(100 * SAFE_DIVIDE(y.sp7, g.g7), 1) s7, ROUND(bv.b0, 1) be,
   hc.c hs, FORMAT_DATETIME('%H:%M', bs.h) btime,
   EXTRACT(ISOWEEK FROM wk.m1) w1, EXTRACT(ISOWEEK FROM wk.m2) w2
 FROM base b
@@ -125,3 +146,5 @@ LEFT JOIN byd bd ON bd.seller_id = b.seller_id
 LEFT JOIN ysm sm ON sm.seller_id = b.seller_id
 LEFT JOIN arr a ON a.seller_id = b.seller_id
 LEFT JOIN ysp y ON y.seller_id = b.seller_id
+LEFT JOIN gmvd g ON g.seller_id = b.seller_id
+LEFT JOIN bev bv ON bv.seller_id = b.seller_id
