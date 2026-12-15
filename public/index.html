@@ -584,7 +584,7 @@ setInterval(load, 15 * 60 * 1000);
 
   var D = null, loading = false, src = 'standup', cache = {}, view = 'gl', gmf = '', hc = 'with', sort = { k: 'gm', dir: 1 }, open = {};
   function hcOk(r) { return hc === 'with' || r.gm !== 'Anshika Satpathy'; }
-  var cols = [['gl', 'GL', 1], ['gm', 'GM', 1], ['assigned', 'Total accounts assigned', 0], ['y_live', 'Accounts spent yesterday', 0], ['spend3500', 'Total active accounts (3.5k+ spend/week)', 0], ['y_pct', 'Yesterday S/live', 0], ['t_live', 'Today\'s spending accounts', 0], ['t_pct', 'Today\'s S/live', 0], ['paused', 'Paused accounts (2+ days)', 0], ['arr_y', 'Yesterday ARR', 0], ['calls', 'CRM calls attempted', 0]];
+  var cols = [['gl', 'GL', 1], ['gm', 'GM', 1], ['assigned', 'Total accounts assigned', 0], ['y_live', 'Accounts spent yesterday', 0], ['spend3500', 'Total active accounts (3.5k+ spend/week)', 0], ['y_pct', 'Yesterday S/live', 0], ['t_live', 'Today\'s spending accounts', 0], ['t_pct', 'Today\'s S/live', 0], ['paused', 'Paused accounts (2+ days)', 0], ['bh', 'Bucket health (BH)', 0], ['bebh', 'Breakeven BH', 0], ['arr_y', 'Yesterday ARR', 0], ['calls', 'CRM calls attempted', 0]];
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function nf(v) { return v == null ? '—' : Math.round(v).toLocaleString('en-IN'); }
   function pc(n, d) { return d > 0 ? Math.round(100 * n / d) + '%' : '—'; }
@@ -594,19 +594,19 @@ setInterval(load, 15 * 60 * 1000);
     var m = {};
     src.forEach(function (r) {
       var key = view === 'gm' ? r.gm : r.gl + '||' + r.gm;
-      var o = m[key] || (m[key] = { key: key, gl: view === 'gm' ? '—' : r.gl, gm: r.gm, assigned: 0, spend3500: 0, y_live: 0, t_live: 0, arr_y: 0, paused: 0, calls: 0, called: 0 });
-      ['assigned', 'spend3500', 'y_live', 't_live', 'arr_y', 'paused', 'calls', 'called'].forEach(function (k) { o[k] += r[k] || 0; });
+      var o = m[key] || (m[key] = { key: key, gl: view === 'gm' ? '—' : r.gl, gm: r.gm, assigned: 0, spend3500: 0, y_live: 0, t_live: 0, arr_y: 0, paused: 0, calls: 0, called: 0, bh_den: 0, bh_num: 0, be_num: 0 });
+      ['assigned', 'spend3500', 'y_live', 't_live', 'arr_y', 'paused', 'calls', 'called', 'bh_den', 'bh_num', 'be_num'].forEach(function (k) { o[k] += r[k] || 0; });
     });
-    return Object.keys(m).map(function (k) { var o = m[k]; o.y_pct = o.assigned ? o.y_live / o.assigned : null; o.t_pct = o.assigned ? o.t_live / o.assigned : null; return o; });
+    return Object.keys(m).map(function (k) { var o = m[k]; o.y_pct = o.assigned ? o.y_live / o.assigned : null; o.t_pct = o.assigned ? o.t_live / o.assigned : null; o.bh = o.bh_den ? o.bh_num / o.bh_den : null; o.bebh = o.bh_den ? o.be_num / o.bh_den : null; return o; });
   }
   function detail(r) {
     var accs = (D.accounts || []).filter(function (a) { return view === 'gm' ? a.gm === r.gm : (a.gl === r.gl && a.gm === r.gm); }).sort(function (a, b) { return b.s7 - a.s7; });
     function yn(v) { return '<td class="' + (v ? 'su-g' : 'su-r') + '">' + (v ? 'Yes' : 'No') + '</td>'; }
-    var t = '<tr class="sudet"><td colspan="' + cols.length + '" style="padding:6px 10px"><table class="dw"><thead><tr><th class="l">Seller ID</th><th class="l">Seller name</th><th>Spend last 7 days</th><th>Spent yesterday</th><th>Spent today</th><th>Live yesterday</th><th>Live today</th><th>Status</th><th>Yesterday ARR</th><th>CRM calls</th></tr></thead><tbody>';
+    var t = '<tr class="sudet"><td colspan="' + cols.length + '" style="padding:6px 10px"><table class="dw"><thead><tr><th class="l">Seller ID</th><th class="l">Seller name</th><th>Spend last 7 days</th><th>Spent yesterday</th><th>Spent today</th><th>Live yesterday</th><th>Live today</th><th>Status</th><th>W-1 spend</th><th>W-1 P&amp;L %</th><th>Yesterday ARR</th><th>CRM calls</th></tr></thead><tbody>';
     accs.forEach(function (a) {
-      t += '<tr><td class="l id">' + esc(a.i) + '</td><td class="l">' + esc(a.n) + '</td><td>' + nf(a.s7) + '</td><td>' + nf(a.ys) + '</td><td>' + nf(a.ts) + '</td>' + yn(a.ys > 10) + yn(a.ts > 10) + '<td>' + (a.p ? 'Paused 2+ days' : a.s7 >= 3500 ? 'Active (3.5k+)' : '—') + '</td><td>' + nf(a.arr) + '</td><td>' + nf(a.c) + '</td></tr>';
+      t += '<tr><td class="l id">' + esc(a.i) + '</td><td class="l">' + esc(a.n) + '</td><td>' + nf(a.s7) + '</td><td>' + nf(a.ys) + '</td><td>' + nf(a.ts) + '</td>' + yn(a.ys > 10) + yn(a.ts > 10) + '<td>' + (a.p ? 'Paused 2+ days' : a.s7 >= 3500 ? 'Active (3.5k+)' : '—') + '</td><td>' + nf(a.w1) + '</td><td class="' + (a.w1 >= 3000 && a.wp != null ? (a.wp >= 5 ? 'su-g' : a.wp > 0 ? 'su-y' : 'su-r') : '') + '">' + (a.wp == null ? '—' : a.wp + '%') + '</td><td>' + nf(a.arr) + '</td><td>' + nf(a.c) + '</td></tr>';
     });
-    if (!accs.length) t += '<tr><td class="l" colspan="10">No accounts.</td></tr>';
+    if (!accs.length) t += '<tr><td class="l" colspan="12">No accounts.</td></tr>';
     return t + '</tbody></table></td></tr>';
   }
   var tile = '';
@@ -629,7 +629,7 @@ setInterval(load, 15 * 60 * 1000);
     document.querySelector('label[for="suGM"]').textContent = src === 'standupg' ? 'Meta GM' : 'GM';
     if (src === 'standupg') { $('suList').innerHTML = ''; return renderG(); }
     var rows = rowsFor();
-    var T = { assigned: 0, spend3500: 0, y_live: 0, t_live: 0, arr_y: 0, paused: 0, calls: 0, called: 0 };
+    var T = { assigned: 0, spend3500: 0, y_live: 0, t_live: 0, arr_y: 0, paused: 0, calls: 0, called: 0, bh_den: 0, bh_num: 0, be_num: 0 };
     rows.forEach(function (r) { for (var k in T) T[k] += r[k]; });
     rows.sort(function (a, b) {
       var x = a[sort.k], y = b[sort.k];
@@ -637,7 +637,7 @@ setInterval(load, 15 * 60 * 1000);
       if (typeof x === 'string') return sort.dir * x.localeCompare(y) || a.gl.localeCompare(b.gl);
       return sort.dir * (x - y);
     });
-    $('suStats').innerHTML = [['Assigned accounts', nf(T.assigned), (src === 'standupg' ? 'HIT2 accounts' : src === 'standupr' ? 'Moved from Revenue' : 'HITS, no good-seller tag')], ['Spending (3,500/week)', nf(T.spend3500), pc(T.spend3500, T.assigned) + ' of assigned'], ['Yesterday S/live', pc(T.y_live, T.assigned), nf(T.y_live) + ' accounts spent over ₹10'], ['Today S/live', pc(T.t_live, T.assigned), nf(T.t_live) + ' accounts so far'], ['Yesterday ARR', nf(T.arr_y), 'arr_overall'], ['Paused today', nf(accsF().filter(TILES.pt).length), 'Spent yesterday, not yet today. Click for list', 'pt'], ['Paused accounts', nf(T.paused), 'Spent earlier, none yesterday. Click for list', 'pa'], ['CRM calls', nf(T.calls), nf(T.called) + ' accounts called yesterday. Click for list', 'cr']].map(function (a) {
+    $('suStats').innerHTML = [['Assigned accounts', nf(T.assigned), (src === 'standupg' ? 'HIT2 accounts' : src === 'standupr' ? 'Moved from Revenue' : 'HITS, no good-seller tag')], ['Spending (3,500/week)', nf(T.spend3500), pc(T.spend3500, T.assigned) + ' of assigned'], ['Yesterday S/live', pc(T.y_live, T.assigned), nf(T.y_live) + ' accounts spent over ₹10'], ['Today S/live', pc(T.t_live, T.assigned), nf(T.t_live) + ' accounts so far'], ['Bucket health (BH)', pc(T.bh_num, T.bh_den), nf(T.bh_num) + ' of ' + nf(T.bh_den) + ' accounts with W-1 spend 3k+ are at 5%+ P&L'], ['Breakeven BH', pc(T.be_num, T.bh_den), nf(T.be_num) + ' of ' + nf(T.bh_den) + ' accounts with W-1 spend 3k+ are above 0% P&L'], ['Yesterday ARR', nf(T.arr_y), 'arr_overall'], ['Paused today', nf(accsF().filter(TILES.pt).length), 'Spent yesterday, not yet today. Click for list', 'pt'], ['Paused accounts', nf(T.paused), 'Spent earlier, none yesterday. Click for list', 'pa'], ['CRM calls', nf(T.calls), nf(T.called) + ' accounts called yesterday. Click for list', 'cr']].map(function (a) {
       return '<div class="dtile' + (a[3] ? ' suclk' + (tile === a[3] ? ' suon' : '') + '" data-t="' + a[3] + '" role="button" tabindex="0' : '') + '"><div class="k">' + a[0] + '</div><div class="v">' + a[1] + '</div><div class="n">' + a[2] + '</div></div>';
     }).join('');
     renderList();
@@ -650,13 +650,14 @@ setInterval(load, 15 * 60 * 1000);
         var k = c[0];
         if (k === 'gl' || k === 'gm') { var tg = (k === (view === 'gm' ? 'gm' : 'gl') && !strong && D.accounts) ? '<span class="suex" data-key="' + esc(r.key) + '" role="button" tabindex="0">' + (open[r.key] ? '▾ ' : '▸ ') + '</span>' : ''; return '<td class="l">' + tg + b[0] + esc(r[k]) + b[1] + '</td>'; }
         if (k === 'y_pct' || k === 't_pct') { var pv = k === 'y_pct' ? r.y_live : r.t_live; return '<td class="' + band(pv, r.assigned) + '">' + b[0] + (r.assigned ? pc(pv, r.assigned) : '') + b[1] + '</td>'; }
+        if (k === 'bh' || k === 'bebh') { var bn = k === 'bh' ? r.bh_num : r.be_num; return '<td>' + b[0] + (r.bh_den ? pc(bn, r.bh_den) : '—') + b[1] + (r.bh_den ? '<small class="pr">' + nf(bn) + ' / ' + nf(r.bh_den) + '</small>' : '') + '</td>'; }
         if (k === 'calls') return '<td>' + b[0] + nf(r.calls) + b[1] + '<small class="pr">' + nf(r.called) + ' accounts</small></td>';
         return '<td>' + b[0] + nf(r[k]) + b[1] + '</td>';
       }).join('') + '</tr>';
     }
     rows.forEach(function (r) { h += line(r, false); if (open[r.key]) h += detail(r); });
     if (!rows.length) h += '<tr><td class="l" colspan="' + cols.length + '">No data.</td></tr>';
-    else h += line({ gl: 'Total', gm: '', assigned: T.assigned, spend3500: T.spend3500, y_live: T.y_live, t_live: T.t_live, arr_y: T.arr_y, paused: T.paused, calls: T.calls, called: T.called }, true);
+    else h += line({ gl: 'Total', gm: '', assigned: T.assigned, spend3500: T.spend3500, y_live: T.y_live, t_live: T.t_live, arr_y: T.arr_y, paused: T.paused, calls: T.calls, called: T.called, bh_den: T.bh_den, bh_num: T.bh_num, be_num: T.be_num }, true);
     $('suTbl').innerHTML = h + '</tbody>';
   }
   var gcols = [['gl', 'Google GL', 1], ['gm', 'Google GM', 1], ['mgl', 'Meta GL', 1], ['mgm', 'Meta GM', 1], ['sellers', 'Total assigned accounts', 0], ['ysp', 'Yesterday spends (₹)', 0], ['s35', 'Total active accounts (3.5k+ spend/week)', 0], ['y_pct', 'Yesterday S/live', 0], ['t_pct', 'Today\'s S/live', 0], ['paused', 'Paused accounts (2+ days)', 0]];
