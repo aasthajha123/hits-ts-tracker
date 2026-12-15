@@ -13,6 +13,10 @@ on:
         description: "Also rebuild the Google Standup (light refresh plus that one tab). Ignored when Full refresh is ticked."
         type: boolean
         default: false
+      macro:
+        description: "Also rebuild the Macro view (light refresh plus that one tab, for both HITS and Moved from Revenue). Ignored when Full refresh is ticked."
+        type: boolean
+        default: false
 concurrency:
   group: refresh-data
   cancel-in-progress: false
@@ -31,6 +35,7 @@ jobs:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           FULL_RUN: ${{ inputs.full }}
           GOOGLE_RUN: ${{ inputs.google }}
+          MACRO_RUN: ${{ inputs.macro }}
         run: |
           H=$(date -u +%H)
           Q=""
@@ -38,6 +43,8 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$GOOGLE_RUN" = "true" ] && [ "$FULL_RUN" != "true" ]; then Q="tier=fast&google=1"; fi
           # The Google Standup refreshes twice a day: the 11:00 IST full run and the 15:00 IST run (09:30 UTC).
           if [ "$GITHUB_EVENT_NAME" = "schedule" ] && [ "$H" = "09" ]; then Q="tier=fast&google=1"; fi
+          # The Macro view is rebuilt by the 11:00 IST full run, or on demand with the Macro box ticked.
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$MACRO_RUN" = "true" ] && [ "$FULL_RUN" != "true" ]; then Q="${Q:-tier=fast}&macro=1"; fi
           echo "tier: ${Q:-full}"
           code=$(curl --silent --show-error --max-time 320 -o out.ndjson -w "%{http_code}" -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/refresh?$Q")
           echo "HTTP $code"
@@ -48,10 +55,12 @@ jobs:
           APP_URL: ${{ secrets.APP_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           FULL_RUN: ${{ inputs.full }}
+          MACRO_RUN: ${{ inputs.macro }}
         run: |
           H=$(date -u +%H)
           Q=""
           if { [ "$GITHUB_EVENT_NAME" = "schedule" ] && [ "$H" -gt 6 ]; } || { [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$FULL_RUN" != "true" ]; }; then Q="&tier=fast"; fi
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$MACRO_RUN" = "true" ] && [ "$FULL_RUN" != "true" ]; then Q="&tier=fast&macro=1"; fi
           echo "tier: ${Q:-full}"
           code=$(curl --silent --show-error --max-time 320 -o out_r.ndjson -w "%{http_code}" -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/refresh?part=r$Q")
           echo "HTTP $code"
