@@ -72,7 +72,7 @@ fl AS (
   FROM f
 )
 SELECT l.seller_id, TRIM(l.seller_name) name, m.gl_id, m.gm_id, m.mgl_id, m.mgm_id,
-  ROUND(l.y_sp, 2) y_amt, ROUND(l.mg7, 2) mg7, IF(l.was_live = 1 AND l.y_sp <= 10 AND l.d2_sp <= 10, 1, 0) paused,
+  ROUND(l.y_sp, 2) y_amt, ROUND(l.t_sp, 2) t_amt, ROUND(l.mg7, 2) mg7, IF(l.was_live = 1 AND l.y_sp <= 10 AND l.d2_sp <= 10, 1, 0) paused,
   IF(l.golive_date IS NOT NULL, 1, 0) golive, l.y_live, IF(l.y_live = 1 AND l.y_sp > 0, 1, 0) y_spend,
   l.t_live, IF(l.t_live = 1 AND l.t_sp > 0, 1, 0) t_spend
 FROM fl l
