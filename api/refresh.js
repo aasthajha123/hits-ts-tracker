@@ -159,7 +159,13 @@ async function managerNames(headers, ids) {
 }
 
 // The same dashboards for the accounts moved from Revenue: each HITS query is reused with its HITS account list swapped for the list in sql/revenue_sellers.tsv (GL and GM from that list). Run by the workflow as /api/refresh?part=r.
-async function refreshRevenue(headers, fast) {
+// Macro view: daily (spend, ARR, orders, budget) and weekly (BH, S/GMV, RTO, AOV, cancellation, logistics) totals for one account list. runFn(file) runs a sql/ file for that list.
+async function macroBuild(runFn) {
+  const [daily, weekly] = await Promise.all([runFn('macro_daily.sql'), runFn('macro_weekly.sql')]);
+  return { generated_at: new Date().toISOString(), daily, weekly };
+}
+
+async function refreshRevenue(headers, fast, macroOn) {
   const sql = sqlRaw; // the revenue runs swap the HITS list for the revenue list themselves, so they read the queries unchanged
   const out = {};
   const putJson = (path, obj) => put(path, JSON.stringify(obj), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
@@ -218,6 +224,12 @@ async function refreshRevenue(headers, fast) {
     await putJson('ts-tracker/nps_r.json', npsR);
     out.nps = { entities: npsR.entities.length, gls_with_sellers: npsR.sellers.length, asof: npsR.asof };
   } catch (e) { console.error(e); out.nps = { error: String(e.message || e).slice(0, 300) }; }
+  try {
+    if (fast && !macroOn) throw new Error('skipped (fast run)');
+    const m = await macroBuild((f) => run(f));
+    await putJson('ts-tracker/macro_r.json', m);
+    out.macro = { daily: m.daily.length, weekly: m.weekly.length };
+  } catch (e) { console.error(e); out.macro = { error: String(e.message || e).slice(0, 300) }; }
   return out;
 }
 
@@ -240,7 +252,7 @@ export default async function handler(req, res) {
     await loadDynamicRevenue(headers);
     // Fast runs (tier=fast) skip the slow-changing, heavy datasets; the first run of the day does everything.
     const fast = !!(req.query && req.query.tier === 'fast');
-    if (req.query && req.query.part === 'r') { emitLine({ summary: { ok: true, revenue: await refreshRevenue(headers, fast) } }); return res.end(); }
+    if (req.query && req.query.part === 'r') { emitLine({ summary: { ok: true, revenue: await refreshRevenue(headers, fast, !!(req.query && req.query.macro === '1')) } }); return res.end(); }
     const [meta, sellers, priority] = await Promise.all([
       runQuery(headers, sql('meta.sql')),
       runQuery(headers, sql('sellers.sql')),
@@ -479,6 +491,17 @@ export default async function handler(req, res) {
       console.error(gErr);
       sugInfo = { error: String(gErr.message || gErr) };
     }
+    // Macro view (1k-5k HITS): daily and weekly totals. Built by full runs, or by a light run with macro=1. Own try/catch.
+    let macroInfo = null;
+    try {
+      if (fast && !(req.query && req.query.macro === '1')) throw new Error('skipped (fast run)');
+      const mac = await macroBuild((f) => runQuery(headers, sql(f)));
+      await put('ts-tracker/macro.json', JSON.stringify(mac));
+      macroInfo = { daily: mac.daily.length, weekly: mac.weekly.length };
+    } catch (mErr) {
+      console.error(mErr);
+      macroInfo = { error: String(mErr.message || mErr).slice(0, 300) };
+    }
     // Diwali Pause recovery: Meta budgets and spend for the sellers paused over Diwali. The 26 Oct budget is fixed history, so it is fetched once and cached in Blob. Own try/catch.
     const dpRun = async (dpFile, dpOut, dpC1, dpC2) => {
     try {
@@ -602,7 +625,7 @@ export default async function handler(req, res) {
       console.error(nErr);
       npsInfo = { error: String(nErr.message || nErr) };
     }
-    emitLine({ summary: { ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, scaling: scInfo, flagging: flInfo, standup: suInfo, standup_r: surInfo, scaleup: upInfo, retention: retInfo, standupg: sugInfo, diwali: dpInfo, diwali2: dpInfo2, nps: npsInfo, url: blob.url } });
+    emitLine({ summary: { ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, scaling: scInfo, flagging: flInfo, standup: suInfo, standup_r: surInfo, scaleup: upInfo, retention: retInfo, standupg: sugInfo, macro: macroInfo, diwali: dpInfo, diwali2: dpInfo2, nps: npsInfo, url: blob.url } });
     return res.end();
   } catch (err) {
     console.error(err);
