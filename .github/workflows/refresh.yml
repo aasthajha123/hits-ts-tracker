@@ -1,7 +1,7 @@
 name: Refresh TS data
 on:
   schedule:
-    # 11:00, 13:00, 15:00, 17:00 and 19:00 IST. The first run of the day (11:00 IST) refreshes everything; the later runs skip the slow-changing, heavy datasets (tier=fast) to save Metabase data. A manual run is light too unless you tick Full refresh.
+    # 11:00, 13:00, 15:00, 17:00 and 19:00 IST. The first run of the day (11:00 IST) refreshes everything, and the 15:00 IST run also refreshes the Google Standup; the other runs skip the slow-changing, heavy datasets (tier=fast) to save Metabase data. A manual run is light too unless you tick Full refresh.
     - cron: "30 5,7,9,11,13 * * *"
   workflow_dispatch:
     inputs:
@@ -30,6 +30,8 @@ jobs:
           H=$(date -u +%H)
           Q=""
           if { [ "$GITHUB_EVENT_NAME" = "schedule" ] && [ "$H" -gt 6 ]; } || { [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$FULL_RUN" != "true" ]; }; then Q="tier=fast"; fi
+          # The Google Standup refreshes twice a day: the 11:00 IST full run and the 15:00 IST run (09:30 UTC).
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ] && [ "$H" = "09" ]; then Q="tier=fast&google=1"; fi
           echo "tier: ${Q:-full}"
           code=$(curl --silent --show-error --max-time 320 -o out.ndjson -w "%{http_code}" -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/refresh?$Q")
           echo "HTTP $code"
