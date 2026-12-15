@@ -1,9 +1,14 @@
 name: Refresh TS data
 on:
   schedule:
-    # 11:00, 13:00, 15:00, 17:00 and 19:00 IST. The first run of the day (11:00 IST) refreshes everything; the later runs skip the slow-changing, heavy datasets (tier=fast) to save Metabase data.
+    # 11:00, 13:00, 15:00, 17:00 and 19:00 IST. The first run of the day (11:00 IST) refreshes everything; the later runs skip the slow-changing, heavy datasets (tier=fast) to save Metabase data. A manual run is light too unless you tick Full refresh.
     - cron: "30 5,7,9,11,13 * * *"
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      full:
+        description: "Full refresh (all tabs, heavy on Metabase data). Leave unticked for the light refresh."
+        type: boolean
+        default: false
 concurrency:
   group: refresh-data
   cancel-in-progress: false
@@ -20,10 +25,11 @@ jobs:
         env:
           APP_URL: ${{ secrets.APP_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          FULL_RUN: ${{ inputs.full }}
         run: |
           H=$(date -u +%H)
           Q=""
-          if [ "$GITHUB_EVENT_NAME" = "schedule" ] && [ "$H" -gt 6 ]; then Q="tier=fast"; fi
+          if { [ "$GITHUB_EVENT_NAME" = "schedule" ] && [ "$H" -gt 6 ]; } || { [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$FULL_RUN" != "true" ]; }; then Q="tier=fast"; fi
           echo "tier: ${Q:-full}"
           code=$(curl --silent --show-error --max-time 320 -o out.ndjson -w "%{http_code}" -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/refresh?$Q")
           echo "HTTP $code"
@@ -33,10 +39,11 @@ jobs:
         env:
           APP_URL: ${{ secrets.APP_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          FULL_RUN: ${{ inputs.full }}
         run: |
           H=$(date -u +%H)
           Q=""
-          if [ "$GITHUB_EVENT_NAME" = "schedule" ] && [ "$H" -gt 6 ]; then Q="&tier=fast"; fi
+          if { [ "$GITHUB_EVENT_NAME" = "schedule" ] && [ "$H" -gt 6 ]; } || { [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$FULL_RUN" != "true" ]; }; then Q="&tier=fast"; fi
           echo "tier: ${Q:-full}"
           code=$(curl --silent --show-error --max-time 320 -o out_r.ndjson -w "%{http_code}" -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/refresh?part=r$Q")
           echo "HTTP $code"
