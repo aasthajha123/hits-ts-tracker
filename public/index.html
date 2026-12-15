@@ -2393,7 +2393,7 @@ setInterval(load, 15 * 60 * 1000);
     var asof = [H && H.generated_at, R && R.generated_at].filter(Boolean).sort().pop();
     $('mxAsof').textContent = asof ? 'Updated ' + new Date(asof).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }) + ' IST · ' + (last ? grp(last.assigned) : 0) + ' accounts in view' : '';
     renderKpi(); renderQ(); renderDetail(); renderBH(); renderCmp();
-    $('mxNote').innerHTML = 'Spends and ARR come from the day-wise ARR table (spends are Meta + Google, ARR is overall). Orders use the Scaling Opportunity filter (no invalid or unshipped orders). Budget is the Meta campaign and ad set daily budgets, the last hourly snapshot of each day. Weekly S/GMV = spend ÷ GMV, RTO = RTOs ÷ (RTOs + delivered), AOV = GMV ÷ shipped orders, cancellation = cancelled ÷ placed orders, logistics = logistics spend ÷ shipped orders. This view is independent of the HITS / Moved from Revenue switch above.';
+    $('mxNote').innerHTML = 'Spends and ARR come from the day-wise ARR table (spends are Meta + Google, ARR is overall). Orders use the Scaling Opportunity filter (no invalid or unshipped orders). Budget is the Meta campaign and ad set daily budgets, the last hourly snapshot of each day. Weekly S/GMV = spend ÷ GMV, RTO = RTOs ÷ (RTOs + delivered), AOV = GMV ÷ shipped orders, cancellation = cancelled ÷ placed orders, logistics = logistics spend ÷ shipped orders. This view always covers both groups; use the buttons at the top right to look at one.';
   }
   function load() {
     if (loading) return; loading = true; $('mxMsg').innerHTML = '';
@@ -2410,10 +2410,11 @@ setInterval(load, 15 * 60 * 1000);
     panes.forEach(function (id) { var p = $(id); if (p) p.hidden = true; });
     tabs.forEach(function (id) { var b = $(id); if (b) b.setAttribute('aria-pressed', 'false'); });
     $('mxPane').hidden = false; tM.setAttribute('aria-pressed', 'true');
+    if ($('acctSw')) $('acctSw').style.display = 'none'; // Macro covers both groups, so the HITS / Moved from Revenue switch is not shown here
     try { history.replaceState(null, '', '#macro'); } catch (e) {}
     if (!H && !R) load(); else renderAll();
   }
-  function hide() { $('mxPane').hidden = true; tM.setAttribute('aria-pressed', 'false'); }
+  function hide() { $('mxPane').hidden = true; tM.setAttribute('aria-pressed', 'false'); if ($('acctSw')) $('acctSw').style.display = 'flex'; }
   tM = $('tabMacro'); tM.addEventListener('click', show);
   tabs.forEach(function (id) { var b = $(id); if (b) b.addEventListener('click', hide); });
   $('mxSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; seg = b.dataset.s; Array.prototype.forEach.call($('mxSeg').children, function (x) { x.setAttribute('aria-pressed', String(x === b)); }); renderAll(); });
