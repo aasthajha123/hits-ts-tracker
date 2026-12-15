@@ -466,7 +466,7 @@ export default async function handler(req, res) {
         o.t_sp += n1(a.t_spend);
       });
       const sugRows = Object.values(sugMap);
-      const sugAccounts = sugAcc.map((a) => ({ i: a.seller_id, n: a.name, gl: a.gl, gm: a.gm, mgl: a.mgl, mgm: a.mgm, g: n1(a.golive), yl: n1(a.y_live), ys: n1(a.y_spend), tl: n1(a.t_live), ts: n1(a.t_spend), ya: Math.round(n1(a.y_amt)), s7: Math.round(n1(a.mg7)), p: n1(a.paused) }));
+      const sugAccounts = sugAcc.map((a) => ({ i: a.seller_id, n: a.name, gl: a.gl, gm: a.gm, mgl: a.mgl, mgm: a.mgm, g: n1(a.golive), yl: n1(a.y_live), ys: n1(a.y_spend), tl: n1(a.t_live), ts: n1(a.t_spend), ya: Math.round(n1(a.y_amt)), ta: Math.round(n1(a.t_amt)), s7: Math.round(n1(a.mg7)), p: n1(a.paused) }));
       await put('ts-tracker/standupg.json', JSON.stringify({ generated_at: new Date().toISOString(), rows: sugRows, accounts: sugAccounts }), {
         access: 'public',
         contentType: 'application/json',
