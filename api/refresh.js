@@ -20,7 +20,20 @@ const METABASE_DB_ID = Number(process.env.METABASE_DB_ID || 23);
 
 const sqlRaw = (name) => readFileSync(join(process.cwd(), 'sql', name), 'utf8');
 // Who counts as HITS (1k-5k): hit_master_data team = HITS and no good-seller tag, plus the accounts in sql/hits_extra.tsv (HITS in practice, not tagged so in the master data), minus every account in sql/revenue_sellers.tsv (moved from Revenue, which has its own dashboards).
-const idsIn = (file) => { try { return sqlRaw(file).split('\n').map((l) => l.replace(/\r$/, '').split('\t')[0].trim()).filter((x) => /^[0-9a-f]{24}$/.test(x)); } catch (e) { return []; } };
+// Accounts whose growth manager is Maloo Pratibha belong to Moved from Revenue: every refresh finds them (sql/pratibha.sql) and adds them to the list in sql/revenue_sellers.tsv.
+let DYN_REV = [];
+const revText = () => {
+  const base = sqlRaw('revenue_sellers.tsv');
+  const have = new Set(base.split('\n').map((l) => l.split('\t')[0].trim()));
+  return base.replace(/\s*$/, '\n') + DYN_REV.filter((x) => !have.has(x[0])).map((x) => x.join('\t')).join('\n') + '\n';
+};
+async function loadDynamicRevenue(headers) {
+  try {
+    const rows = await runQuery(headers, sqlRaw('pratibha.sql'));
+    DYN_REV = rows.filter((x) => /^[0-9a-f]{24}$/.test(String(x.seller_id))).map((x) => [x.seller_id, String(x.name || x.seller_id).replace(/[\t\r\n]+/g, ' ').trim(), x.gl, x.gm]);
+  } catch (e) { console.error(e); DYN_REV = []; }
+}
+const idsIn = (file) => { try { return (file === 'revenue_sellers.tsv' ? revText() : sqlRaw(file)).split('\n').map((l) => l.replace(/\r$/, '').split('\t')[0].trim()).filter((x) => /^[0-9a-f]{24}$/.test(x)); } catch (e) { return []; } };
 const idLit = (a) => a.length ? a.map((x) => "'" + x + "'").join(',') : "''";
 const sql = (name) => {
   const extra = idsIn('hits_extra.tsv'), moved = idsIn('revenue_sellers.tsv');
@@ -150,7 +163,7 @@ async function refreshRevenue(headers, fast) {
   const sql = sqlRaw; // the revenue runs swap the HITS list for the revenue list themselves, so they read the queries unchanged
   const out = {};
   const putJson = (path, obj) => put(path, JSON.stringify(obj), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
-  const rv = readFileSync(join(process.cwd(), 'sql', 'revenue_sellers.tsv'), 'utf8').split('\n').map((l) => l.replace(/\r$/, '').split('\t')).filter((a) => /^[0-9a-f]{24}$/.test((a[0] || '').trim()));
+  const rv = revText().split('\n').map((l) => l.replace(/\r$/, '').split('\t')).filter((a) => /^[0-9a-f]{24}$/.test((a[0] || '').trim()));
   const q = (s) => "'" + String(s || '').replace(/[^A-Za-z0-9 ._-]/g, '') + "'";
   const rows = rv.map((a) => '(' + q(a[0].trim()) + ', ' + q(a[2]) + ', ' + q(a[3]) + ')').join(', ');
   const LIST = "(SELECT r.seller_id AS seller_id, r.gl AS gl, r.gm AS gm, 2025 AS hit_year, 1 AS hit_month, 0 AS hit2, 'HITS' AS team, CAST(NULL AS STRING) AS good_seller FROM UNNEST(ARRAY<STRUCT<seller_id STRING, gl STRING, gm STRING>>[" + rows + "]) r)";
@@ -224,6 +237,7 @@ export default async function handler(req, res) {
   sink = (path, body) => { res.write('{"path":' + JSON.stringify(path) + ',"json":' + body + '}\n'); };
   try {
     const headers = await authHeaders();
+    await loadDynamicRevenue(headers);
     // Fast runs (tier=fast) skip the slow-changing, heavy datasets; the first run of the day does everything.
     const fast = !!(req.query && req.query.tier === 'fast');
     if (req.query && req.query.part === 'r') { emitLine({ summary: { ok: true, revenue: await refreshRevenue(headers, fast) } }); return res.end(); }
@@ -321,7 +335,7 @@ export default async function handler(req, res) {
       // Same logic for the accounts moved from Revenue: list and GL / GM from sql/revenue_sellers.tsv (not the manager table).
       let scRev = [], scRevErr = null;
       try {
-        const rvS = readFileSync(join(process.cwd(), 'sql', 'revenue_sellers.tsv'), 'utf8').split('\n').map((l) => l.replace(/\r$/, '').split('\t')).filter((a) => /^[0-9a-f]{24}$/.test((a[0] || '').trim()));
+        const rvS = revText().split('\n').map((l) => l.replace(/\r$/, '').split('\t')).filter((a) => /^[0-9a-f]{24}$/.test((a[0] || '').trim()));
         const q = (s) => "'" + String(s || '').replace(/[^A-Za-z0-9 ._-]/g, '') + "'";
         const rowsLit = rvS.map((a) => '(' + q(a[0].trim()) + ', ' + q(a[2]) + ', ' + q(a[3]) + ')').join(', ');
         scRev = await runQuery(headers, sql('scaling_r.sql').replace('__ROWS__', rowsLit));
@@ -368,7 +382,7 @@ export default async function handler(req, res) {
     // Standup for the accounts moved from Revenue (list and new GL / GM in sql/revenue_sellers.tsv). Same numbers and rollup as the HITS standup. Own try/catch.
     let surInfo = null;
     try {
-      const rv = readFileSync(join(process.cwd(), 'sql', 'revenue_sellers.tsv'), 'utf8').split('\n').map((l) => l.replace(/\r$/, '').split('\t')).filter((a) => /^[0-9a-f]{20,24}$/.test((a[0] || '').trim()));
+      const rv = revText().split('\n').map((l) => l.replace(/\r$/, '').split('\t')).filter((a) => /^[0-9a-f]{20,24}$/.test((a[0] || '').trim()));
       const lit = (s) => "'" + String(s || '').trim().replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
       const rvRows = rv.map((a) => '(' + lit(a[0]) + ', ' + lit(a[2]) + ', ' + lit(a[3]) + ')').join(', ');
       const surAcc = await runQuery(headers, sql('standup_r.sql').replace('__ROWS__', rvRows));
@@ -395,7 +409,7 @@ export default async function handler(req, res) {
     // Scaleup: moved-from-Revenue accounts plus the HITS standup accounts without hypercare (GM Anshika Satpathy), with P&L of the last two ISO weeks, current budget and ARR. Own try/catch.
     let upInfo = null;
     try {
-      const rv2 = readFileSync(join(process.cwd(), 'sql', 'revenue_sellers.tsv'), 'utf8').split('\n').map((l) => l.replace(/\r$/, '').split('\t')).filter((a) => /^[0-9a-f]{24}$/.test((a[0] || '').trim()));
+      const rv2 = revText().split('\n').map((l) => l.replace(/\r$/, '').split('\t')).filter((a) => /^[0-9a-f]{24}$/.test((a[0] || '').trim()));
       const lit2 = (s) => "'" + String(s || '').trim().replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
       const rvRows2 = rv2.map((a) => '(' + lit2(a[0]) + ', ' + lit2(a[2]) + ', ' + lit2(a[3]) + ')').join(', ');
       const upRaw = await runQuery(headers, sql('scaleup.sql').replace('__ROWS__', rvRows2));
@@ -411,7 +425,7 @@ export default async function handler(req, res) {
     let retInfo = null;
     try {
       if (fast) throw new Error('skipped (fast run)');
-      const rv3 = readFileSync(join(process.cwd(), 'sql', 'revenue_sellers.tsv'), 'utf8').split('\n').map((l) => l.replace(/\r$/, '').split('\t')).filter((a) => /^[0-9a-f]{24}$/.test((a[0] || '').trim()));
+      const rv3 = revText().split('\n').map((l) => l.replace(/\r$/, '').split('\t')).filter((a) => /^[0-9a-f]{24}$/.test((a[0] || '').trim()));
       const lit3 = (s) => "'" + String(s || '').trim().replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
       const rvRows3 = rv3.map((a) => '(' + lit3(a[0]) + ', ' + lit3(a[2]) + ', ' + lit3(a[3]) + ')').join(', ');
       const rtRaw = await runQuery(headers, sql('retention.sql').replace('__ROWS__', rvRows3));
