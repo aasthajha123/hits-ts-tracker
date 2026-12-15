@@ -220,7 +220,9 @@ function sortBy(rows, list) {
     if (an || bn) c = an && bn ? 0 : (an ? 1 : -1) * d;
     else if (typeof a === 'number' && typeof b === 'number') c = d * (a - b);
     else c = d * String(a).localeCompare(String(b));
-    return c || ((y.w1_spend || y.spend_7d || y.eligible || 0) - (x.w1_spend || x.spend_7d || x.eligible || 0));
+    if (c) return c;
+    if (list === 'pend' && x.ts_day === 'Mon' && y.ts_day === 'Mon') return (y.w1_sgmv || 0) - (x.w1_sgmv || 0); // Monday list: highest W-1 S/GMV first
+    return (y.w1_spend || y.spend_7d || y.eligible || 0) - (x.w1_spend || x.spend_7d || x.eligible || 0);
   });
 }
 function markHeads(list) {
