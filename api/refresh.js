@@ -18,7 +18,14 @@ const METABASE_API_KEY = process.env.METABASE_API_KEY;
 const MB_PASSWORD = process.env.Metabase_password || process.env.METABASE_PASSWORD;
 const METABASE_DB_ID = Number(process.env.METABASE_DB_ID || 23);
 
-const sql = (name) => readFileSync(join(process.cwd(), 'sql', name), 'utf8');
+const sqlRaw = (name) => readFileSync(join(process.cwd(), 'sql', name), 'utf8');
+// Who counts as HITS (1k-5k): hit_master_data team = HITS and no good-seller tag, plus the accounts in sql/hits_extra.tsv (HITS in practice, not tagged so in the master data), minus every account in sql/revenue_sellers.tsv (moved from Revenue, which has its own dashboards).
+const idsIn = (file) => { try { return sqlRaw(file).split('\n').map((l) => l.replace(/\r$/, '').split('\t')[0].trim()).filter((x) => /^[0-9a-f]{24}$/.test(x)); } catch (e) { return []; } };
+const idLit = (a) => a.length ? a.map((x) => "'" + x + "'").join(',') : "''";
+const sql = (name) => {
+  const extra = idsIn('hits_extra.tsv'), moved = idsIn('revenue_sellers.tsv');
+  return sqlRaw(name).replace(/WHERE UPPER\(team\) = 'HITS' AND good_seller IS NULL/g, () => "WHERE ((UPPER(team) = 'HITS' AND good_seller IS NULL) OR CAST(seller_id AS STRING) IN (" + idLit(extra) + ")) AND CAST(seller_id AS STRING) NOT IN (" + idLit(moved) + ")");
+};
 
 // A Metabase session lasts days, so it is reused between runs instead of logging in every time (each login attempt can feed the login throttle).
 // It is stored encrypted with a key derived from CRON_SECRET, so the public blob is useless without that secret.
@@ -140,6 +147,7 @@ async function managerNames(headers, ids) {
 
 // The same dashboards for the accounts moved from Revenue: each HITS query is reused with its HITS account list swapped for the list in sql/revenue_sellers.tsv (GL and GM from that list). Run by the workflow as /api/refresh?part=r.
 async function refreshRevenue(headers, fast) {
+  const sql = sqlRaw; // the revenue runs swap the HITS list for the revenue list themselves, so they read the queries unchanged
   const out = {};
   const putJson = (path, obj) => put(path, JSON.stringify(obj), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
   const rv = readFileSync(join(process.cwd(), 'sql', 'revenue_sellers.tsv'), 'utf8').split('\n').map((l) => l.replace(/\r$/, '').split('\t')).filter((a) => /^[0-9a-f]{24}$/.test((a[0] || '').trim()));
