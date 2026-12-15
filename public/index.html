@@ -581,7 +581,7 @@ setInterval(load, 15 * 60 * 1000);
     <div class="dscroll"><table class="dw" id="suTbl"></table></div>
     <details>
       <summary>How the columns are worked out</summary>
-      <p><b>Google source (dashboard 837, Google 2 tab).</b> Covers the 1k-5k sellers: HITS and HIT2 accounts with no good-seller tag. <b>Golive %</b> is sellers who have gone live on Google (first day with Google spend of at least ₹1 inside their 1k-5k window) divided by all sellers. A seller counts as <b>live</b> on a day once gone live and until they hit HIT2 or appear in the Google hit data. <b>Yesterday and today S/live</b> are assigned accounts with Google spend above ₹1 that day divided by all assigned accounts (today is partial). GL is the Google growth lead and GM the Google growth manager, falling back to the growth consultant or lead and the growth manager. Click the arrow to see each seller.</p>
+      <p><b>Google source (dashboard 837, Google 2 tab).</b> Covers the 1k-5k sellers: HITS and HIT2 accounts with no good-seller tag. <b>Google golive</b> is the number of assigned accounts whose lifetime Google spend (all history, pre-tax) is above ₹10. <b>Yesterday and today S/live</b> are golive accounts with Google spend above ₹1 that day divided by all golive accounts (today is partial). GL is the Google growth lead and GM the Google growth manager, falling back to the growth consultant or lead and the growth manager. Click the arrow to see each seller.</p>
       <p><b>Google Standup columns.</b> Google GL and GM come from the Google mapping list; Meta GL and GM come from the live seller-manager records. <b>Total assigned accounts</b> are the 1k-5k accounts (HITS and HIT2, no good-seller tag) in each row. <b>Yesterday spends</b> is Google spend (pre-tax) yesterday. <b>Total active accounts</b> have Google spend of ₹3,500 or more in the last 7 days. <b>S/live</b> is the dashboard 837 definition: accounts that spent divided by accounts that are live. <b>Paused accounts</b> spent more than ₹10 on some day from 6 to 3 days ago but not yesterday or the day before. The Hypercare switch and the GM filter use the Meta GM.</p>
       <p><b>Hypercare.</b> Anshika Satpathy and her GLs run hypercare. <b>With hypercare</b> shows every account; <b>Without hypercare</b> leaves out the accounts under Anshika Satpathy, and the totals and tiles follow.</p>
       <p><b>Assigned accounts.</b> HITS accounts (team = HITS, no good-seller tag) mapped to the GL in the seller-manager mapping.</p>
@@ -688,7 +688,7 @@ setInterval(load, 15 * 60 * 1000);
     else h += line({ gl: 'Total', gm: '', assigned: T.assigned, spend3500: T.spend3500, y_live: T.y_live, t_live: T.t_live, arr_y: T.arr_y, paused: T.paused, calls: T.calls, called: T.called, bh_den: T.bh_den, bh_num: T.bh_num, be_num: T.be_num }, true);
     $('suTbl').innerHTML = h + '</tbody>';
   }
-  var gcols = [['gl', 'Google GL', 1], ['gm', 'Google GM', 1], ['sellers', 'Total assigned accounts', 0], ['ysp', 'Yesterday spends (₹)', 0], ['s35', 'Total active accounts (3.5k+ spend/week)', 0], ['y_pct', 'Yesterday S/live', 0], ['t_pct', 'Today\'s S/live', 0], ['paused', 'Paused accounts (2+ days)', 0]];
+  var gcols = [['gl', 'Google GL', 1], ['gm', 'Google GM', 1], ['sellers', 'Total assigned accounts', 0], ['golive', 'Google golive (lifetime spend over ₹10)', 0], ['ysp', 'Yesterday spends (₹)', 0], ['s35', 'Total active accounts (3.5k+ spend/week)', 0], ['y_pct', 'Yesterday S/live', 0], ['t_pct', 'Today\'s S/live', 0], ['paused', 'Paused accounts (2+ days)', 0]];
   function accOkG(a) { return hcOk({ gm: a.mgm }) && (!gmf || a.gm === gmf); }
   function renderG() {
     if (!D.accounts || !D.accounts.length) { $('suStats').innerHTML = ''; $('suTbl').innerHTML = '<tbody><tr><td class="l">The Google standup is being rebuilt. It fills in after the next successful refresh.</td></tr></tbody>'; return; }
@@ -697,10 +697,10 @@ setInterval(load, 15 * 60 * 1000);
       // One row per Google GL (and Google GM), all Meta POCs of that GL combined.
       var key = view === 'gm' ? a.gm : a.gl + '||' + a.gm;
       var o = m[key] || (m[key] = { key: key, gl: view === 'gm' ? '—' : a.gl, gm: a.gm, sellers: 0, golive: 0, y_live: 0, y_sp: 0, t_live: 0, t_sp: 0, ysp: 0, s35: 0, paused: 0 });
-      o.sellers++; o.golive += a.g || 0; o.y_sp += (a.ya || 0) > 1 ? 1 : 0; o.t_sp += (a.ta || 0) > 1 ? 1 : 0;
+      o.sellers++; o.golive += a.g || 0; if (a.g) { o.y_sp += (a.ya || 0) > 1 ? 1 : 0; o.t_sp += (a.ta || 0) > 1 ? 1 : 0; }
       o.ysp += a.ya || 0; o.s35 += (a.s7 || 0) >= 3500 ? 1 : 0; o.paused += a.p || 0;
     });
-    var rows = Object.keys(m).map(function (k) { var o = m[k]; o.g_pct = o.sellers ? o.golive / o.sellers : null; o.y_pct = o.sellers ? o.y_sp / o.sellers : null; o.t_pct = o.sellers ? o.t_sp / o.sellers : null; return o; });
+    var rows = Object.keys(m).map(function (k) { var o = m[k]; o.g_pct = o.sellers ? o.golive / o.sellers : null; o.g_pct = o.sellers ? o.golive / o.sellers : null; o.y_pct = o.golive ? o.y_sp / o.golive : null; o.t_pct = o.golive ? o.t_sp / o.golive : null; return o; });
     var T = { sellers: 0, golive: 0, y_live: 0, y_sp: 0, t_live: 0, t_sp: 0, ysp: 0, s35: 0, paused: 0 };
     rows.forEach(function (r) { for (var k in T) T[k] += r[k]; });
     rows.sort(function (a, b) {
@@ -709,15 +709,15 @@ setInterval(load, 15 * 60 * 1000);
       if (typeof x === 'string') return sort.dir * x.localeCompare(y) || String(a.gm).localeCompare(String(b.gm)) || String(a.gl).localeCompare(String(b.gl));
       return sort.dir * (x - y);
     });
-    $('suStats').innerHTML = [['Total assigned accounts', nf(T.sellers), 'HITS and HIT2 1k-5k accounts, no good-seller tag'], ['Yesterday spends', '₹' + nf(T.ysp), 'Google, pre-tax'], ['Total active accounts', nf(T.s35), pc(T.s35, T.sellers) + ' of assigned (3.5k+ spend/week)'], ['Yesterday S/live', pc(T.y_sp, T.sellers), nf(T.y_sp) + ' of ' + nf(T.sellers) + ' assigned accounts spent over ₹1'], ['Today S/live', pc(T.t_sp, T.sellers), nf(T.t_sp) + ' of ' + nf(T.sellers) + ' assigned accounts so far'], ['Paused accounts (2+ days)', nf(T.paused), 'spent earlier this week, none yesterday or the day before']].map(function (a) {
+    $('suStats').innerHTML = [['Total assigned accounts', nf(T.sellers), 'HITS and HIT2 1k-5k accounts, no good-seller tag'], ['Yesterday spends', '₹' + nf(T.ysp), 'Google, pre-tax'], ['Total active accounts', nf(T.s35), pc(T.s35, T.sellers) + ' of assigned (3.5k+ spend/week)'], ['Google golive', nf(T.golive), pc(T.golive, T.sellers) + ' of assigned accounts spent over ₹10 in their lifetime'], ['Yesterday S/live', pc(T.y_sp, T.golive), nf(T.y_sp) + ' of ' + nf(T.golive) + ' golive accounts spent over ₹1'], ['Today S/live', pc(T.t_sp, T.golive), nf(T.t_sp) + ' of ' + nf(T.golive) + ' golive accounts so far'], ['Paused accounts (2+ days)', nf(T.paused), 'spent earlier this week, none yesterday or the day before']].map(function (a) {
       return '<div class="dtile"><div class="k">' + a[0] + '</div><div class="v">' + a[1] + '</div><div class="n">' + a[2] + '</div></div>';
     }).join('');
     function pcell(n, d, strong) { var b = strong ? ['<b>', '</b>'] : ['', '']; return '<td class="' + band(n, d) + '">' + b[0] + (d ? pc(n, d) : '—') + b[1] + '<small class="pr">' + nf(n) + ' / ' + nf(d) + '</small></td>'; }
     function detailG(r) {
       var accs = (D.accounts || []).filter(function (a) { return accOkG(a) && (view === 'gm' ? a.gm === r.gm : (a.gl === r.gl && a.gm === r.gm)); }).sort(function (a, b) { return String(a.n || '').localeCompare(String(b.n || '')); });
       function yn(v) { return '<td class="' + (v ? 'su-g' : 'su-r') + '">' + (v ? 'Yes' : 'No') + '</td>'; }
-      var t = '<tr class="sudet"><td colspan="' + gcols.length + '" style="padding:6px 10px"><table class="dw"><thead><tr><th class="l">Seller ID</th><th class="l">Seller name</th><th>Google spend last 7 days</th><th>Yesterday spend</th><th>Spend today</th><th>Live yesterday</th><th>Spent yesterday</th><th>Live today</th><th>Spent today</th><th>Status</th></tr></thead><tbody>';
-      accs.forEach(function (a) { t += '<tr><td class="l id">' + esc(a.i) + '</td><td class="l">' + esc(a.n) + '</td><td>' + nf(a.s7) + '</td><td>' + nf(a.ya) + '</td><td>' + (a.ta == null ? '—' : nf(a.ta)) + '</td>' + yn(a.yl) + yn((a.ya || 0) > 1) + yn(a.tl) + yn((a.ta || 0) > 1) + '<td>' + (a.p ? 'Paused 2+ days' : a.s7 >= 3500 ? 'Active (3.5k+)' : '—') + '</td></tr>'; });
+      var t = '<tr class="sudet"><td colspan="' + gcols.length + '" style="padding:6px 10px"><table class="dw"><thead><tr><th class="l">Seller ID</th><th class="l">Seller name</th><th>Google spend last 7 days</th><th>Yesterday spend</th><th>Spend today</th><th>Lifetime Google spend</th><th>Golive</th><th>Spent yesterday</th><th>Spent today</th><th>Status</th></tr></thead><tbody>';
+      accs.forEach(function (a) { t += '<tr><td class="l id">' + esc(a.i) + '</td><td class="l">' + esc(a.n) + '</td><td>' + nf(a.s7) + '</td><td>' + nf(a.ya) + '</td><td>' + (a.ta == null ? '—' : nf(a.ta)) + '</td>' + '<td>' + (a.ls == null ? '—' : nf(a.ls)) + '</td>' + yn(a.g) + yn(a.g && (a.ya || 0) > 1) + yn(a.g && (a.ta || 0) > 1) + '<td>' + (a.p ? 'Paused 2+ days' : a.s7 >= 3500 ? 'Active (3.5k+)' : '—') + '</td></tr>'; });
       if (!accs.length) t += '<tr><td class="l" colspan="10">No sellers.</td></tr>';
       return t + '</tbody></table></td></tr>';
     }
@@ -730,11 +730,11 @@ setInterval(load, 15 * 60 * 1000);
         var tg = (k === (view === 'gm' ? 'gm' : 'gl') && !strong && D.accounts) ? '<span class="suex" data-key="' + esc(r.key) + '" role="button" tabindex="0">' + (open[r.key] ? '▾ ' : '▸ ') + '</span>' : '';
         return '<td class="l">' + tg + b[0] + esc(r[k]) + b[1] + '</td>';
       }).join('');
-      return '<tr>' + cells + '<td>' + b[0] + nf(r.sellers) + b[1] + '</td><td>' + b[0] + nf(r.ysp) + b[1] + '</td><td>' + b[0] + nf(r.s35) + b[1] + '</td>' + pcell(r.y_sp, r.sellers, strong) + pcell(r.t_sp, r.sellers, strong) + '<td>' + b[0] + nf(r.paused) + b[1] + '</td></tr>';
+      return '<tr>' + cells + '<td>' + b[0] + nf(r.sellers) + b[1] + '</td><td>' + b[0] + nf(r.golive) + b[1] + '<small class="pr">' + (r.sellers ? pc(r.golive, r.sellers) : '—') + ' of assigned</small></td><td>' + b[0] + nf(r.ysp) + b[1] + '</td><td>' + b[0] + nf(r.s35) + b[1] + '</td>' + pcell(r.y_sp, r.golive, strong) + pcell(r.t_sp, r.golive, strong) + '<td>' + b[0] + nf(r.paused) + b[1] + '</td></tr>';
     }
     rows.forEach(function (r) { h += line(r, false); if (open[r.key]) h += detailG(r); });
     if (!rows.length) h += '<tr><td class="l" colspan="' + gcols.length + '">No data.</td></tr>';
-    else h += line({ gl: 'Total', gm: '', sellers: T.sellers, ysp: T.ysp, s35: T.s35, y_live: T.y_live, y_sp: T.y_sp, t_live: T.t_live, t_sp: T.t_sp, paused: T.paused }, true);
+    else h += line({ gl: 'Total', gm: '', sellers: T.sellers, golive: T.golive, ysp: T.ysp, s35: T.s35, y_live: T.y_live, y_sp: T.y_sp, t_live: T.t_live, t_sp: T.t_sp, paused: T.paused }, true);
     $('suTbl').innerHTML = h + '</tbody>';
   }
   function fill() {
