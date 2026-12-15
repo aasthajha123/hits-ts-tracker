@@ -366,7 +366,7 @@ export default async function handler(req, res) {
         if (a.calls > 0) o.called++;
       });
       const suRows = Object.values(suMap);
-      const suAccounts = suAcc.map((a) => ({ i: a.seller_id, n: a.name, gl: a.gl, gm: a.gm, s7: Math.round(a.mg7), ys: Math.round(a.y_sp), ts: Math.round(a.t_sp), p: (a.was_live == 1 && a.y_sp <= 10 && a.d2_sp <= 10) ? 1 : 0, arr: Math.round(a.arr_y || 0), c: Number(a.calls) || 0, w1: Math.round(a.w1_spend || 0), wp: a.w1_pnl == null ? null : Math.round(a.w1_pnl * 10) / 10 }));
+      const suAccounts = suAcc.map((a) => ({ i: a.seller_id, n: a.name, gl: a.gl, gm: a.gm, s7: Math.round(a.mg7), ys: Math.round(a.y_sp), ts: Math.round(a.t_sp), p: (a.was_live == 1 && a.y_sp <= 10 && a.d2_sp <= 10) ? 1 : 0, arr: Math.round(a.arr_y || 0), c: Number(a.calls) || 0, d2: Math.round(a.d2_sp || 0), w1: Math.round(a.w1_spend || 0), wp: a.w1_pnl == null ? null : Math.round(a.w1_pnl * 10) / 10 }));
       await put('ts-tracker/standup.json', JSON.stringify({ generated_at: new Date().toISOString(), rows: suRows, accounts: suAccounts }), {
         access: 'public',
         contentType: 'application/json',
@@ -401,7 +401,7 @@ export default async function handler(req, res) {
         if (a.calls > 0) o.called++;
       });
       const surRows = Object.values(surMap);
-      const surAccounts = surAcc.map((a) => ({ i: a.seller_id, n: a.name, gl: a.gl, gm: a.gm, s7: Math.round(a.mg7), ys: Math.round(a.y_sp), ts: Math.round(a.t_sp), p: (a.was_live == 1 && a.y_sp <= 10 && a.d2_sp <= 10) ? 1 : 0, arr: Math.round(a.arr_y || 0), c: Number(a.calls) || 0, w1: Math.round(a.w1_spend || 0), wp: a.w1_pnl == null ? null : Math.round(a.w1_pnl * 10) / 10 }));
+      const surAccounts = surAcc.map((a) => ({ i: a.seller_id, n: a.name, gl: a.gl, gm: a.gm, s7: Math.round(a.mg7), ys: Math.round(a.y_sp), ts: Math.round(a.t_sp), p: (a.was_live == 1 && a.y_sp <= 10 && a.d2_sp <= 10) ? 1 : 0, arr: Math.round(a.arr_y || 0), c: Number(a.calls) || 0, d2: Math.round(a.d2_sp || 0), w1: Math.round(a.w1_spend || 0), wp: a.w1_pnl == null ? null : Math.round(a.w1_pnl * 10) / 10 }));
       await put('ts-tracker/standupr.json', JSON.stringify({ generated_at: new Date().toISOString(), rows: surRows, accounts: surAccounts }), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
       surInfo = { listed: rv.length, accounts: surAcc.length, rows: surRows.length };
     } catch (rErr) { console.error(rErr); surInfo = { error: String(rErr.message || rErr).replace(/\s+/g, ' ').slice(0, 900) }; }
