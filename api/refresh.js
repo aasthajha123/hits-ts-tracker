@@ -439,7 +439,7 @@ export default async function handler(req, res) {
     // Google standup (dashboard 837 Google 2 definitions): one row per 1k-5k seller, rolled up per GL / GM. Own try/catch.
     let sugInfo = null;
     try {
-      if (fast) throw new Error('skipped (fast run)');
+      if (fast && !(req.query && req.query.google === '1')) throw new Error('skipped (fast run)'); // the 3 pm run passes google=1
       const sugRaw = await runQuery(headers, sql('google_standup.sql'));
       const mgrMap = await managerNames(headers, [...new Set(sugRaw.flatMap((a) => [a.gl_id, a.gm_id, a.mgl_id, a.mgm_id]))]);
       const sugAcc = fixGm(sugRaw.map((a) => ({ ...a, gl: mgrMap[a.gl_id] || 'Unassigned', gm: mgrMap[a.gm_id] || 'Unassigned', mgl: mgrMap[a.mgl_id] || 'Unassigned', mgm: mgrMap[a.mgm_id] || 'Unassigned' })), 'gl');
