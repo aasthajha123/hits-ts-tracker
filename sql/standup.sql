@@ -44,6 +44,15 @@ mgr AS (
   WHERE sm.manager_type IN ('growth_manager','growth_consultant')
   GROUP BY 1
 ),
+w1 AS (
+  -- previous ISO week (Monday-Sunday): spend and overall P&L % from gc_view_3, used for BH (P&L >= 5%) and breakeven BH (P&L > 0%) on accounts with W-1 spend >= 3,000.
+  SELECT CAST(seller_id AS STRING) seller_id,
+    SUM(marketing_spend) w1_spend,
+    SAFE_DIVIDE(SUM(profit_loss_abs2), SUM(nmv)) * 100 w1_pnl
+  FROM `nushop.gc_view_3`
+  WHERE year_week = FORMAT_DATE('%G%V', DATE_SUB(DATE_TRUNC(CURRENT_DATE('Asia/Kolkata'), ISOWEEK), INTERVAL 7 DAY))
+  GROUP BY 1
+),
 arr AS (
   SELECT CAST(seller_id AS STRING) seller_id, SUM(IFNULL(arr_overall, 0)) arr_y
   FROM `analytics.seller_wise_day_wise_arr_frm_jan25`
@@ -60,11 +69,12 @@ calls AS (
 )
 SELECT b.seller_id, TRIM(s.display_name) name, IFNULL(m.gl, 'Unassigned') gl, IFNULL(m.gm, 'Unassigned') gm,
   IFNULL(a.mg7, 0) mg7, IFNULL(a.y_sp, 0) y_sp, IFNULL(a.t_sp, 0) t_sp, IFNULL(a.d2_sp, 0) d2_sp, IFNULL(a.was_live, 0) was_live,
-  IFNULL(r.arr_y, 0) arr_y, IFNULL(cl.n, 0) calls
+  IFNULL(r.arr_y, 0) arr_y, IFNULL(cl.n, 0) calls, IFNULL(w.w1_spend, 0) w1_spend, w.w1_pnl
 FROM base b
 LEFT JOIN agg a ON a.seller_id = b.seller_id
 LEFT JOIN mgr m ON m.seller_id = b.seller_id
 LEFT JOIN arr r ON r.seller_id = b.seller_id
+LEFT JOIN w1 w ON w.seller_id = b.seller_id
 LEFT JOIN calls cl ON cl.seller_id = b.seller_id AND cl.user_id = m.gl_id
 LEFT JOIN nushop.sellers s ON s._id = b.seller_id
 ORDER BY gm, gl, mg7 DESC
