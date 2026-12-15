@@ -133,7 +133,7 @@ details{color:var(--muted);font-size:12px}details p{margin:6px 0}
 </style>
 </head>
 <body>
-<div class="tabs" role="tablist"><button id="tabTS" aria-pressed="true">TS Tracker</button><button id="tabARR" aria-pressed="false">ARR vs Target</button><button id="tabMgmt" aria-pressed="false">Potential Management 5k</button><button id="tabNps" aria-pressed="false">NPS Tracker</button><button id="tabScale" aria-pressed="false">Scaling Opportunity</button><button id="tabStand" aria-pressed="false">Standup</button><button id="tabFlag" aria-pressed="false">Flagging</button><button id="tabUp" aria-pressed="false">Scaleup</button></div>
+<div class="tabs" role="tablist"><button id="tabTS" aria-pressed="true">TS Tracker</button><button id="tabARR" aria-pressed="false">ARR vs Target</button><button id="tabMgmt" aria-pressed="false">Potential Management 5k</button><button id="tabNps" aria-pressed="false">NPS Tracker</button><button id="tabScale" aria-pressed="false">Scaling Opportunity</button><button id="tabStand" aria-pressed="false">Standup</button><button id="tabFlag" aria-pressed="false">Flagging</button><button id="tabUp" aria-pressed="false">Scaleup</button><button id="tabMacro" aria-pressed="false">Macro view</button></div>
 <div id="acctSw" style="max-width:1200px;margin:0 auto;padding:10px 16px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--muted)">
   <span id="acctCap">Accounts shown in TS Tracker, Day-wise ARR, Flagging and NPS Tracker:</span>
   <button class="mgchip acsw" data-s="hits" aria-pressed="true">HITS</button><button class="mgchip acsw" data-s="revenue" aria-pressed="false">Moved from Revenue</button>
@@ -2081,6 +2081,349 @@ setInterval(load, 15 * 60 * 1000);
   }
   var want = location.hash === '#flagging';
   load().then(function () { if (want) showF(); }).catch(function (err) { $('flMsg').textContent = String(err.message || err); if (want) showF(); });
+})();
+</script>
+<style id="mxStyle">
+#mxPane{--bg:#0e0f12;--card:#171a1f;--card2:#1d2127;--line:#2a2e36;--tx:#ececee;--mu:#9a9fa9;--b:#338ced;--a:#00a888;--v:#9887ef;--o:#e76624;--g:#0aac23;--r:#eb6263;color-scheme:dark;background:var(--bg);color:var(--tx);border-radius:16px;padding:22px;max-width:1240px;margin:14px auto 40px;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#mxPane[hidden]{display:none}
+#mxPane *{box-sizing:border-box}
+#mxPane h2{margin:0;font:600 22px/1.2 system-ui,sans-serif;letter-spacing:-.01em}
+#mxPane h3{margin:0 0 4px;font:600 15px/1.3 system-ui,sans-serif}
+#mxPane .mxsub{color:var(--mu);font-size:13px;margin-top:4px}
+#mxPane .mxtop{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
+#mxPane .mxseg,#mxPane .mxchips{display:inline-flex;gap:6px;flex-wrap:wrap}
+#mxPane button.chip{font:inherit;font-size:13px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--mu);cursor:pointer}
+#mxPane button.chip:hover{color:var(--tx);border-color:#444a55}
+#mxPane button.chip[aria-pressed="true"]{background:var(--card2);color:var(--tx);border-color:var(--b)}
+#mxPane .sec{margin-top:26px}
+#mxPane .sech{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:12px}
+#mxPane .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(186px,1fr));gap:12px}
+#mxPane .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 14px 10px;cursor:pointer;text-align:left;color:inherit;font:inherit;position:relative;min-width:0}
+#mxPane .card:hover{border-color:#4a515e}
+#mxPane .card[aria-pressed="true"]{border-color:var(--b);box-shadow:0 0 0 1px var(--b) inset}
+#mxPane .lbl{color:var(--mu);font-size:12px;letter-spacing:.03em;text-transform:uppercase;display:flex;justify-content:space-between;gap:6px}
+#mxPane .big{font:600 26px/1.15 system-ui,sans-serif;margin:6px 0 2px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#mxPane .prev{color:var(--mu);font-size:12px;font-variant-numeric:tabular-nums}
+#mxPane .dl{display:inline-block;margin-top:6px;font-size:12.5px;font-weight:600;padding:2px 8px;border-radius:999px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#mxPane .up{background:rgba(10,172,35,.16);color:#4ad665}
+#mxPane .dn{background:rgba(235,98,99,.16);color:#f58a8b}
+#mxPane .eq{background:#262a31;color:var(--mu)}
+#mxPane .spk{display:block;width:100%;height:34px;margin-top:6px}
+#mxPane .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+#mxPane .mxch{position:relative;width:100%}
+#mxPane .mxch svg{display:block;width:100%;overflow:visible}
+#mxPane .tip{position:absolute;pointer-events:none;background:#0b0c0f;border:1px solid #3a404b;border-radius:8px;padding:8px 10px;font-size:12.5px;white-space:nowrap;z-index:5;display:none;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+#mxPane .tip b{display:block;margin-bottom:3px}
+#mxPane .tip i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
+#mxPane .leg{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--mu);margin:0 0 8px}
+#mxPane .leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+#mxPane table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+#mxPane th{background:transparent;position:static;color:var(--mu);font-weight:600;text-align:right;padding:7px 10px;border-bottom:1px solid var(--line);font-size:12px;white-space:nowrap}
+#mxPane td{color:var(--tx);padding:7px 10px;border-bottom:1px solid #20242b;text-align:right;white-space:nowrap}
+#mxPane th:first-child,#mxPane td:first-child{text-align:left}
+#mxPane tr.hl td{background:rgba(51,140,237,.10)}
+#mxPane tr.mut td{color:var(--mu)}
+#mxPane .mxtw{overflow:auto;max-height:360px;margin-top:10px;border:0;background:transparent}
+#mxPane details{color:var(--mu);font-size:13px}
+#mxPane details summary{cursor:pointer;color:var(--mu);font-size:13px;margin-top:12px}
+#mxPane select{font:inherit;font-size:13px;background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+#mxPane .cmpbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:10px}
+#mxPane .bar2{display:flex;flex-direction:column;gap:3px;min-width:110px}
+#mxPane .bar2 span{display:block;height:6px;border-radius:3px}
+#mxPane .mxnote{color:var(--mu);font-size:12px;margin-top:14px;line-height:1.5}
+#mxPane .warn{background:#2b2113;border:1px solid #5c4515;color:#f3c76b;border-radius:8px;padding:8px 12px;font-size:13px;margin-bottom:12px}
+</style>
+<div id="mxPane" hidden>
+  <div class="mxtop">
+    <div>
+      <h2>Macro view</h2>
+      <div class="mxsub" id="mxAsof">Loading…</div>
+    </div>
+    <div class="mxseg" id="mxSeg" role="group" aria-label="Accounts">
+      <button class="chip" data-s="all" aria-pressed="true">All accounts</button>
+      <button class="chip" data-s="hits" aria-pressed="false">1k-5k HITS</button>
+      <button class="chip" data-s="rev" aria-pressed="false">Moved from Revenue</button>
+    </div>
+  </div>
+  <div id="mxMsg"></div>
+  <div class="sec" style="margin-top:0">
+    <div class="sech"><div><h3 id="mxYTitle">Yesterday</h3><div class="mxsub" id="mxYSub"></div></div></div>
+    <div class="grid" id="mxKpi"></div>
+  </div>
+  <div class="sec">
+    <div class="sech"><div><h3 id="mxDTitle">History</h3><div class="mxsub" id="mxDSub">Click any card to see its history.</div></div><div class="mxchips" id="mxRange"></div></div>
+    <div class="panel"><div class="leg" id="mxLeg"></div><div class="mxch" id="mxDetail"></div>
+      <details open><summary>Table view</summary><div class="mxtw" id="mxDTable"></div></details></div>
+  </div>
+  <div class="sec">
+    <div class="sech"><div><h3>Quality metrics, weekly</h3><div class="mxsub" id="mxQSub"></div></div></div>
+    <div class="grid" id="mxQ"></div>
+  </div>
+  <div class="sec">
+    <div class="sech"><div><h3>Bucket health movement, week over week</h3><div class="mxsub">BH = accounts at 5%+ overall P&amp;L ÷ accounts spending ₹3,000+ that week. Breakeven BH = accounts above 0% ÷ the same base.</div></div></div>
+    <div class="panel"><div class="leg"><span><i style="background:var(--b)"></i>Bucket health</span><span><i style="background:var(--a)"></i>Breakeven BH</span></div><div class="mxch" id="mxBH"></div><div class="mxtw" id="mxBHT"></div></div>
+  </div>
+  <div class="sec">
+    <div class="sech"><div><h3>Compare</h3><div class="mxsub">Pick any two weeks or days. The highlighted row is the metric you clicked above.</div></div></div>
+    <div class="panel">
+      <div class="cmpbar"><div class="mxchips" id="mxMode"><button class="chip" data-m="w" aria-pressed="true">Weeks</button><button class="chip" data-m="d" aria-pressed="false">Days</button></div>
+        <label>A <select id="mxA"></select></label><label>B <select id="mxB"></select></label></div>
+      <div class="mxtw" id="mxCmp" style="max-height:none"></div>
+    </div>
+  </div>
+  <div class="mxnote" id="mxNote"></div>
+</div>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var BASE = 'https://hits-ts-tracker.vercel.app';
+  var tM = null;
+  var tabs = ['tabTS', 'tabARR', 'tabMgmt', 'tabNps', 'tabScale', 'tabStand', 'tabFlag', 'tabUp'];
+  var panes = ['tsPane', 'arrPane', 'mgmtPane', 'npsPane', 'scPane', 'suPane', 'flPane', 'upPane'];
+  var C = { b: '#338ced', a: '#00a888', v: '#9887ef', o: '#e76624' };
+  var H = null, R = null, seg = 'all', metric = 'spend', range = 30, cmpMode = 'w', cmpA = null, cmpB = null, loading = false, DY = [], WK = [], TODAY = '';
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function num(v) { return v == null || v === '' ? null : Number(v); }
+  function grp(v) { return Math.round(v).toLocaleString('en-IN'); }
+  function inr(v) { return v == null ? '—' : (v < 0 ? '−₹' : '₹') + grp(Math.abs(v)); }
+  function compact(v) { var a = Math.abs(v), s = v < 0 ? '−' : ''; if (a >= 1e7) return s + (a / 1e7).toFixed(2) + 'Cr'; if (a >= 1e5) return s + (a / 1e5).toFixed(a >= 1e6 ? 1 : 2) + 'L'; if (a >= 1e3) return s + (a / 1e3).toFixed(a >= 1e4 ? 0 : 1) + 'k'; return s + Math.round(a); }
+  var FMT = {
+    inr: function (v) { return inr(v); }, num: function (v) { return v == null ? '—' : grp(v); },
+    pct: function (v) { return v == null ? '—' : v.toFixed(1) + '%'; }, x: function (v) { return v == null ? '—' : v.toFixed(2) + '×'; },
+    inr1: function (v) { return v == null ? '—' : '₹' + v.toFixed(1); }
+  };
+  var AX = { inr: function (v) { return '₹' + compact(v); }, num: function (v) { return compact(v); }, pct: function (v) { return v.toFixed(v % 1 ? 1 : 0) + '%'; }, x: function (v) { return v.toFixed(1) + '×'; }, inr1: function (v) { return '₹' + v.toFixed(0); } };
+  // Metrics. g = grain (d daily, w weekly), up = 1 when higher is better, -1 when lower is better.
+  var M = {
+    budget: { n: 'Total budget', g: 'd', f: 'inr', up: 1, get: function (r) { return r.budget; } },
+    spend: { n: 'Total spends', g: 'd', f: 'inr', up: 1, get: function (r) { return r.sp; } },
+    arr: { n: 'ARR', g: 'd', f: 'inr', up: 1, get: function (r) { return r.arr; } },
+    orders: { n: 'Orders', g: 'd', f: 'num', up: 1, get: function (r) { return r.orders; } },
+    util: { n: 'Budget utilisation', g: 'd', f: 'pct', up: 1, get: function (r) { return r.budget ? r.spm / r.budget * 100 : null; } },
+    mult: { n: 'ARR ÷ spends', g: 'd', f: 'x', up: 1, get: function (r) { return r.sp ? r.arr / r.sp : null; } },
+    cancd: { n: 'Cancellation', g: 'd', f: 'pct', up: -1, get: function (r) { return r.orders ? r.cancelled / r.orders * 100 : null; } },
+    aovd: { n: 'AOV', g: 'd', f: 'inr', up: 1, get: function (r) { return r.orders ? r.val / r.orders : null; } },
+    sgmv: { n: 'S/GMV', g: 'w', f: 'pct', up: -1, get: function (r) { return r.tg ? r.sp / r.tg * 100 : null; } },
+    rto: { n: 'RTO', g: 'w', f: 'pct', up: -1, get: function (r) { return r.rt + r.dl ? r.rt / (r.rt + r.dl) * 100 : null; } },
+    aov: { n: 'AOV', g: 'w', f: 'inr', up: 1, get: function (r) { return r.rt + r.dl ? r.gmv / (r.rt + r.dl) : null; } },
+    canc: { n: 'Cancellation', g: 'w', f: 'pct', up: -1, get: function (r) { return r.o ? r.cn / r.o * 100 : null; } },
+    logi: { n: 'Logistics charge avg', g: 'w', f: 'inr1', up: -1, get: function (r) { return r.rt + r.dl ? r.lg / (r.rt + r.dl) : null; } },
+    wsp: { n: 'Spends', g: 'w', f: 'inr', up: 1, get: function (r) { return r.sp; } },
+    wor: { n: 'Orders', g: 'w', f: 'num', up: 1, get: function (r) { return r.o; } },
+    act: { n: 'Accounts spending 3k+', g: 'w', f: 'num', up: 1, get: function (r) { return r.act; } },
+    bh: { n: 'Bucket health', g: 'w', f: 'pct', up: 1, get: function (r) { return r.act ? r.bh / r.act * 100 : null; } },
+    be: { n: 'Breakeven BH', g: 'w', f: 'pct', up: 1, get: function (r) { return r.act ? r.be / r.act * 100 : null; } }
+  };
+  var KPI = ['budget', 'spend', 'arr', 'orders', 'util', 'mult'], QM = ['sgmv', 'rto', 'aov', 'canc', 'logi'];
+  var UNIT = { pct: 'pp', x: '×', inr: '', num: '', inr1: '' };
+  function dateOf(s) { var p = s.split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])); }
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function dlab(s) { var d = dateOf(s); return d.getUTCDate() + ' ' + MON[d.getUTCMonth()]; }
+  function wlab(r) { return 'W' + String(r.w).slice(4) + ' · ' + dlab(r.ws); }
+  // ---- data
+  function merge() {
+    var parts = (seg === 'hits' ? [H] : seg === 'rev' ? [R] : [H, R]).filter(Boolean);
+    var dm = {}, wm = {};
+    parts.forEach(function (p) {
+      (p.daily || []).forEach(function (r) {
+        var o = dm[r.d] || (dm[r.d] = { d: r.d, sp: 0, spm: 0, arr: 0, orders: 0, cancelled: 0, val: 0, budget: null, assigned: 0 });
+        ['sp', 'spm', 'arr', 'orders', 'cancelled', 'val', 'assigned'].forEach(function (k) { o[k] += Number(r[k]) || 0; });
+        if (r.budget != null) o.budget = (o.budget || 0) + Number(r.budget);
+      });
+      (p.weekly || []).forEach(function (r) {
+        var o = wm[r.w] || (wm[r.w] = { w: r.w, ws: r.ws, act: 0, bh: 0, be: 0, sp: 0, tg: 0, gmv: 0, nmv: 0, dl: 0, rt: 0, cn: 0, o: 0, lg: 0, pr: 0, assigned: 0 });
+        ['act', 'bh', 'be', 'sp', 'tg', 'gmv', 'nmv', 'dl', 'rt', 'cn', 'o', 'lg', 'pr', 'assigned'].forEach(function (k) { o[k] += Number(r[k]) || 0; });
+      });
+    });
+    DY = Object.keys(dm).sort().map(function (k) { return dm[k]; });
+    WK = Object.keys(wm).sort().map(function (k) { return wm[k]; });
+    TODAY = DY.length ? DY[DY.length - 1].d : '';
+    DY = DY.slice(0, -1); // today is partial and the spend table has not synced it yet
+    WK.forEach(function (r) { r.partial = !!TODAY && dateOf(r.ws).getTime() + 6 * 86400000 >= dateOf(TODAY).getTime(); });
+  }
+  function rowsOf(m) { return M[m].g === 'd' ? DY : WK; }
+  function full() { return WK.filter(function (r) { return !r.partial; }); }
+  // ---- formatting of deltas
+  function deltaChip(m, a, b) {
+    var d = M[m], v = a == null || b == null ? null : a - b;
+    if (v == null) return '<span class="dl eq">—</span>';
+    var cls = Math.abs(v) < 1e-9 ? 'eq' : ((v > 0) === (d.up >= 0) ? 'up' : 'dn');
+    var arrow = Math.abs(v) < 1e-9 ? '＝' : v > 0 ? '▲' : '▼';
+    var txt;
+    if (d.f === 'pct') txt = (v > 0 ? '+' : '−') + Math.abs(v).toFixed(1) + ' pp';
+    else if (d.f === 'x') txt = (v > 0 ? '+' : '−') + Math.abs(v).toFixed(2) + '×';
+    else if (d.f === 'inr1') txt = (v > 0 ? '+' : '−') + '₹' + Math.abs(v).toFixed(1);
+    else { txt = (v > 0 ? '+' : '−') + (d.f === 'inr' ? '₹' : '') + grp(Math.abs(v)); if (b) txt += ' (' + (v > 0 ? '+' : '−') + Math.abs(v / b * 100).toFixed(1) + '%)'; }
+    return '<span class="dl ' + cls + '">' + arrow + ' ' + txt + '</span>';
+  }
+  // ---- charts
+  function nice(min, max, n) {
+    var span = max - min || 1, raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag, st = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * mag;
+    var lo = Math.floor(min / st) * st, hi = Math.ceil(max / st) * st, t = [];
+    for (var v = lo; v <= hi + st / 2; v += st) t.push(v);
+    return { lo: lo, hi: hi, t: t };
+  }
+  function lineChart(host, o) {
+    var W = host.clientWidth || 700, Hh = o.h || 250, L = 50, Rr = 14, T = 12, B = 26, n = o.labels.length;
+    var vals = []; o.series.forEach(function (s) { s.d.forEach(function (v) { if (v != null && isFinite(v)) vals.push(v); }); });
+    if (!vals.length || n < 2) { host.innerHTML = '<div class="mxsub" style="padding:30px 0">Not enough data yet.</div>'; return; }
+    var mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals);
+    if (o.zero !== false && mn > 0) mn = 0;
+    var sc = nice(mn, mx, 4), pw = W - L - Rr, ph = Hh - T - B;
+    var X = function (i) { return L + (n === 1 ? pw / 2 : i * pw / (n - 1)); }, Y = function (v) { return T + ph - (v - sc.lo) / (sc.hi - sc.lo || 1) * ph; };
+    var g = '';
+    sc.t.forEach(function (t) { g += '<line x1="' + L + '" x2="' + (W - Rr) + '" y1="' + Y(t) + '" y2="' + Y(t) + '" stroke="#262a31" stroke-width="1"/><text x="' + (L - 8) + '" y="' + (Y(t) + 4) + '" text-anchor="end" fill="#8b909a" font-size="11">' + (o.ax || AX.num)(t) + '</text>'; });
+    var every = Math.max(1, Math.round(n / 7));
+    for (var i = 0; i < n; i += every) g += '<text x="' + X(i) + '" y="' + (Hh - 6) + '" text-anchor="middle" fill="#8b909a" font-size="11">' + esc(o.short ? o.short[i] : o.labels[i]) + '</text>';
+    o.series.forEach(function (s) {
+      var d = '', pen = false;
+      s.d.forEach(function (v, k) { if (v == null || !isFinite(v)) { pen = false; return; } d += (pen ? 'L' : 'M') + X(k).toFixed(1) + ' ' + Y(v).toFixed(1); pen = true; });
+      g += '<path d="' + d + '" fill="none" stroke="' + s.c + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"' + (s.dash ? ' stroke-dasharray="5 4"' : '') + '/>';
+      var last = -1; s.d.forEach(function (v, k) { if (v != null && isFinite(v)) last = k; });
+      if (last >= 0) g += '<circle cx="' + X(last) + '" cy="' + Y(s.d[last]) + '" r="3.5" fill="' + s.c + '" stroke="#171a1f" stroke-width="2"/>';
+    });
+    g += '<g class="xh" style="display:none"><line y1="' + T + '" y2="' + (T + ph) + '" stroke="#566070" stroke-width="1"/>' + o.series.map(function (s) { return '<circle r="4.5" fill="' + s.c + '" stroke="#171a1f" stroke-width="2"/>'; }).join('') + '</g>';
+    host.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + Hh + '" height="' + Hh + '" role="img" aria-label="' + esc(o.aria || 'Chart') + '">' + g + '<rect x="' + L + '" y="' + T + '" width="' + pw + '" height="' + ph + '" fill="transparent" class="hit"/></svg><div class="tip"></div>';
+    var svg = host.querySelector('svg'), tip = host.querySelector('.tip'), xh = host.querySelector('.xh'), hit = host.querySelector('.hit');
+    function move(e) {
+      var rc = svg.getBoundingClientRect(), x = (e.clientX - rc.left) * (W / rc.width), i = Math.max(0, Math.min(n - 1, Math.round((x - L) / (pw / (n - 1)))));
+      xh.style.display = ''; xh.querySelector('line').setAttribute('x1', X(i)); xh.querySelector('line').setAttribute('x2', X(i));
+      var cs = xh.querySelectorAll('circle'), html = '<b>' + esc(o.labels[i]) + '</b>';
+      o.series.forEach(function (s, k) {
+        var v = s.d[i]; if (v == null) { cs[k].setAttribute('r', 0); html += '<div><i style="background:' + s.c + '"></i>' + esc(s.n) + ': —</div>'; return; }
+        cs[k].setAttribute('r', 4.5); cs[k].setAttribute('cx', X(i)); cs[k].setAttribute('cy', Y(v));
+        var pv = i > 0 ? s.d[i - 1] : null, dd = '';
+        if (pv != null && pv !== 0 && o.series.length === 1) { var p = (v - pv) / Math.abs(pv) * 100; dd = ' <span style="color:' + (p >= 0 ? '#4ad665' : '#f58a8b') + '">' + (p >= 0 ? '▲' : '▼') + ' ' + Math.abs(p).toFixed(1) + '%</span>'; }
+        html += '<div><i style="background:' + s.c + '"></i>' + (o.series.length > 1 ? esc(s.n) + ': ' : '') + (o.fmt || FMT.num)(v) + dd + '</div>';
+      });
+      tip.innerHTML = html; tip.style.display = 'block';
+      var left = X(i) * (rc.width / W) + 12; if (left + tip.offsetWidth > rc.width) left = X(i) * (rc.width / W) - tip.offsetWidth - 12;
+      tip.style.left = Math.max(0, left) + 'px'; tip.style.top = '8px';
+    }
+    hit.addEventListener('mousemove', move); hit.addEventListener('touchmove', function (e) { if (e.touches[0]) move(e.touches[0]); }, { passive: true });
+    hit.addEventListener('mouseleave', function () { xh.style.display = 'none'; tip.style.display = 'none'; });
+  }
+  function spark(vals, color) {
+    var v = vals.filter(function (x) { return x != null && isFinite(x); });
+    if (v.length < 2) return '<svg class="spk" viewBox="0 0 100 34"></svg>';
+    var mn = Math.min.apply(null, v), mx = Math.max.apply(null, v), sp = mx - mn || 1, d = '', n = vals.length, last = null;
+    vals.forEach(function (x, i) { if (x == null) return; var px = i * 100 / (n - 1), py = 30 - (x - mn) / sp * 26; d += (d ? 'L' : 'M') + px.toFixed(1) + ' ' + py.toFixed(1); last = [px, py]; });
+    return '<svg class="spk" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>';
+  }
+  // ---- sections
+  function renderKpi() {
+    var n = DY.length; if (n < 2) { $('mxKpi').innerHTML = ''; return; }
+    var y = DY[n - 1], p = DY[n - 2];
+    $('mxYTitle').textContent = 'Yesterday · ' + dlab(y.d) + ' vs ' + dlab(p.d);
+    $('mxYSub').textContent = 'Each card shows yesterday, the day before and the change. Today (' + dlab(TODAY) + ') is still running, so it is left out.';
+    var cl = { budget: C.o, spend: C.b, arr: C.a, orders: C.v, util: C.b, mult: C.a };
+    $('mxKpi').innerHTML = KPI.map(function (k) {
+      var m = M[k], a = m.get(y), b = m.get(p), series = DY.slice(Math.max(0, n - 14)).map(m.get);
+      return '<button class="card" data-m="' + k + '" aria-pressed="' + (metric === k) + '"><div class="lbl"><span>' + m.n + '</span><span style="color:var(--b)">History ›</span></div><div class="big">' + FMT[m.f](a) + '</div><div class="prev">Day before ' + FMT[m.f](b) + '</div>' + deltaChip(k, a, b) + spark(series, cl[k]) + '</button>';
+    }).join('');
+  }
+  function renderQ() {
+    var f = full(); if (f.length < 2) { $('mxQ').innerHTML = ''; return; }
+    var a = f[f.length - 1], b = f[f.length - 2];
+    $('mxQSub').textContent = 'Last completed week W' + String(a.w).slice(4) + ' (' + dlab(a.ws) + ') vs W' + String(b.w).slice(4) + '. Recent weeks keep moving while returns settle.';
+    $('mxQ').innerHTML = QM.map(function (k) {
+      var m = M[k], va = m.get(a), vb = m.get(b), series = f.slice(-12).map(m.get);
+      return '<button class="card" data-m="' + k + '" aria-pressed="' + (metric === k) + '"><div class="lbl"><span>' + m.n + '</span><span style="color:var(--b)">Trend ›</span></div><div class="big">' + FMT[m.f](va) + '</div><div class="prev">Week before ' + FMT[m.f](vb) + '</div>' + deltaChip(k, va, vb) + spark(series, C.b) + '</button>';
+    }).join('');
+  }
+  function renderDetail() {
+    var m = M[metric], daily = m.g === 'd', rows = rowsOf(metric);
+    if (!daily) rows = full();
+    var cut = daily ? rows.slice(-Math.min(range, rows.length)) : rows.slice(-Math.min(range, rows.length));
+    var chips = daily ? [[14, '14 days'], [30, '30 days'], [60, '60 days']] : [[8, '8 weeks'], [12, '12 weeks']];
+    if (daily && [14, 30, 60].indexOf(range) < 0) range = 30; if (!daily && [8, 12].indexOf(range) < 0) range = 12;
+    $('mxRange').innerHTML = chips.map(function (c) { return '<button class="chip" data-r="' + c[0] + '" aria-pressed="' + (range === c[0]) + '">' + c[1] + '</button>'; }).join('');
+    cut = rows.slice(-Math.min(range, rows.length));
+    var labels = cut.map(function (r) { return daily ? dlab(r.d) : wlab(r); }), short = cut.map(function (r) { return daily ? dlab(r.d) : 'W' + String(r.w).slice(4); });
+    var series = [{ n: m.n, c: ({ budget: C.o, spend: C.b, arr: C.a, orders: C.v })[metric] || C.b, d: cut.map(m.get) }];
+    if (metric === 'spend' || metric === 'budget') { series = [{ n: 'Total spends', c: C.b, d: cut.map(M.spend.get) }, { n: 'Total budget', c: C.o, d: cut.map(M.budget.get), dash: true }]; }
+    $('mxDTitle').textContent = m.n + (daily ? ' · daily history' : ' · weekly trend');
+    $('mxDSub').textContent = metric === 'budget' || metric === 'spend' ? 'Budget history only goes back about two weeks; spends go back 60 days. Today is left out because it is still running.' : daily ? 'Up to yesterday. Today is left out because it is still running.' : 'Completed weeks only.';
+    $('mxLeg').innerHTML = series.length > 1 ? series.map(function (s) { return '<span><i style="background:' + s.c + '"></i>' + s.n + '</span>'; }).join('') : '';
+    lineChart($('mxDetail'), { labels: labels, short: short, series: series, fmt: FMT[m.f], ax: AX[m.f], zero: daily, h: 270, aria: m.n });
+    var head = '<tr><th>' + (daily ? 'Day' : 'Week') + '</th>' + series.map(function (s) { return '<th>' + s.n + '</th><th>Change</th>'; }).join('') + '</tr>', body = '';
+    for (var i = cut.length - 1; i >= 0; i--) {
+      body += '<tr><td>' + esc(labels[i]) + '</td>' + series.map(function (s, k) {
+        var v = s.d[i], pv = i > 0 ? s.d[i - 1] : null, key = k === 0 ? metric : 'budget', mm = (metric === 'spend' || metric === 'budget') ? (k === 0 ? 'spend' : 'budget') : metric;
+        return '<td>' + (v == null ? '—' : FMT[m.f](v)) + '</td><td>' + (v == null || pv == null ? '—' : deltaChip(mm, v, pv)) + '</td>';
+      }).join('') + '</tr>';
+    }
+    $('mxDTable').innerHTML = '<table><thead>' + head + '</thead><tbody>' + body + '</tbody></table>';
+  }
+  function renderBH() {
+    var f = full().slice(-12); if (f.length < 2) { $('mxBH').innerHTML = ''; $('mxBHT').innerHTML = ''; return; }
+    lineChart($('mxBH'), { labels: f.map(wlab), short: f.map(function (r) { return 'W' + String(r.w).slice(4); }), series: [{ n: 'Bucket health', c: C.b, d: f.map(M.bh.get) }, { n: 'Breakeven BH', c: C.a, d: f.map(M.be.get) }], fmt: FMT.pct, ax: AX.pct, zero: true, h: 250, aria: 'Bucket health by week' });
+    var body = '';
+    for (var i = f.length - 1; i >= 0; i--) {
+      var r = f[i], pr = i > 0 ? f[i - 1] : null;
+      body += '<tr><td>' + esc(wlab(r)) + '</td><td>' + grp(r.act) + '</td><td>' + grp(r.bh) + '</td><td>' + FMT.pct(M.bh.get(r)) + '</td><td>' + (pr ? deltaChip('bh', M.bh.get(r), M.bh.get(pr)) : '—') + '</td><td>' + grp(r.be) + '</td><td>' + FMT.pct(M.be.get(r)) + '</td><td>' + (pr ? deltaChip('be', M.be.get(r), M.be.get(pr)) : '—') + '</td></tr>';
+    }
+    $('mxBHT').innerHTML = '<table><thead><tr><th>Week</th><th>Accounts 3k+</th><th>BH accounts</th><th>BH</th><th>WoW</th><th>BE accounts</th><th>Breakeven BH</th><th>WoW</th></tr></thead><tbody>' + body + '</tbody></table>';
+  }
+  function cmpOptions() {
+    var opts;
+    if (cmpMode === 'w') opts = WK.slice(-13).map(function (r) { return [String(r.w), wlab(r) + (r.partial ? ' (so far)' : '')]; }).reverse();
+    else opts = DY.slice(-60).map(function (r) { return [r.d, dlab(r.d)]; }).reverse();
+    return opts;
+  }
+  function renderCmp() {
+    var opts = cmpOptions(); if (!opts.length) { $('mxCmp').innerHTML = ''; return; }
+    var keys = opts.map(function (o) { return o[0]; });
+    if (keys.indexOf(cmpA) < 0 || keys.indexOf(cmpB) < 0) { var sk = cmpMode === 'w' && WK[WK.length - 1].partial ? 1 : 0; cmpA = keys[sk]; cmpB = keys[sk + 1] || keys[keys.length - 1]; }
+    var fill = function (id, cur) { $(id).innerHTML = opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === cur ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join(''); };
+    fill('mxA', cmpA); fill('mxB', cmpB);
+    var rows = cmpMode === 'w' ? WK : DY, key = cmpMode === 'w' ? 'w' : 'd';
+    var ra = rows.filter(function (r) { return String(r[key]) === cmpA; })[0], rb = rows.filter(function (r) { return String(r[key]) === cmpB; })[0];
+    var ms = cmpMode === 'w' ? ['wsp', 'wor', 'sgmv', 'rto', 'aov', 'canc', 'logi', 'act', 'bh', 'be'] : ['budget', 'spend', 'arr', 'orders', 'mult', 'cancd', 'aovd'];
+    var hlk = metric; if (cmpMode === 'w') hlk = ({ spend: 'wsp', orders: 'wor' })[metric] || metric; else hlk = ({ canc: 'cancd', aov: 'aovd' })[metric] || metric;
+    var body = ms.map(function (k) {
+      var m = M[k], a = ra ? m.get(ra) : null, b = rb ? m.get(rb) : null, mxv = Math.max(Math.abs(a || 0), Math.abs(b || 0)) || 1;
+      return '<tr' + (k === hlk ? ' class="hl"' : '') + '><td>' + m.n + '</td><td>' + FMT[m.f](a) + '</td><td>' + FMT[m.f](b) + '</td><td>' + deltaChip(k, a, b) + '</td><td><div class="bar2"><span style="width:' + Math.max(2, Math.abs(a || 0) / mxv * 100) + '%;background:' + C.b + '"></span><span style="width:' + Math.max(2, Math.abs(b || 0) / mxv * 100) + '%;background:#566070"></span></div></td></tr>';
+    }).join('');
+    $('mxCmp').innerHTML = '<table><thead><tr><th>Metric</th><th>A</th><th>B</th><th>A vs B</th><th>A (blue) · B (grey)</th></tr></thead><tbody>' + body + '</tbody></table>' + (cmpMode === 'd' ? '<div class="mxsub" style="margin-top:8px">S/GMV, RTO and logistics are settled weekly, so they only appear in the weeks view.</div>' : '');
+  }
+  function renderAll() {
+    merge();
+    var last = DY.length ? DY[DY.length - 1] : null;
+    var asof = [H && H.generated_at, R && R.generated_at].filter(Boolean).sort().pop();
+    $('mxAsof').textContent = asof ? 'Updated ' + new Date(asof).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }) + ' IST · ' + (last ? grp(last.assigned) : 0) + ' accounts in view' : '';
+    renderKpi(); renderQ(); renderDetail(); renderBH(); renderCmp();
+    $('mxNote').innerHTML = 'Spends and ARR come from the day-wise ARR table (spends are Meta + Google, ARR is overall). Orders use the Scaling Opportunity filter (no invalid or unshipped orders). Budget is the Meta campaign and ad set daily budgets, the last hourly snapshot of each day. Weekly S/GMV = spend ÷ GMV, RTO = RTOs ÷ (RTOs + delivered), AOV = GMV ÷ shipped orders, cancellation = cancelled ÷ placed orders, logistics = logistics spend ÷ shipped orders. This view is independent of the HITS / Moved from Revenue switch above.';
+  }
+  function load() {
+    if (loading) return; loading = true; $('mxMsg').innerHTML = '';
+    var get = function (n) { return fetch(BASE + '/data/' + n + '.json?x=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); };
+    Promise.all([get('macro'), get('macro_r')]).then(function (a) {
+      loading = false; H = a[0]; R = a[1];
+      if (!H && !R) { $('mxAsof').textContent = ''; $('mxMsg').innerHTML = '<div class="warn">No Macro data yet. It fills in after the next full refresh (11:00 IST), or run the workflow with the Macro box ticked.</div>'; return; }
+      if (!H || !R) $('mxMsg').innerHTML = '<div class="warn">Only ' + (H ? '1k-5k HITS' : 'Moved from Revenue') + ' data is available so far, so the totals cover that group only.</div>';
+      renderAll();
+    });
+  }
+  // ---- wiring
+  function show() {
+    panes.forEach(function (id) { var p = $(id); if (p) p.hidden = true; });
+    tabs.forEach(function (id) { var b = $(id); if (b) b.setAttribute('aria-pressed', 'false'); });
+    $('mxPane').hidden = false; tM.setAttribute('aria-pressed', 'true');
+    try { history.replaceState(null, '', '#macro'); } catch (e) {}
+    if (!H && !R) load(); else renderAll();
+  }
+  function hide() { $('mxPane').hidden = true; tM.setAttribute('aria-pressed', 'false'); }
+  tM = $('tabMacro'); tM.addEventListener('click', show);
+  tabs.forEach(function (id) { var b = $(id); if (b) b.addEventListener('click', hide); });
+  $('mxSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; seg = b.dataset.s; Array.prototype.forEach.call($('mxSeg').children, function (x) { x.setAttribute('aria-pressed', String(x === b)); }); renderAll(); });
+  function pick(e) { var c = e.target.closest('.card'); if (!c) return; metric = c.dataset.m; var m = M[metric]; range = m.g === 'd' ? 30 : 12; renderKpi(); renderQ(); renderDetail(); renderCmp(); $('mxDTitle').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+  $('mxKpi').addEventListener('click', pick); $('mxQ').addEventListener('click', pick);
+  $('mxRange').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; range = +b.dataset.r; renderDetail(); });
+  $('mxMode').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; cmpMode = b.dataset.m; cmpA = cmpB = null; Array.prototype.forEach.call($('mxMode').children, function (x) { x.setAttribute('aria-pressed', String(x === b)); }); renderCmp(); });
+  $('mxA').onchange = function (e) { cmpA = e.target.value; renderCmp(); }; $('mxB').onchange = function (e) { cmpB = e.target.value; renderCmp(); };
+  var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { if (!$('mxPane').hidden && (H || R)) { renderDetail(); renderBH(); } }, 150); });
+  if (location.hash === '#macro') show();
 })();
 </script>
 </body>
