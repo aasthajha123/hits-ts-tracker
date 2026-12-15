@@ -1,6 +1,6 @@
 -- Google standup, built on the dashboard 837 "Google 2" definitions (cards 14647 go-live %, 16679 yesterday S/L, 15329 S/L metrics).
 -- Universe: one row per seller in hit_master_data with team = HITS or hit2 = 1, good_seller IS NULL (1k-5k sellers incl. HIT2).
--- golive = first day with Google spend >= 1 inside the seller's 1k-5k window (hit week .. hit2 week).
+-- golive = lifetime Google spend above Rs 10 (all history, pre-tax). Dashboard S/live = accounts spending over Rs 1 that day / golive accounts.
 -- live on a day = gone live and that day's ISO week is between the hit week and the earlier of hit2 week / first google_hit_data week.
 -- spender = live and Google spend > 0 that day. S/live = spenders / live. GL id = google_growth_lead (else growth_consultant / growth_lead); GM id = google_growth_manager (else growth_manager).
 WITH hs AS (
@@ -18,7 +18,7 @@ total_spend AS (
   SELECT CAST(seller_id AS STRING) seller_id, DATE(date) d, spend/1.18 spend
   FROM `nushop.marketing_spends`
   WHERE DATE(date) <= DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 2 DAY)
-    AND DATE(date) >= DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 400 DAY)
+    AND CAST(seller_id AS STRING) IN (SELECT seller_id FROM hs)
     AND marketing_channel = 'google'
     AND (remarks IS NULL OR (remarks NOT IN ('December Cashback Calculation & Payout Summary','Spends not captured','Google Ads Promo Credit','Spend not Captured')
       AND remarks NOT LIKE 'Manual amount received%' AND remarks NOT LIKE 'Manual Amt received%' AND remarks NOT LIKE 'Manual amt received%'
@@ -28,6 +28,8 @@ total_spend AS (
   WHERE breakdown_key IS NULL AND spend_date >= DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY)
 ),
 dd AS (SELECT seller_id, d, SUM(spend) sp FROM total_spend GROUP BY 1, 2),
+-- Lifetime Google spend per seller (all history, pre-tax). Golive = lifetime spend above Rs 10.
+life AS (SELECT seller_id, SUM(sp) life_sp FROM dd GROUP BY 1),
 golive AS (
   SELECT h.seller_id, MIN(x.d) golive_date
   FROM hs h JOIN dd x ON x.seller_id = h.seller_id AND x.sp >= 1
@@ -73,8 +75,9 @@ fl AS (
 )
 SELECT l.seller_id, TRIM(l.seller_name) name, m.gl_id, m.gm_id, m.mgl_id, m.mgm_id,
   ROUND(l.y_sp, 2) y_amt, ROUND(l.t_sp, 2) t_amt, ROUND(l.mg7, 2) mg7, IF(l.was_live = 1 AND l.y_sp <= 10 AND l.d2_sp <= 10, 1, 0) paused,
-  IF(l.golive_date IS NOT NULL, 1, 0) golive, l.y_live, IF(l.y_live = 1 AND l.y_sp > 0, 1, 0) y_spend,
+  IF(IFNULL(lf.life_sp, 0) > 10, 1, 0) golive, ROUND(IFNULL(lf.life_sp, 0), 2) life_amt, l.y_live, IF(l.y_live = 1 AND l.y_sp > 0, 1, 0) y_spend,
   l.t_live, IF(l.t_live = 1 AND l.t_sp > 0, 1, 0) t_spend
 FROM fl l
 LEFT JOIN mgr m ON m.seller_id = l.seller_id
+LEFT JOIN life lf ON lf.seller_id = l.seller_id
 ORDER BY name
