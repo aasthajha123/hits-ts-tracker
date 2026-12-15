@@ -9,6 +9,10 @@ on:
         description: "Full refresh (all tabs, heavy on Metabase data). Leave unticked for the light refresh."
         type: boolean
         default: false
+      google:
+        description: "Also rebuild the Google Standup (light refresh plus that one tab). Ignored when Full refresh is ticked."
+        type: boolean
+        default: false
 concurrency:
   group: refresh-data
   cancel-in-progress: false
@@ -26,10 +30,12 @@ jobs:
           APP_URL: ${{ secrets.APP_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           FULL_RUN: ${{ inputs.full }}
+          GOOGLE_RUN: ${{ inputs.google }}
         run: |
           H=$(date -u +%H)
           Q=""
           if { [ "$GITHUB_EVENT_NAME" = "schedule" ] && [ "$H" -gt 6 ]; } || { [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$FULL_RUN" != "true" ]; }; then Q="tier=fast"; fi
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$GOOGLE_RUN" = "true" ] && [ "$FULL_RUN" != "true" ]; then Q="tier=fast&google=1"; fi
           # The Google Standup refreshes twice a day: the 11:00 IST full run and the 15:00 IST run (09:30 UTC).
           if [ "$GITHUB_EVENT_NAME" = "schedule" ] && [ "$H" = "09" ]; then Q="tier=fast&google=1"; fi
           echo "tier: ${Q:-full}"
