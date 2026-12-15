@@ -496,7 +496,7 @@ setInterval(load, 15 * 60 * 1000);
     .suclk:hover, .suclk.suon { border-color: var(--fg); }
     #suList { margin: 12px 0; }
   </style>
-  <div class="subtabs"><button class="susrc" data-s="standup" aria-pressed="true">Standup</button><button class="susrc" data-s="standupg" aria-pressed="false">Google Standup</button><button class="susrc" data-s="standupr" aria-pressed="false">Revenue moved sellers</button><button id="dpBtn" aria-pressed="false">Diwali Pause recovery</button></div>
+  <div class="subtabs"><button class="susrc" data-s="standup" aria-pressed="true">Standup</button><button class="susrc" data-s="standupg" aria-pressed="false">Google Standup</button><button class="susrc" data-s="standupr" aria-pressed="false">Revenue moved sellers</button><button id="pdBtn" aria-pressed="false">Paused accounts</button><button id="dpBtn" aria-pressed="false">Diwali Pause recovery</button></div>
   <div id="dpPane" hidden>
     <div class="wrap">
       <header>
@@ -534,6 +534,32 @@ setInterval(load, 15 * 60 * 1000);
         <p><b>26 Oct budget and yesterday budget.</b> Total daily budget across the seller's Meta campaigns and ad sets, from the last hourly snapshot of that day (IST), the same source as the Scaling Opportunity tab. The 26 Oct figure is fetched once and kept. Blank means no budget snapshot was found.</p>
         <p><b>Yesterday spend.</b> Meta spend for yesterday (IST).</p>
         <p><b>Budget vs 26 Oct.</b> Yesterday's budget as a share of the 26 Oct budget.</p>
+      </details>
+    </div>
+  </div>
+  <div id="pdPane" hidden>
+    <div class="wrap">
+      <header>
+        <h1>Paused accounts</h1>
+        <p class="sub">Accounts that stopped spending: <b>paused yesterday</b> spent the day before yesterday but nothing yesterday; <b>paused 2+ days</b> spent earlier this week but nothing yesterday or the day before. Our original 1k-5k sellers and the accounts moved from Revenue, with their current GL and GM.</p>
+        <p class="sub" id="pdAsof">Loading…</p>
+      </header>
+      <div class="dtiles" id="pdStats"></div>
+      <div class="dctl">
+        <div><label>Accounts</label><span><button class="mgchip pdg" data-g="" aria-pressed="true">All</button> <button class="mgchip pdg" data-g="HITS" aria-pressed="false">1k-5k (HITS)</button> <button class="mgchip pdg" data-g="Revenue" aria-pressed="false">Moved from Revenue</button></span></div>
+        <div><label>Paused</label><span><button class="mgchip pdt" data-t="" aria-pressed="true">All paused</button> <button class="mgchip pdt" data-t="1" aria-pressed="false">Paused yesterday</button> <button class="mgchip pdt" data-t="2" aria-pressed="false">Paused 2+ days</button></span></div>
+        <div><label>Hypercare</label><span><button class="mgchip pdh" data-h="with" aria-pressed="true">With hypercare</button> <button class="mgchip pdh" data-h="without" aria-pressed="false">Without hypercare</button></span></div>
+        <div><label for="pdGM">GM</label><select id="pdGM"><option value="">All GMs</option></select></div>
+      </div>
+      <h3 style="font-size:15px;margin:16px 0 6px">GL wise</h3>
+      <p class="sub" id="pdSumNote">Click a GL to list only its paused accounts below.</p>
+      <div class="dscroll"><table class="dw" id="pdSum"></table></div>
+      <h3 style="font-size:15px;margin:16px 0 6px">Paused account list <button class="mgchip" id="pdCsv" style="margin-left:8px">Download CSV</button></h3>
+      <div class="dscroll"><table class="dw" id="pdTbl"></table></div>
+      <details>
+        <summary>How this is worked out</summary>
+        <p><b>Spend</b> is the same daily spend as the Standup tab (pre-tax, IST), and a day counts as spending when it is above ₹10. <b>Paused yesterday:</b> spent over ₹10 the day before yesterday and not yesterday. <b>Paused 2+ days:</b> spent over ₹10 on a day in the six days before, but not yesterday or the day before. An account that restarted today is still listed, with today's spend shown.</p>
+        <p><b>GL and GM</b> are the current Meta assignments. For accounts moved from Revenue they are the GL and GM from the Moved from Revenue list. <b>Without hypercare</b> leaves out the GM Anshika Satpathy.</p>
       </details>
     </div>
   </div>
@@ -751,6 +777,91 @@ setInterval(load, 15 * 60 * 1000);
     });
   });
   if (location.hash === '#standup') showU();
+})();
+</script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var A = null, loading = false, stamp = '', grp = '', typ = '', hcv = 'with', gmf = '', glf = '', sortL = { k: 's7', dir: -1 }, sortS = { k: 'tot', dir: -1 };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function nf(v) { return v == null ? '—' : Math.round(v).toLocaleString('en-IN'); }
+  function pc(n, d) { return d > 0 ? Math.round(100 * n / d) + '%' : '—'; }
+  function pstat(a) { if (a.ys > 10) return 0; if (a.d2 > 10) return 1; return a.p ? 2 : 0; }
+  var GL = { HITS: '1k-5k (HITS)', Revenue: 'Moved from Revenue' };
+  function base() { return A.filter(function (a) { return (!grp || a.g === grp) && (hcv === 'with' || !(a.g === 'HITS' && a.gm === 'Anshika Satpathy')) && (!gmf || a.gm === gmf); }); }
+  function cmp(k, dir) { return function (a, b) { var x = a[k], y = b[k]; if (x == null) return 1; if (y == null) return -1; if (typeof x === 'string') return dir * x.localeCompare(y); return dir * (x - y); }; }
+  function fill() {
+    var gms = {}; A.filter(function (a) { return (!grp || a.g === grp) && (hcv === 'with' || !(a.g === 'HITS' && a.gm === 'Anshika Satpathy')); }).forEach(function (a) { gms[a.gm] = 1; });
+    if (gmf && !gms[gmf]) gmf = '';
+    $('pdGM').innerHTML = '<option value="">All GMs</option>' + Object.keys(gms).sort().map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('');
+    $('pdGM').value = gmf;
+  }
+  function render() {
+    if (!A) return;
+    var b = base(), m = {};
+    b.forEach(function (a) {
+      var k = a.g + '||' + a.gl + '||' + a.gm, o = m[k] || (m[k] = { key: k, g: a.g, gl: a.gl, gm: a.gm, n: 0, y: 0, l: 0, tot: 0 });
+      o.n++; var s = pstat(a); if (s === 1) o.y++; else if (s === 2) o.l++; o.tot = o.y + o.l;
+    });
+    var T = { n: b.length, y: 0, l: 0, rs: 0 };
+    b.forEach(function (a) { var s = pstat(a); if (s === 1) { T.y++; if (a.ts > 10) T.rs++; } else if (s === 2) T.l++; });
+    var tot = T.y + T.l, hp = 0, rp = 0; b.forEach(function (a) { if (pstat(a)) { if (a.g === 'HITS') hp++; else rp++; } });
+    $('pdStats').innerHTML = [['Paused accounts', nf(tot), pc(tot, T.n) + ' of ' + nf(T.n) + ' assigned'], ['Paused yesterday', nf(T.y), nf(T.rs) + ' of them spent today'], ['Paused 2+ days', nf(T.l), 'Nothing yesterday or the day before'], ['1k-5k (HITS)', nf(hp), 'Paused accounts'], ['Moved from Revenue', nf(rp), 'Paused accounts']].map(function (a) { return '<div class="dtile"><div class="k">' + a[0] + '</div><div class="v">' + a[1] + '</div><div class="n">' + a[2] + '</div></div>'; }).join('');
+    var sc = [['gl', 'GL', 1], ['gm', 'GM', 1], ['g', 'Accounts', 1], ['n', 'Assigned accounts', 0], ['y', 'Paused yesterday', 0], ['l', 'Paused 2+ days', 0], ['tot', 'Total paused', 0], ['pct', '% of assigned', 0]];
+    var rows = Object.keys(m).map(function (k) { var o = m[k]; o.pct = o.n ? o.tot / o.n : null; return o; }).sort(cmp(sortS.k, sortS.dir));
+    var h = '<thead><tr>' + sc.map(function (c) { return '<th class="srt' + (c[2] ? ' l' : '') + '" data-k="' + c[0] + '">' + c[1] + (sortS.k === c[0] ? (sortS.dir > 0 ? ' ↑' : ' ↓') : ' ↕') + '</th>'; }).join('') + '</tr></thead><tbody>';
+    rows.forEach(function (r) { h += '<tr class="pdrow" data-key="' + esc(r.key) + '" style="cursor:pointer' + (glf === r.key ? ';background:var(--panel)' : '') + '"><td class="l">' + (glf === r.key ? '▾ ' : '▸ ') + esc(r.gl) + '</td><td class="l">' + esc(r.gm) + '</td><td class="l">' + esc(GL[r.g]) + '</td><td>' + nf(r.n) + '</td><td>' + nf(r.y) + '</td><td>' + nf(r.l) + '</td><td><b>' + nf(r.tot) + '</b></td><td>' + (r.pct == null ? '—' : Math.round(100 * r.pct) + '%') + '</td></tr>'; });
+    if (!rows.length) h += '<tr><td class="l" colspan="8">No data.</td></tr>';
+    else h += '<tr><td class="l"><b>Total</b></td><td class="l"></td><td class="l"></td><td><b>' + nf(T.n) + '</b></td><td><b>' + nf(T.y) + '</b></td><td><b>' + nf(T.l) + '</b></td><td><b>' + nf(tot) + '</b></td><td><b>' + pc(tot, T.n) + '</b></td></tr>';
+    $('pdSum').innerHTML = h + '</tbody>';
+    $('pdSumNote').textContent = glf ? 'Showing only the selected GL in the list below. Click it again to clear.' : 'Click a GL to list only its paused accounts below.';
+    var list = listRows();
+    var lc = [['i', 'Seller ID', 1], ['n', 'Seller name', 1], ['gtxt', 'Accounts', 1], ['gl', 'GL', 1], ['gm', 'GM', 1], ['st', 'Paused', 1], ['s7', 'Spend last 7 days', 0], ['d2', 'Spent day before yesterday', 0], ['ys', 'Spent yesterday', 0], ['ts', 'Spent today', 0], ['arr', 'Yesterday ARR', 0], ['c', 'CRM calls', 0]];
+    var h2 = '<thead><tr>' + lc.map(function (c) { return '<th class="srt' + (c[2] ? ' l' : '') + '" data-k="' + c[0] + '">' + c[1] + (sortL.k === c[0] ? (sortL.dir > 0 ? ' ↑' : ' ↓') : ' ↕') + '</th>'; }).join('') + '</tr></thead><tbody>';
+    list.forEach(function (a) { h2 += '<tr><td class="l id">' + esc(a.i) + '</td><td class="l">' + esc(a.n) + '</td><td class="l">' + esc(a.gtxt) + '</td><td class="l">' + esc(a.gl) + '</td><td class="l">' + esc(a.gm) + '</td><td class="l ' + (a.s === 1 ? 'su-y' : 'su-r') + '">' + esc(a.st) + '</td><td>' + nf(a.s7) + '</td><td>' + nf(a.d2) + '</td><td>' + nf(a.ys) + '</td><td>' + nf(a.ts) + '</td><td>' + nf(a.arr) + '</td><td>' + nf(a.c) + '</td></tr>'; });
+    if (!list.length) h2 += '<tr><td class="l" colspan="12">No paused accounts for these filters.</td></tr>';
+    $('pdTbl').innerHTML = h2 + '</tbody>';
+  }
+  function listRows() {
+    return base().map(function (a) { var s = pstat(a); return s ? Object.assign({}, a, { s: s, st: s === 1 ? 'Yesterday' : '2+ days', gtxt: GL[a.g] }) : null; }).filter(function (a) { return a && (!typ || String(a.s) === typ) && (!glf || (a.g + '||' + a.gl + '||' + a.gm) === glf); }).sort(cmp(sortL.k, sortL.dir));
+  }
+  function load() {
+    loading = true;
+    Promise.all(['standup', 'standupr'].map(function (s) { return fetch(API + '/api/data?set=' + s, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('No standup data yet (' + r.status + ')'); return r.json(); }); })).then(function (ds) {
+      A = []; ds[0].accounts.forEach(function (a) { a.g = 'HITS'; A.push(a); }); ds[1].accounts.forEach(function (a) { a.g = 'Revenue'; A.push(a); });
+      stamp = new Date(Math.min(new Date(ds[0].generated_at), new Date(ds[1].generated_at))).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+      $('pdAsof').textContent = 'Updated ' + stamp + '. Yesterday is in IST; refreshed with the Standup tab.';
+      loading = false; fill(); render();
+    }).catch(function (e) { loading = false; $('pdAsof').textContent = String(e.message || e); });
+  }
+  function showPD() {
+    $('suWrap').hidden = true; $('dpPane').hidden = true; $('pdPane').hidden = false;
+    document.querySelectorAll('.susrc').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); });
+    $('dpBtn').setAttribute('aria-pressed', 'false'); $('pdBtn').setAttribute('aria-pressed', 'true');
+    if (!A && !loading) load();
+  }
+  function hidePD() { $('pdPane').hidden = true; $('pdBtn').setAttribute('aria-pressed', 'false'); }
+  $('pdBtn').addEventListener('click', showPD);
+  $('dpBtn').addEventListener('click', hidePD);
+  document.querySelectorAll('.susrc').forEach(function (b) { b.addEventListener('click', hidePD); });
+  function chips(cls, attr, set) { document.querySelectorAll('.' + cls).forEach(function (b) { b.addEventListener('click', function () { set(b.dataset[attr]); document.querySelectorAll('.' + cls).forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); glf = ''; if (A) { fill(); render(); } }); }); }
+  chips('pdg', 'g', function (v) { grp = v; }); chips('pdt', 't', function (v) { typ = v; }); chips('pdh', 'h', function (v) { hcv = v; });
+  $('pdGM').addEventListener('change', function () { gmf = this.value; glf = ''; render(); });
+  $('pdSum').addEventListener('click', function (e) {
+    var th = e.target.closest('th.srt'); if (th) { var k = th.dataset.k; if (sortS.k === k) sortS.dir = -sortS.dir; else { sortS.k = k; sortS.dir = (k === 'gl' || k === 'gm' || k === 'g') ? 1 : -1; } render(); return; }
+    var tr = e.target.closest('tr.pdrow'); if (tr) { glf = glf === tr.dataset.key ? '' : tr.dataset.key; render(); }
+  });
+  $('pdTbl').addEventListener('click', function (e) {
+    var th = e.target.closest('th.srt'); if (!th) return; var k = th.dataset.k;
+    if (sortL.k === k) sortL.dir = -sortL.dir; else { sortL.k = k; sortL.dir = ['i', 'n', 'gtxt', 'gl', 'gm', 'st'].indexOf(k) >= 0 ? 1 : -1; } render();
+  });
+  $('pdCsv').addEventListener('click', function () {
+    if (!A) return;
+    var q = function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var rows = [['Seller ID', 'Seller name', 'Accounts', 'GL', 'GM', 'Paused', 'Spend last 7 days', 'Spent day before yesterday', 'Spent yesterday', 'Spent today', 'Yesterday ARR', 'CRM calls']].concat(listRows().map(function (a) { return [a.i, a.n, a.gtxt, a.gl, a.gm, a.st, a.s7, a.d2 == null ? '' : a.d2, a.ys, a.ts, a.arr, a.c]; }));
+    var blob = new Blob([rows.map(function (r) { return r.map(q).join(','); }).join('\n')], { type: 'text/csv' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'paused_accounts.csv'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  });
 })();
 </script>
 <script>
