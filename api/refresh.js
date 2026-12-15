@@ -332,8 +332,9 @@ export default async function handler(req, res) {
       const suMap = {};
       suAcc.forEach((a) => {
         const k = a.gl + '||' + a.gm;
-        const o = suMap[k] || (suMap[k] = { gl: a.gl, gm: a.gm, assigned: 0, spend3500: 0, y_live: 0, t_live: 0, arr_y: 0, paused: 0, calls: 0, called: 0 });
+        const o = suMap[k] || (suMap[k] = { gl: a.gl, gm: a.gm, assigned: 0, spend3500: 0, y_live: 0, t_live: 0, arr_y: 0, paused: 0, calls: 0, called: 0, bh_den: 0, bh_num: 0, be_num: 0 });
         o.assigned++;
+        if (a.w1_spend >= 3000) { o.bh_den++; if (a.w1_pnl != null && a.w1_pnl >= 5) o.bh_num++; if (a.w1_pnl != null && a.w1_pnl > 0) o.be_num++; }
         if (a.mg7 >= 3500) o.spend3500++;
         if (a.y_sp > 10) o.y_live++;
         if (a.t_sp > 10) o.t_live++;
@@ -343,7 +344,7 @@ export default async function handler(req, res) {
         if (a.calls > 0) o.called++;
       });
       const suRows = Object.values(suMap);
-      const suAccounts = suAcc.map((a) => ({ i: a.seller_id, n: a.name, gl: a.gl, gm: a.gm, s7: Math.round(a.mg7), ys: Math.round(a.y_sp), ts: Math.round(a.t_sp), p: (a.was_live == 1 && a.y_sp <= 10 && a.d2_sp <= 10) ? 1 : 0, arr: Math.round(a.arr_y || 0), c: Number(a.calls) || 0 }));
+      const suAccounts = suAcc.map((a) => ({ i: a.seller_id, n: a.name, gl: a.gl, gm: a.gm, s7: Math.round(a.mg7), ys: Math.round(a.y_sp), ts: Math.round(a.t_sp), p: (a.was_live == 1 && a.y_sp <= 10 && a.d2_sp <= 10) ? 1 : 0, arr: Math.round(a.arr_y || 0), c: Number(a.calls) || 0, w1: Math.round(a.w1_spend || 0), wp: a.w1_pnl == null ? null : Math.round(a.w1_pnl * 10) / 10 }));
       await put('ts-tracker/standup.json', JSON.stringify({ generated_at: new Date().toISOString(), rows: suRows, accounts: suAccounts }), {
         access: 'public',
         contentType: 'application/json',
@@ -366,8 +367,9 @@ export default async function handler(req, res) {
       const surMap = {};
       surAcc.forEach((a) => {
         const k = a.gl + '||' + a.gm;
-        const o = surMap[k] || (surMap[k] = { gl: a.gl, gm: a.gm, assigned: 0, spend3500: 0, y_live: 0, t_live: 0, arr_y: 0, paused: 0, calls: 0, called: 0 });
+        const o = surMap[k] || (surMap[k] = { gl: a.gl, gm: a.gm, assigned: 0, spend3500: 0, y_live: 0, t_live: 0, arr_y: 0, paused: 0, calls: 0, called: 0, bh_den: 0, bh_num: 0, be_num: 0 });
         o.assigned++;
+        if (a.w1_spend >= 3000) { o.bh_den++; if (a.w1_pnl != null && a.w1_pnl >= 5) o.bh_num++; if (a.w1_pnl != null && a.w1_pnl > 0) o.be_num++; }
         if (a.mg7 >= 3500) o.spend3500++;
         if (a.y_sp > 10) o.y_live++;
         if (a.t_sp > 10) o.t_live++;
@@ -377,7 +379,7 @@ export default async function handler(req, res) {
         if (a.calls > 0) o.called++;
       });
       const surRows = Object.values(surMap);
-      const surAccounts = surAcc.map((a) => ({ i: a.seller_id, n: a.name, gl: a.gl, gm: a.gm, s7: Math.round(a.mg7), ys: Math.round(a.y_sp), ts: Math.round(a.t_sp), p: (a.was_live == 1 && a.y_sp <= 10 && a.d2_sp <= 10) ? 1 : 0, arr: Math.round(a.arr_y || 0), c: Number(a.calls) || 0 }));
+      const surAccounts = surAcc.map((a) => ({ i: a.seller_id, n: a.name, gl: a.gl, gm: a.gm, s7: Math.round(a.mg7), ys: Math.round(a.y_sp), ts: Math.round(a.t_sp), p: (a.was_live == 1 && a.y_sp <= 10 && a.d2_sp <= 10) ? 1 : 0, arr: Math.round(a.arr_y || 0), c: Number(a.calls) || 0, w1: Math.round(a.w1_spend || 0), wp: a.w1_pnl == null ? null : Math.round(a.w1_pnl * 10) / 10 }));
       await put('ts-tracker/standupr.json', JSON.stringify({ generated_at: new Date().toISOString(), rows: surRows, accounts: surAccounts }), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
       surInfo = { listed: rv.length, accounts: surAcc.length, rows: surRows.length };
     } catch (rErr) { console.error(rErr); surInfo = { error: String(rErr.message || rErr).replace(/\s+/g, ' ').slice(0, 900) }; }
