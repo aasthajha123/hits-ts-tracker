@@ -511,8 +511,8 @@ export default async function handler(req, res) {
       const parts = ['AND hit_year_week < 202601', 'AND hit_year_week >= 202601 AND hit_year_week < 202701', 'AND hit_year_week >= 202701'];
       let cr = [];
       for (const p of parts) cr = cr.concat(await runQuery(headers, base.replace('/*PART*/', p)));
-      const cols = ['id', 'nm', 'hw', 't5k', 'm6m', 'sp', 'tg', 'gmv', 'dl', 'rt', 'cn', 'o', 'nmv', 'pr', 'm6', 'cur'];
-      const txt = new Set(['id', 'nm']);
+      const cols = ['id', 'nm', 'hw', 't5k', 'm6m', 'sp', 'tg', 'gmv', 'dl', 'rt', 'cn', 'o', 'nmv', 'pr', 'm6', 'cur', 'c1', 'c2'];
+      const txt = new Set(['id', 'nm', 'c1', 'c2']);
       await put('ts-tracker/cohort_m6.json', JSON.stringify({ generated_at: new Date().toISOString(), cols, rows: cr.map((x) => cols.map((c) => (txt.has(c) ? String(x[c] == null ? '' : x[c]) : Number(x[c]) || 0))) }));
       carrInfo = { rows: cr.length };
     } catch (cErr) {
