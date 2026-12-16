@@ -14,7 +14,7 @@ on:
         type: boolean
         default: false
       macro:
-        description: "Also rebuild the Macro view (light refresh plus that one tab, for both HITS and Moved from Revenue). Ignored when Full refresh is ticked."
+        description: "Also rebuild the Macro view and the Hit cohorts tab (light refresh plus those two tabs). Ignored when Full refresh is ticked."
         type: boolean
         default: false
 concurrency:
@@ -43,7 +43,7 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$GOOGLE_RUN" = "true" ] && [ "$FULL_RUN" != "true" ]; then Q="tier=fast&google=1"; fi
           # The Google Standup refreshes twice a day: the 11:00 IST full run and the 15:00 IST run (09:30 UTC).
           if [ "$GITHUB_EVENT_NAME" = "schedule" ] && [ "$H" = "09" ]; then Q="tier=fast&google=1"; fi
-          # The Macro view is rebuilt by the 11:00 IST full run, or on demand with the Macro box ticked.
+          # The Macro view and the Hit cohorts tab are rebuilt by the 11:00 IST full run, or on demand with the Macro box ticked.
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$MACRO_RUN" = "true" ] && [ "$FULL_RUN" != "true" ]; then Q="${Q:-tier=fast}&macro=1"; fi
           echo "tier: ${Q:-full}"
           code=$(curl --silent --show-error --max-time 320 -o out.ndjson -w "%{http_code}" -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/refresh?$Q")
