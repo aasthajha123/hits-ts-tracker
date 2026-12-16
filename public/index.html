@@ -2488,7 +2488,7 @@ setInterval(load, 15 * 60 * 1000);
 #chPane .chtools input{font:inherit;font-size:13px;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:999px;padding:6px 12px;min-width:210px}
 #chPane .chbody{overflow:auto;padding:0 8px 10px}
 #chPane .chbody th{position:sticky;top:0;background:var(--card);z-index:1}
-#chPane .chbody th:nth-child(2){text-align:left}
+#chPane .chbody th:nth-child(n+2):nth-child(-n+4){text-align:left}
 #chPane button.chsort{all:unset;cursor:pointer;color:inherit;font:inherit;font-weight:600;white-space:nowrap}
 #chPane button.chsort:focus-visible,#chPane button.chip:focus-visible,#chPane .card:focus-visible{outline:2px solid var(--b);outline-offset:2px}
 </style>
@@ -2514,12 +2514,20 @@ setInterval(load, 15 * 60 * 1000);
   <div id="chMsg"></div>
   <div class="grid" id="chTiles"></div>
   <div class="sec">
-    <div class="sech"><div><h3>Which early metrics predict ARR six months later?</h3><div class="mxsub">Each seller's early metrics (the hit week and the week before) against M6 ARR, the average daily ARR in the sixth month after the hit month. Rank correlation: +1 means a higher early value always meant higher ARR, −1 the opposite, 0 no link. Click a row to split sellers by that metric below.</div></div></div>
+    <div class="sech"><div><h3>Which early metrics predict ARR six months later?</h3><div class="mxsub">Each seller's early metrics (the hit week and the week before) against M6 ARR, the average daily ARR in the sixth month after the hit month. Rank correlation: +1 means a higher early value always meant higher ARR, −1 the opposite, 0 no link. Click a row to see that metric's best bands below.</div></div></div>
     <div class="panel"><div class="mxch" id="chCorr"></div><div class="mxtw" id="chCorrT" style="max-height:none"></div></div>
+  </div>
+  <div class="sec">
+    <div class="sech"><div><h3>Best bands: which values give the highest ARR?</h3><div class="mxsub">Sellers grouped into value bands of one early metric. The best band (25+ sellers) is highlighted. A few points between neighbouring bands is noise, so look for a trend across the bars rather than one tall bar. Click a bar or a row to see the sellers.</div></div><div style="display:flex;gap:12px;flex-wrap:wrap"><div class="mxchips" id="chBM" role="group" aria-label="Early metric"></div><div class="mxchips" id="chBV" role="group" aria-label="Bar shows"></div></div></div>
+    <div class="panel"><div class="mxsub" id="chBandNote" style="margin:0 0 8px;color:var(--tx)"></div><div class="mxch" id="chBand"></div><div class="mxtw" id="chBandT" style="max-height:none"></div></div>
   </div>
   <div class="sec">
     <div class="sech"><div><h3>Early metric quartiles</h3><div class="mxsub">Sellers split into four equal groups by one early metric. Click a bar or a row to see the sellers and their ARR.</div></div><div style="display:flex;gap:12px;flex-wrap:wrap"><div class="mxchips" id="chQM" role="group" aria-label="Early metric"></div><div class="mxchips" id="chQV" role="group" aria-label="Bar shows"></div></div></div>
     <div class="panel"><div class="mxch" id="chQ"></div><div class="mxtw" id="chQT" style="max-height:none"></div></div>
+  </div>
+  <div class="sec">
+    <div class="sech"><div><h3>Category and ARR</h3><div class="mxsub">Each seller counts in the category that holds most of their products. Categories with fewer than 20 sellers are hidden. Click a bar or a row to see the sellers.</div></div><div style="display:flex;gap:12px;flex-wrap:wrap"><div class="mxchips" id="chKM" role="group" aria-label="Category level"></div><div class="mxchips" id="chKV" role="group" aria-label="Bar shows"></div></div></div>
+    <div class="panel"><div class="mxsub" id="chCatNote" style="margin:0 0 8px"></div><div class="mxch" id="chCat"></div><div class="mxtw" id="chCatT" style="max-height:none"></div></div>
   </div>
   <div class="sec">
     <div class="sech"><div><h3>Hit cohorts</h3><div class="mxsub">Sellers grouped by when they hit. Does a particular month or week give better M6 ARR? Click a bar or a row to see the sellers.</div></div><div style="display:flex;gap:12px;flex-wrap:wrap"><div class="mxchips" id="chCG" role="group" aria-label="Group by"></div><div class="mxchips" id="chCM" role="group" aria-label="Bar shows"></div></div></div>
@@ -2540,12 +2548,14 @@ setInterval(load, 15 * 60 * 1000);
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var BASE = 'https://hits-ts-tracker.vercel.app';
-  var tC = null, rows = null, D = null, grp = 'all', yr = 'all', qm = 'pnl', qv = 'good', cm = 'good', cg = 'month', loading = false;
+  var tC = null, rows = null, D = null, grp = 'all', yr = 'all', qm = 'pnl', qv = 'good', cm = 'good', cg = 'month', bm = 'pnl', bv = 'good', ck = 'c1', kv = 'good', loading = false;
+  var BG = [], KG = [];
   var QG = [], CG = [], CUR = [], curTitle = '', curSort = 'm6', curDir = -1, curQ = '', lastFocus = null;
   var tabs = ['tabTS', 'tabARR', 'tabMgmt', 'tabNps', 'tabScale', 'tabStand', 'tabFlag', 'tabUp', 'tabMacro'];
   var panes = ['tsPane', 'arrPane', 'mgmtPane', 'npsPane', 'scPane', 'suPane', 'flPane', 'upPane', 'mxPane'];
   var BL = '#338ced', OR = '#e76624', MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var MET = [{ k: 'sg', n: 'S/GMV', f: 'pct' }, { k: 'pnl', n: 'P&L %', f: 'pct' }, { k: 'canc', n: 'Cancellation', f: 'pct' }, { k: 'aov', n: 'AOV', f: 'inr' }, { k: 'rto', n: 'RTO', f: 'pct' }, { k: 'sp', n: 'Early spend', f: 'inr' }];
+  var BANDS = { sg: [8, 10, 12, 14, 16, 18, 20, 25, 30], pnl: [-20, -10, 0, 5, 10, 15, 20, 25], rto: [15, 25, 30, 35, 40, 45, 50], aov: [400, 500, 600, 700, 800, 1000, 1500, 2500], canc: [5, 8, 10, 12, 15, 20, 25], sp: [5000, 8000, 10000, 12000, 14000, 17000, 25000, 50000] };
   var VAL = [['good', '% reaching good ARR'], ['earn', '% still earning ARR'], ['mean', 'Average ARR']];
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function grpn(v) { return Math.round(v).toLocaleString('en-IN'); }
@@ -2558,6 +2568,9 @@ setInterval(load, 15 * 60 * 1000);
   function rank(a) { var idx = a.map(function (v, i) { return [v, i]; }).sort(function (p, q) { return p[0] - q[0]; }), r = new Array(a.length), i = 0; while (i < idx.length) { var j = i; while (j + 1 < idx.length && idx[j + 1][0] === idx[i][0]) j++; var av = (i + j) / 2 + 1; for (var k = i; k <= j; k++) r[idx[k][1]] = av; i = j + 1; } return r; }
   function spear(x, y) { return pear(rank(x), rank(y)); }
   function resid(y, x) { var mx = mean(x), my = mean(y), sxy = 0, sxx = 0, i; for (i = 0; i < x.length; i++) { sxy += (x[i] - mx) * (y[i] - my); sxx += Math.pow(x[i] - mx, 2); } var b = sxx ? sxy / sxx : 0; return y.map(function (v, i) { return v - my - b * (x[i] - mx); }); }
+  function nice(s) { s = String(s || '').replace(/-and-/g, ' & ').replace(/-/g, ' ').trim(); return s ? s.charAt(0).toUpperCase() + s.slice(1) : '(untagged)'; }
+  function bnum(f, v) { return f === 'pct' ? v + '%' : '\u20b9' + (v >= 1000 ? (v / 1000) + 'k' : v); }
+  function brange(f, lo, hi) { return lo === -Infinity ? '<' + bnum(f, hi) : hi === Infinity ? bnum(f, lo) + '+' : bnum(f, lo) + ' to ' + bnum(f, hi); }
   function wlab(w) { return 'W' + String(w % 100) + ' ’' + String(Math.floor(w / 100)).slice(2); }
   function hitMonth(hw) { var y = Math.floor(hw / 100), w = hw % 100, j4 = Date.UTC(y, 0, 4), dow = (new Date(j4).getUTCDay() + 6) % 7, th = new Date(j4 - dow * 864e5 + ((w - 1) * 7 + 3) * 864e5); return th.getUTCFullYear() * 100 + th.getUTCMonth() + 1; }
   function mlab(m) { return MN[(m % 100) - 1] + ' ’' + String(Math.floor(m / 100)).slice(2); }
@@ -2568,7 +2581,7 @@ setInterval(load, 15 * 60 * 1000);
       var o = {}; c.forEach(function (k, i) { o[k] = r[i]; });
       o.sg = o.tg > 0 ? o.sp / o.tg * 100 : null; o.rto = o.rt + o.dl > 0 ? o.rt / (o.rt + o.dl) * 100 : null; o.aov = o.rt + o.dl > 0 ? o.gmv / (o.rt + o.dl) : null;
       o.canc = o.o > 0 ? o.cn / o.o * 100 : null; o.pnl = o.nmv > 0 ? o.pr / o.nmv * 100 : null; o.lsp = o.sp > 0 ? Math.log(o.sp) : null;
-      o.hy = Math.floor(o.hw / 100); o.hm = hitMonth(o.hw);
+      o.hy = Math.floor(o.hw / 100); o.hm = hitMonth(o.hw); o.c1 = o.c1 || ''; o.c2 = o.c2 || '';
       return o;
     });
   }
@@ -2587,21 +2600,21 @@ setInterval(load, 15 * 60 * 1000);
     var k = curSort, kv = function (r) { return k === 'st' ? (r.m6 >= GOOD ? 2 : r.m6 > 0 ? 1 : 0) : r[k]; }; l.sort(function (a, b) { var x = kv(a), y = kv(b); if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; if (typeof x === 'string') return curDir * x.localeCompare(y); return curDir * (x - y); });
     return l;
   }
-  var DC = [['id', 'Seller ID', null], ['nm', 'Seller', null], ['hw', 'Hit week', 'w'], ['m6', 'M6 ARR / day', 'inr'], ['st', 'ARR status', null], ['cur', 'ARR / day now', 'inr'], ['sg', 'S/GMV', 'pct'], ['pnl', 'P&L %', 'pct'], ['canc', 'Cancel', 'pct'], ['rto', 'RTO', 'pct'], ['aov', 'AOV', 'inr'], ['sp', 'Early spend', 'inr']];
+  var DC = [['id', 'Seller ID', null], ['nm', 'Seller', null], ['c1', 'Category', null], ['c2', 'Sub-category', null], ['hw', 'Hit week', 'w'], ['m6', 'M6 ARR / day', 'inr'], ['st', 'ARR status', null], ['cur', 'ARR / day now', 'inr'], ['sg', 'S/GMV', 'pct'], ['pnl', 'P&L %', 'pct'], ['canc', 'Cancel', 'pct'], ['rto', 'RTO', 'pct'], ['aov', 'AOV', 'inr'], ['sp', 'Early spend', 'inr']];
   function drawDrill() {
     var l = drillList(), a = CUR.map(function (r) { return r.m6; }), n = CUR.length;
     $('chDS').textContent = n + ' sellers · average M6 ARR ' + F('inr', mean(a)) + ' a day · median ' + F('inr', med(a)) + ' · ' + Math.round(100 * CUR.filter(function (r) { return r.m6 >= GOOD; }).length / Math.max(1, n)) + '% reach good ARR (' + F('inr', GOOD) + '+) · ' + Math.round(100 * CUR.filter(function (r) { return r.m6 > 0; }).length / Math.max(1, n)) + '% still earning' + (curQ ? ' · showing ' + l.length + ' matches' : '');
     var show = l.slice(0, 400);
     var head = DC.map(function (c) { var s = c[0]; return '<th><button type="button" class="chsort" data-s="' + s + '">' + c[1] + (curSort === s ? (curDir < 0 ? ' ▼' : ' ▲') : '') + '</button></th>'; }).join('');
     var body = show.map(function (r) {
-      return '<tr><td>' + esc(r.id) + '</td><td style="text-align:left;max-width:240px;overflow:hidden;text-overflow:ellipsis">' + esc(r.nm) + '</td><td>' + wlab(r.hw) + '</td><td>' + F('inr', r.m6) + '</td><td>' + status(r) + '</td><td>' + F('inr', r.cur) + '</td><td>' + F('pct', r.sg) + '</td><td>' + F('pct', r.pnl) + '</td><td>' + F('pct', r.canc) + '</td><td>' + F('pct', r.rto) + '</td><td>' + F('inr', r.aov) + '</td><td>' + F('inr', r.sp) + '</td></tr>';
+      return '<tr><td>' + esc(r.id) + '</td><td style="text-align:left;max-width:240px;overflow:hidden;text-overflow:ellipsis">' + esc(r.nm) + '</td><td style="text-align:left">' + esc(nice(r.c1)) + '</td><td style="text-align:left">' + esc(nice(r.c2)) + '</td><td>' + wlab(r.hw) + '</td><td>' + F('inr', r.m6) + '</td><td>' + status(r) + '</td><td>' + F('inr', r.cur) + '</td><td>' + F('pct', r.sg) + '</td><td>' + F('pct', r.pnl) + '</td><td>' + F('pct', r.canc) + '</td><td>' + F('pct', r.rto) + '</td><td>' + F('inr', r.aov) + '</td><td>' + F('inr', r.sp) + '</td></tr>';
     }).join('');
-    $('chDB').innerHTML = '<table><thead><tr>' + head + '</tr></thead><tbody>' + (body || '<tr><td colspan="12" style="text-align:left;color:var(--mu)">No sellers match.</td></tr>') + '</tbody></table>' + (l.length > 400 ? '<div class="mxsub" style="padding:10px">Showing the first 400 of ' + l.length + ' sellers. Download the CSV for all of them.</div>' : '');
+    $('chDB').innerHTML = '<table><thead><tr>' + head + '</tr></thead><tbody>' + (body || '<tr><td colspan="14" style="text-align:left;color:var(--mu)">No sellers match.</td></tr>') + '</tbody></table>' + (l.length > 400 ? '<div class="mxsub" style="padding:10px">Showing the first 400 of ' + l.length + ' sellers. Download the CSV for all of them.</div>' : '');
   }
   function csv() {
     var l = drillList(), h = DC.map(function (c) { return c[1]; });
     var q = function (v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-    var lines = [h.join(',')].concat(l.map(function (r) { return [r.id, r.nm, r.hw, r.m6, status(r), r.cur, r.sg == null ? '' : r.sg.toFixed(1), r.pnl == null ? '' : r.pnl.toFixed(1), r.canc == null ? '' : r.canc.toFixed(1), r.rto == null ? '' : r.rto.toFixed(1), r.aov == null ? '' : Math.round(r.aov), r.sp].map(q).join(','); }));
+    var lines = [h.join(',')].concat(l.map(function (r) { return [r.id, r.nm, nice(r.c1), nice(r.c2), r.hw, r.m6, status(r), r.cur, r.sg == null ? '' : r.sg.toFixed(1), r.pnl == null ? '' : r.pnl.toFixed(1), r.canc == null ? '' : r.canc.toFixed(1), r.rto == null ? '' : r.rto.toFixed(1), r.aov == null ? '' : Math.round(r.aov), r.sp].map(q).join(','); }));
     var b = new Blob([lines.join('\n')], { type: 'text/csv' }), a = document.createElement('a');
     a.href = URL.createObjectURL(b); a.download = 'hit-cohort-sellers.csv'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   }
@@ -2628,7 +2641,7 @@ setInterval(load, 15 * 60 * 1000);
       g += '<text x="' + (v >= 0 ? x0 + w + 6 : x0 - 6) + '" y="' + (y + 16) + '" text-anchor="' + (v >= 0 ? 'start' : 'end') + '" fill="#ececee" font-size="12.5" font-weight="600">' + (it.rho > 0 ? '+' : it.rho < 0 ? '−' : '') + Math.abs(it.rho).toFixed(2) + '</text>';
     });
     host.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" height="' + H + '" role="img" aria-label="Rank correlation of early metrics with M6 ARR">' + g + '</svg><div class="tip"></div>';
-    wireTip(host, { onclick: function (i) { qm = items[i].k; render(); var s = $('chQ'); if (s && s.scrollIntoView) s.scrollIntoView({ behavior: 'smooth', block: 'center' }); } });
+    wireTip(host, { onclick: function (i) { qm = items[i].k; bm = qm; render(); var s = $('chBand'); if (s && s.scrollIntoView) s.scrollIntoView({ behavior: 'smooth', block: 'center' }); } });
   }
   function barChart(host, bars, o) {
     var W = host.clientWidth || 700, Hh = o.h || 240, L = 14, R = 14, T = 26, B = 30, n = bars.length;
@@ -2643,6 +2656,18 @@ setInterval(load, 15 * 60 * 1000);
       if (i % every === 0) g += '<text x="' + (x + w / 2) + '" y="' + (Hh - 10) + '" text-anchor="middle" fill="#8b909a" font-size="11" pointer-events="none">' + esc(b.x) + '</text>';
     });
     host.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + Hh + '" height="' + Hh + '" role="img" aria-label="' + esc(o.aria || 'Bar chart') + '">' + g + '</svg><div class="tip"></div>';
+    wireTip(host, o);
+  }
+  function hbarChart(host, items, o) {
+    var W = host.clientWidth || 700, rh = 30, L = Math.min(260, Math.max(150, W * 0.28)), R = 70, H = items.length * rh + 8, mx = Math.max.apply(null, items.map(function (b) { return b.v; }).concat([o.ref || 0, 1e-9])), pw = W - L - R, g = '';
+    if (o.ref != null) { var xr = L + o.ref / mx * pw; g += '<line x1="' + xr + '" x2="' + xr + '" y1="0" y2="' + H + '" stroke="#8b909a" stroke-dasharray="4 4"/>'; }
+    items.forEach(function (b, i) {
+      var y = 4 + i * rh, w = Math.max(2, b.v / mx * pw);
+      g += '<text x="' + (L - 10) + '" y="' + (y + 17) + '" text-anchor="end" fill="#ececee" font-size="12.5">' + esc(b.x.length > 30 ? b.x.slice(0, 29) + '\u2026' : b.x) + '</text>';
+      g += '<g class="tg" data-k="' + i + '" data-t="' + esc(b.tip + '<br>Click to see the sellers') + '"><rect x="' + L + '" y="' + y + '" width="' + w + '" height="22" rx="3" fill="' + (b.c || BL) + '"/><rect x="0" y="' + y + '" width="' + W + '" height="' + rh + '" fill="transparent"/></g>';
+      g += '<text x="' + (L + w + 6) + '" y="' + (y + 17) + '" fill="#ececee" font-size="12.5" font-weight="600" pointer-events="none">' + esc(b.lab) + '</text>';
+    });
+    host.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" height="' + H + '" role="img" aria-label="' + esc(o.aria || 'Bar chart') + '">' + g + '</svg><div class="tip"></div>';
     wireTip(host, o);
   }
   function table(host, head, body) { host.innerHTML = '<table><thead><tr>' + head.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr></thead><tbody>' + body + '</tbody></table>'; }
@@ -2671,7 +2696,20 @@ setInterval(load, 15 * 60 * 1000);
     });
     corrChart($('chCorr'), items);
     table($('chCorrT'), ['Early metric', 'Sellers', 'Rank correlation', 'Pearson', 'Pearson, spend held equal', 'Reading'], items.map(function (it) { return '<tr class="clk" data-m="' + it.k + '"><td>' + it.n + '</td><td>' + grpn(it.cnt) + '</td><td>' + (it.rho > 0 ? '+' : '') + it.rho.toFixed(2) + '</td><td>' + (it.pe > 0 ? '+' : '') + it.pe.toFixed(2) + '</td><td>' + (it.part == null ? '—' : (it.part > 0 ? '+' : '') + it.part.toFixed(2)) + '</td><td style="text-align:left">' + esc(it.reading) + '</td></tr>'; }).join(''));
-    $('chCorrT').onclick = function (e) { var tr = e.target.closest('tr.clk'); if (!tr) return; qm = tr.getAttribute('data-m'); render(); $('chQ').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+    $('chCorrT').onclick = function (e) { var tr = e.target.closest('tr.clk'); if (!tr) return; qm = tr.getAttribute('data-m'); bm = qm; render(); $('chBand').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+    // best bands
+    chips('chBM', MET.map(function (m) { return [m.k, m.n]; }), bm, 'm'); chips('chBV', VAL, bv, 'v');
+    var bmm = MET.filter(function (m) { return m.k === bm; })[0], cuts = BANDS[bm]; BG = [];
+    for (var bi = 0; bi <= cuts.length; bi++) {
+      var blo = bi ? cuts[bi - 1] : -Infinity, bhi = bi < cuts.length ? cuts[bi] : Infinity, bg = S.filter(function (r) { return r[bm] != null && r[bm] >= blo && r[bm] < bhi; });
+      if (bg.length) BG.push({ lab: brange(bmm.f, blo, bhi), g: bg, s: stat(bg) });
+    }
+    var bestI = -1; BG.forEach(function (x, i) { if (x.g.length >= 25 && (bestI < 0 || val(x.s, bv) > val(BG[bestI].s, bv))) bestI = i; });
+    var bOpen = function (i) { curSort = 'm6'; curDir = -1; openDrill(bmm.n + ' ' + BG[i].lab, BG[i].g); };
+    $('chBandNote').innerHTML = bestI < 0 ? 'No band has 25 or more sellers for this selection.' : '<b>Best band for ' + bmm.n + ':</b> ' + esc(BG[bestI].lab) + ' \u00b7 ' + BG[bestI].s.good.toFixed(0) + '% reach good ARR, ' + BG[bestI].s.earn.toFixed(0) + '% still earning, average M6 ARR ' + F('inr', BG[bestI].s.mean) + ' a day (' + BG[bestI].g.length + ' sellers). Grey bars have under 15 sellers.';
+    barChart($('chBand'), BG.map(function (x, i) { return { v: Math.max(0, val(x.s, bv)), lab: vlab(x.s, bv), x: x.lab, c: i === bestI ? '#00a888' : x.g.length < 15 ? '#566070' : BL, tip: '<b>' + bmm.n + ' ' + x.lab + '</b>Sellers ' + x.g.length + '<br>' + x.s.good.toFixed(0) + '% reach good ARR \u00b7 ' + x.s.earn.toFixed(0) + '% still earning<br>Average M6 ARR/day ' + F('inr', x.s.mean) + '<br>Median ' + F('inr', x.s.med) }; }), { h: 250, aria: 'M6 ARR by ' + bmm.n + ' band', onclick: bOpen });
+    table($('chBandT'), [bmm.n + ' band', 'Sellers', 'Median ARR/day', 'Average ARR/day', 'Reach good ARR', 'Still earning'], BG.map(function (x, i) { return '<tr class="clk' + (i === bestI ? ' hl' : '') + '" data-i="' + i + '"><td>' + esc(x.lab) + (i === bestI ? ' (best)' : '') + '</td><td>' + x.g.length + '</td><td>' + F('inr', x.s.med) + '</td><td>' + F('inr', x.s.mean) + '</td><td>' + x.s.good.toFixed(0) + '%</td><td>' + x.s.earn.toFixed(0) + '%</td></tr>'; }).join(''));
+    $('chBandT').onclick = function (e) { var tr = e.target.closest('tr.clk'); if (tr) bOpen(+tr.getAttribute('data-i')); };
     // quartiles
     chips('chQM', MET.map(function (m) { return [m.k, m.n]; }), qm, 'm'); chips('chQV', VAL, qv, 'v');
     var mm = MET.filter(function (m) { return m.k === qm; })[0], p = S.filter(function (r) { return r[qm] != null; }).sort(function (a, b) { return a[qm] - b[qm]; });
@@ -2680,6 +2718,16 @@ setInterval(load, 15 * 60 * 1000);
     barChart($('chQ'), QG.map(function (q) { return { v: Math.max(0, val(q.s, qv)), lab: vlab(q.s, qv), x: q.name + ' · ' + F(mm.f, q.lo) + ' to ' + F(mm.f, q.hi), tip: '<b>' + q.name + ' of ' + mm.n + '</b>' + F(mm.f, q.lo) + ' to ' + F(mm.f, q.hi) + '<br>Average M6 ARR/day ' + F('inr', q.s.mean) + '<br>Median ' + F('inr', q.s.med) + '<br>' + q.s.good.toFixed(0) + '% reach good ARR · ' + q.s.earn.toFixed(0) + '% still earning<br>Sellers ' + q.s.n }; }), { h: 250, aria: 'M6 ARR by ' + mm.n + ' quartile', onclick: function (i) { curSort = 'm6'; curDir = -1; openDrill(QG[i].name + ' of ' + mm.n + ' (' + F(mm.f, QG[i].lo) + ' to ' + F(mm.f, QG[i].hi) + ')', QG[i].g); } });
     table($('chQT'), ['Group', mm.n + ' range', 'Sellers', 'Median ARR/day', 'Average ARR/day', 'Reach good ARR', 'Still earning'], QG.map(function (q, i) { return '<tr class="clk" data-i="' + i + '"><td>' + q.name + '</td><td>' + F(mm.f, q.lo) + ' to ' + F(mm.f, q.hi) + '</td><td>' + q.s.n + '</td><td>' + F('inr', q.s.med) + '</td><td>' + F('inr', q.s.mean) + '</td><td>' + q.s.good.toFixed(0) + '%</td><td>' + q.s.earn.toFixed(0) + '%</td></tr>'; }).join(''));
     $('chQT').onclick = function (e) { var tr = e.target.closest('tr.clk'); if (!tr) return; var i = +tr.getAttribute('data-i'); curSort = 'm6'; curDir = -1; openDrill(QG[i].name + ' of ' + mm.n + ' (' + F(mm.f, QG[i].lo) + ' to ' + F(mm.f, QG[i].hi) + ')', QG[i].g); };
+    // category
+    chips('chKM', [['c1', 'Category'], ['c2', 'Sub-category']], ck, 'k'); chips('chKV', VAL, kv, 'v');
+    var cmap = {}; S.forEach(function (r) { var key = r[ck] || '(untagged)'; (cmap[key] = cmap[key] || []).push(r); });
+    var allCats = Object.keys(cmap); KG = allCats.filter(function (key) { return cmap[key].length >= 20; }).map(function (key) { return { key: key, lab: key === '(untagged)' ? key : nice(key), g: cmap[key], s: stat(cmap[key]) }; }).sort(function (a, b) { return val(b.s, kv) - val(a.s, kv); });
+    var hidden = allCats.length - KG.length, hiddenN = allCats.filter(function (key) { return cmap[key].length < 20; }).reduce(function (a, key) { return a + cmap[key].length; }, 0), allS = stat(S);
+    $('chCatNote').textContent = KG.length ? KG.length + ' ' + (ck === 'c1' ? 'categories' : 'sub-categories') + ' shown' + (hidden ? ' (' + hidden + ' smaller ones with ' + hiddenN + ' sellers hidden)' : '') + '. Dashed line = all hits (' + (kv === 'mean' ? compact(allS.mean) : Math.round(val(allS, kv)) + '%') + ').' : 'No category has 20 or more sellers for this selection.';
+    var kOpen = function (i) { curSort = 'm6'; curDir = -1; openDrill('Sellers in ' + KG[i].lab, KG[i].g); };
+    if (KG.length) hbarChart($('chCat'), KG.map(function (x) { return { v: Math.max(0, val(x.s, kv)), lab: vlab(x.s, kv), x: x.lab + ' (' + x.g.length + ')', tip: '<b>' + esc(x.lab) + '</b>Sellers ' + x.g.length + '<br>' + x.s.good.toFixed(0) + '% reach good ARR \u00b7 ' + x.s.earn.toFixed(0) + '% still earning<br>Average M6 ARR/day ' + F('inr', x.s.mean) + '<br>Median ' + F('inr', x.s.med) }; }), { ref: val(allS, kv), aria: 'M6 ARR by ' + (ck === 'c1' ? 'category' : 'sub-category'), onclick: kOpen }); else $('chCat').innerHTML = '';
+    table($('chCatT'), [ck === 'c1' ? 'Category' : 'Sub-category', 'Sellers', 'Median ARR/day', 'Average ARR/day', 'Reach good ARR', 'Still earning'], KG.map(function (x, i) { return '<tr class="clk" data-i="' + i + '"><td>' + esc(x.lab) + '</td><td>' + x.g.length + '</td><td>' + F('inr', x.s.med) + '</td><td>' + F('inr', x.s.mean) + '</td><td>' + x.s.good.toFixed(0) + '%</td><td>' + x.s.earn.toFixed(0) + '%</td></tr>'; }).join(''));
+    $('chCatT').onclick = function (e) { var tr = e.target.closest('tr.clk'); if (tr) kOpen(+tr.getAttribute('data-i')); };
     // cohorts
     chips('chCG', [['month', 'By hit month'], ['week', 'By hit week']], cg, 'c'); chips('chCM', VAL, cm, 'v');
     var by = {}; S.forEach(function (r) { var key = cg === 'month' ? r.hm : r.hw; (by[key] = by[key] || []).push(r); });
@@ -2694,7 +2742,7 @@ setInterval(load, 15 * 60 * 1000);
     $('chCohCorr').textContent = 'Across hit ' + (cg === 'month' ? 'months' : 'weeks') + ', correlation of each cohort\'s average early metric with its average M6 ARR (' + big.length + ' cohorts with 10+ sellers): ' + cc + '.';
     table($('chCohT'), ['Hit ' + (cg === 'month' ? 'month' : 'week'), 'Hits', 'S/GMV', 'RTO', 'AOV', 'Cancel', 'P&L', 'Avg early spend', 'Avg M6 ARR/day', 'Median', 'Good ARR', 'Still earning'], CG.slice().reverse().map(function (c) { var i = CG.indexOf(c); return '<tr class="clk" data-i="' + i + '"><td>' + c.lab + '</td><td>' + c.n + '</td><td>' + F('pct', c.sg) + '</td><td>' + F('pct', c.rto) + '</td><td>' + F('inr', c.aov) + '</td><td>' + F('pct', c.canc) + '</td><td>' + F('pct', c.pnl) + '</td><td>' + F('inr', c.sp) + '</td><td>' + F('inr', c.st.mean) + '</td><td>' + F('inr', c.st.med) + '</td><td>' + c.st.good.toFixed(0) + '%</td><td>' + c.st.earn.toFixed(0) + '%</td></tr>'; }).join(''));
     $('chCohT').onclick = function (e) { var tr = e.target.closest('tr.clk'); if (!tr) return; var i = +tr.getAttribute('data-i'); curSort = 'm6'; curDir = -1; openDrill('Sellers who hit in ' + CG[i].lab, CG[i].g); };
-    $('chNote').innerHTML = 'Hits are sellers in the hit master data since 2025-W01, counted at their first hit. Early metrics are the two weeks that earned the hit (the hit week and the week before): S/GMV = spend ÷ GMV, RTO = RTOs ÷ (RTOs + delivered), AOV = GMV ÷ shipped orders, cancellation = cancelled ÷ placed orders, P&amp;L = overall profit ÷ NMV. <b>M6 ARR</b> is the average daily ARR across the sixth calendar month after the hit month (the hit month is the month holding the Thursday of the hit week; days with no ARR count as zero). Only hits whose month 6 is already complete are included, so the newest hits appear as their month 6 ends. "Good ARR" is the top third of all these sellers. "ARR / day now" is the average of the last 28 complete days. ARR is uneven, a few sellers carry most of it, so read these as directional signals, not guarantees.';
+    $('chNote').innerHTML = 'Hits are sellers in the hit master data since 2025-W01, counted at their first hit. Early metrics are the two weeks that earned the hit (the hit week and the week before): S/GMV = spend ÷ GMV, RTO = RTOs ÷ (RTOs + delivered), AOV = GMV ÷ shipped orders, cancellation = cancelled ÷ placed orders, P&amp;L = overall profit ÷ NMV. <b>M6 ARR</b> is the average daily ARR across the sixth calendar month after the hit month (the hit month is the month holding the Thursday of the hit week; days with no ARR count as zero). Only hits whose month 6 is already complete are included, so the newest hits appear as their month 6 ends. "Good ARR" is the top third of all these sellers. Category comes from the tagged categories of the products each seller lists (the category holding most of them). "ARR / day now" is the average of the last 28 complete days. ARR is uneven, a few sellers carry most of it, so read these as directional signals, not guarantees.';
   }
   function load() {
     if (loading) return; loading = true;
@@ -2717,10 +2765,14 @@ setInterval(load, 15 * 60 * 1000);
   $('chQV').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; qv = b.getAttribute('data-v'); render(); });
   $('chCG').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; cg = b.getAttribute('data-c'); render(); });
   $('chCM').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; cm = b.getAttribute('data-v'); render(); });
+  $('chBM').addEventListener('click', function (e) { var x = e.target.closest('button'); if (!x) return; bm = x.getAttribute('data-m'); render(); });
+  $('chBV').addEventListener('click', function (e) { var x = e.target.closest('button'); if (!x) return; bv = x.getAttribute('data-v'); render(); });
+  $('chKM').addEventListener('click', function (e) { var x = e.target.closest('button'); if (!x) return; ck = x.getAttribute('data-k'); render(); });
+  $('chKV').addEventListener('click', function (e) { var x = e.target.closest('button'); if (!x) return; kv = x.getAttribute('data-v'); render(); });
   $('chDX').addEventListener('click', closeDrill); $('chDL').addEventListener('click', csv);
   $('chDrill').addEventListener('click', function (e) { if (e.target === $('chDrill')) closeDrill(); });
   $('chDQ').addEventListener('input', function () { curQ = this.value; drawDrill(); });
-  $('chDB').addEventListener('click', function (e) { var b = e.target.closest('.chsort'); if (!b) return; var s = b.getAttribute('data-s'); if (curSort === s) curDir = -curDir; else { curSort = s; curDir = (s === 'id' || s === 'nm') ? 1 : -1; } drawDrill(); });
+  $('chDB').addEventListener('click', function (e) { var b = e.target.closest('.chsort'); if (!b) return; var s = b.getAttribute('data-s'); if (curSort === s) curDir = -curDir; else { curSort = s; curDir = (s === 'id' || s === 'nm' || s === 'c1' || s === 'c2') ? 1 : -1; } drawDrill(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('chDrill').hidden) closeDrill(); });
   var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { if (!$('chPane').hidden && D) render(); }, 150); });
   if (location.hash === '#cohortarr') show();
