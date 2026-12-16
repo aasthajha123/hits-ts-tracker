@@ -1,5 +1,5 @@
 -- Eligible HITs sellers (7-day spend >= 3,500 pre-tax) with this week's TS status.
--- Week = Monday to Sunday (IST). Auto TS = logged by user 64d156455a26610014b266a9 (Hitesh Agarwal).
+-- Week = Monday to Sunday (IST). Auto TS = logged by user 64d156455a26610014b266a9 (Hitesh Agarwal), or an action of the new troubleshoot tool (unified_ts_actions) closed by the system; a new-tool action closed with a person's note counts as Manual TS.
 WITH wk AS (SELECT DATE_TRUNC(CURRENT_DATE('Asia/Kolkata'), ISOWEEK) ws),
 base AS (
   SELECT DISTINCT CAST(seller_id AS STRING) seller_id
@@ -40,15 +40,24 @@ wf AS (
   SELECT short_id, system_user_id FROM `nushop.troubleshoot_workflow_report`
   WHERE DATE(created_at,'Asia/Kolkata') >= DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 90 DAY)
 ),
-ts AS (
-  SELECT CAST(c.seller_id AS STRING) seller_id,
-    LOGICAL_OR(t.short_id IS NOT NULL AND IFNULL(t.system_user_id,'') != '64d156455a26610014b266a9') has_manual,
-    LOGICAL_OR(t.short_id IS NULL OR t.system_user_id = '64d156455a26610014b266a9') has_auto,
-    CAST(MAX(DATE(c.createdat,'Asia/Kolkata')) AS STRING) last_ts
+tev AS (
+  SELECT CAST(c.seller_id AS STRING) seller_id, DATE(c.createdat,'Asia/Kolkata') d,
+    IF(t.short_id IS NOT NULL AND IFNULL(t.system_user_id,'') != '64d156455a26610014b266a9', 'Manual', 'Auto') typ
   FROM `blitzscale-prod-project.nushop.troubleshoots_actions_completions` c
   LEFT JOIN wf t ON c.troubleshoot_workflow_short_id = t.short_id
   WHERE DATE(c.createdat,'Asia/Kolkata') >= (SELECT ws FROM wk)
-  GROUP BY 1
+  UNION ALL
+  -- New troubleshoot tool (unified TS): an executed action counts as a TS done on the day it was executed. Closed with a person's note ("done - ...") = Manual TS; closed by the system (plain "done" or "Completed by system") = Auto TS.
+  SELECT CAST(a.seller_id AS STRING), DATE(a.executed_at,'Asia/Kolkata'),
+    IF(LOWER(IFNULL(a.status_reason,'')) LIKE 'done - %', 'Manual', 'Auto')
+  FROM `blitzscale-prod-project.nushop.unified_ts_actions` a
+  WHERE a.createdAt >= TIMESTAMP(DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 14 DAY))
+    AND a.source = 'troubleshoot' AND a.status = 'executed' AND a.executed_at IS NOT NULL
+    AND DATE(a.executed_at,'Asia/Kolkata') >= (SELECT ws FROM wk)
+),
+ts AS (
+  SELECT seller_id, LOGICAL_OR(typ = 'Manual') has_manual, LOGICAL_OR(typ = 'Auto') has_auto, CAST(MAX(d) AS STRING) last_ts
+  FROM tev GROUP BY 1
 ),
 mgr AS (
   SELECT CAST(sm.seller_id AS STRING) seller_id,

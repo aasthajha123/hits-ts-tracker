@@ -21,13 +21,24 @@ wf AS (
   SELECT short_id, system_user_id FROM `nushop.troubleshoot_workflow_report`
   WHERE DATE(created_at,'Asia/Kolkata') >= DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 90 DAY)
 ),
-tsd AS (
+tev AS (
   SELECT CAST(c.seller_id AS STRING) seller_id, DATE(c.createdat,'Asia/Kolkata') d,
-    IF(LOGICAL_OR(t.short_id IS NOT NULL AND IFNULL(t.system_user_id,'') != '64d156455a26610014b266a9') AND NOT LOGICAL_OR(t.short_id IS NULL OR t.system_user_id = '64d156455a26610014b266a9'), 'Manual', 'Auto') typ
+    IF(t.short_id IS NOT NULL AND IFNULL(t.system_user_id,'') != '64d156455a26610014b266a9', 'Manual', 'Auto') typ
   FROM `blitzscale-prod-project.nushop.troubleshoots_actions_completions` c
   LEFT JOIN wf t ON c.troubleshoot_workflow_short_id = t.short_id
   WHERE DATE(c.createdat,'Asia/Kolkata') >= (SELECT ws FROM wk)
-  GROUP BY 1,2
+  UNION ALL
+  -- New troubleshoot tool (unified TS): an executed action counts as a TS done on the day it was executed. Closed with a person's note ("done - ...") = Manual TS; closed by the system (plain "done" or "Completed by system") = Auto TS.
+  SELECT CAST(a.seller_id AS STRING), DATE(a.executed_at,'Asia/Kolkata'),
+    IF(LOWER(IFNULL(a.status_reason,'')) LIKE 'done - %', 'Manual', 'Auto')
+  FROM `blitzscale-prod-project.nushop.unified_ts_actions` a
+  WHERE a.createdAt >= TIMESTAMP(DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 14 DAY))
+    AND a.source = 'troubleshoot' AND a.status = 'executed' AND a.executed_at IS NOT NULL
+    AND DATE(a.executed_at,'Asia/Kolkata') >= (SELECT ws FROM wk)
+),
+tsd AS (
+  SELECT seller_id, d, IF(LOGICAL_OR(typ = 'Manual') AND NOT LOGICAL_OR(typ = 'Auto'), 'Manual', 'Auto') typ
+  FROM tev GROUP BY 1, 2
 ),
 dd AS (
   SELECT seller_id,
