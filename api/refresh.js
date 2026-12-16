@@ -427,6 +427,14 @@ export default async function handler(req, res) {
       surInfo = { listed: rv.length, accounts: surAcc.length, rows: surRows.length };
     } catch (rErr) { console.error(rErr); surInfo = { error: String(rErr.message || rErr).replace(/\s+/g, ' ').slice(0, 900) }; }
 
+    // Core view: days since the last spend of every standup account (1k-5k HITS and moved from Revenue), for the Core view section of the Standup tab. Own try/catch.
+    let lsInfo = null;
+    try {
+      const lsRows = await runQuery(headers, sql('lastspend.sql').replace('__IDS__', idLit(idsIn('revenue_sellers.tsv'))));
+      await put('ts-tracker/lastspend.json', JSON.stringify({ generated_at: new Date().toISOString(), rows: lsRows.map((r) => [String(r.seller_id), r.last_spend ? String(r.last_spend) : '', r.paused_days == null ? null : Number(r.paused_days)]) }), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
+      lsInfo = { accounts: lsRows.length, paused15: lsRows.filter((r) => Number(r.paused_days) >= 15).length };
+    } catch (lsErr) { console.error(lsErr); lsInfo = { error: String(lsErr.message || lsErr).replace(/\s+/g, ' ').slice(0, 900) }; }
+
     // Scaleup: moved-from-Revenue accounts plus the HITS standup accounts without hypercare (GM Anshika Satpathy), with P&L of the last two ISO weeks, current budget and ARR. Own try/catch.
     let upInfo = null;
     try {
@@ -651,7 +659,7 @@ export default async function handler(req, res) {
       console.error(nErr);
       npsInfo = { error: String(nErr.message || nErr) };
     }
-    emitLine({ summary: { ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, scaling: scInfo, flagging: flInfo, standup: suInfo, standup_r: surInfo, scaleup: upInfo, retention: retInfo, standupg: sugInfo, macro: macroInfo, cohort_arr: carrInfo, diwali: dpInfo, diwali2: dpInfo2, nps: npsInfo, url: blob.url } });
+    emitLine({ summary: { ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, scaling: scInfo, flagging: flInfo, standup: suInfo, standup_r: surInfo, lastspend: lsInfo, scaleup: upInfo, retention: retInfo, standupg: sugInfo, macro: macroInfo, cohort_arr: carrInfo, diwali: dpInfo, diwali2: dpInfo2, nps: npsInfo, url: blob.url } });
     return res.end();
   } catch (err) {
     console.error(err);
