@@ -584,7 +584,7 @@ setInterval(load, 15 * 60 * 1000);
       <div class="dtiles" id="cvHc"></div>
       <div class="dctl">
         <div><label>Bucket</label><span><button class="mgchip cvs" data-v="" aria-pressed="true">All</button> <button class="mgchip cvs" data-v="core" aria-pressed="false">Core bucket</button> <button class="mgchip cvs" data-v="hc" aria-pressed="false">Hypercare</button></span></div>
-        <div><label>Status</label><span><button class="mgchip cvt" data-v="" aria-pressed="true">All</button> <button class="mgchip cvt" data-v="run" aria-pressed="false">Spending ₹3k+ a week</button> <button class="mgchip cvt" data-v="paused" aria-pressed="false">Paused 15+ days</button> <button class="mgchip cvt" data-v="other" aria-pressed="false">Other</button></span></div>
+        <div><label>Status</label><span><button class="mgchip cvt" data-v="" aria-pressed="true">All</button> <button class="mgchip cvt" data-v="run" aria-pressed="false">Spending ₹3k+ a week</button> <button class="mgchip cvt" data-v="paused" aria-pressed="false">Paused 15+ days</button> <button class="mgchip cvt" data-v="p21" aria-pressed="false">Paused 21+ days</button> <button class="mgchip cvt" data-v="other" aria-pressed="false">Other</button></span></div>
         <div><label>Summary by</label><span><button class="mgchip cvb" data-v="gl" aria-pressed="true">GL wise</button> <button class="mgchip cvb" data-v="gm" aria-pressed="false">GM wise</button></span></div>
         <div><label for="cvGM">GM</label><select id="cvGM"><option value="">All GMs</option></select></div>
       </div>
@@ -598,7 +598,7 @@ setInterval(load, 15 * 60 * 1000);
         <summary>How this is worked out</summary>
         <p><b>Core bucket:</b> the 1k-5k HITS accounts (team HITS, no good-seller tag) and the accounts moved from Revenue, leaving out every account under GM Anshika Satpathy. <b>Hypercare:</b> every account under GM Anshika Satpathy, which is the current hypercare accounts plus the Moved from Revenue accounts paused for 15 or more days.</p>
         <p><b>Spending ₹3k+ a week:</b> spend over the last 7 days, today included, of ₹3,000 or more (the same weekly spend as the Standup tab, Meta and Google). <b>Paused 15+ days:</b> no day with spend above ₹1 in the last 15 days or more, counted from the last day with spend to yesterday, and nothing spent yesterday or today. <b>Other:</b> everything else, meaning under ₹3,000 a week or paused for less than 15 days, so the three groups add up to the total.</p>
-        <p><b>Current ARR</b> is yesterday's ARR. GL and GM are the current assignments; accounts moved from Revenue use the GL and GM from the Moved from Revenue list. <b>Download CSV</b> and <b>Download seller IDs</b> export exactly what the list shows, so use the filters first.</p>
+        <p><b>Current ARR</b> is yesterday's ARR. <b>Paused 21+ days</b> is the same rule with 21 days (these accounts are also counted in Paused 15+ days). <b>Avg ARR last 15 days</b> and <b>Avg ARR last 21 days</b> are the average daily ARR over the 15 and 21 days up to yesterday, counting a day without ARR as zero; the paused tiles add them up across the accounts. GL and GM are the current assignments; accounts moved from Revenue use the GL and GM from the Moved from Revenue list. <b>Download CSV</b> and <b>Download seller IDs</b> export exactly what the list shows, so use the filters first.</p>
       </details>
     </div>
   </div>
@@ -924,12 +924,13 @@ setInterval(load, 15 * 60 * 1000);
   function base() { return A.filter(function (a) { return inSeg(a) && (!gmf || a.gm === gmf); }); }
   function key(a) { return by === 'gm' ? a.seg + '||' + a.gm : a.seg + '||' + a.gl + '||' + a.gm; }
   function tiles(arr, sg) {
-    var T = { n: 0, arr: 0, rn: 0, ra: 0, pn: 0, pa: 0, on: 0, oa: 0 };
-    arr.forEach(function (a) { if (a.seg !== sg) return; T.n++; T.arr += a.arr || 0; if (a.st === 'run') { T.rn++; T.ra += a.arr || 0; } else if (a.st === 'paused') { T.pn++; T.pa += a.arr || 0; } else { T.on++; T.oa += a.arr || 0; } });
+    var T = { n: 0, arr: 0, rn: 0, ra: 0, pn: 0, pa: 0, on: 0, oa: 0, p21: 0, p21a: 0, pa15: 0 };
+    arr.forEach(function (a) { if (a.seg !== sg) return; T.n++; T.arr += a.arr || 0; if (a.st === 'run') { T.rn++; T.ra += a.arr || 0; } else if (a.st === 'paused') { T.pn++; T.pa += a.arr || 0; T.pa15 += a.a15 || 0; if (a.p21) { T.p21++; T.p21a += a.a21 || 0; } } else { T.on++; T.oa += a.arr || 0; } });
     var t = function (k, v, n) { return '<div class="dtile"><div class="k">' + k + '</div><div class="v">' + v + '</div><div class="n">' + n + '</div></div>'; };
     return t('Total assigned accounts', nf(T.n), 'Current ARR ₹' + nf(T.arr))
       + t('Spending ₹3k+ a week', '<span class="cvg">' + nf(T.rn) + '</span>', pc(T.rn, T.n) + ' of assigned · ARR ₹' + nf(T.ra))
-      + t('Paused 15+ days', '<span class="cvr">' + nf(T.pn) + '</span>', pc(T.pn, T.n) + ' of assigned · ARR ₹' + nf(T.pa))
+      + t('Paused 15+ days', '<span class="cvr">' + nf(T.pn) + '</span>', pc(T.pn, T.n) + ' of assigned · ARR yesterday ₹' + nf(T.pa) + ' · avg ARR last 15 days ₹' + nf(T.pa15))
+      + t('Paused 21+ days', '<span class="cvr">' + nf(T.p21) + '</span>', pc(T.p21, T.n) + ' of assigned · avg ARR last 21 days ₹' + nf(T.p21a))
       + t('Other', nf(T.on), 'Under ₹3k a week or paused under 15 days · ARR ₹' + nf(T.oa));
   }
   function fill() {
@@ -939,32 +940,32 @@ setInterval(load, 15 * 60 * 1000);
     $('cvGM').value = gmf;
   }
   function listRows() {
-    return base().filter(function (a) { return (!stt || a.st === stt) && (!glf || key(a) === glf); }).sort(cmp(sortL.k, sortL.dir));
+    return base().filter(function (a) { return (!stt || (stt === 'p21' ? a.p21 : a.st === stt)) && (!glf || key(a) === glf); }).sort(cmp(sortL.k, sortL.dir));
   }
   function render() {
     if (!A) return;
     $('cvCore').innerHTML = tiles(A, 'core'); $('cvHc').innerHTML = tiles(A, 'hc');
     var b = base(), m = {};
     b.forEach(function (a) {
-      var k = key(a), o = m[k] || (m[k] = { key: k, seg: a.seg, gl: by === 'gm' ? 'All GLs' : a.gl, gm: a.gm, n: 0, rn: 0, pn: 0, on: 0, arr: 0 });
-      o.n++; o.arr += a.arr || 0; if (a.st === 'run') o.rn++; else if (a.st === 'paused') o.pn++; else o.on++;
+      var k = key(a), o = m[k] || (m[k] = { key: k, seg: a.seg, gl: by === 'gm' ? 'All GLs' : a.gl, gm: a.gm, n: 0, rn: 0, pn: 0, p21: 0, on: 0, arr: 0 });
+      o.n++; o.arr += a.arr || 0; if (a.st === 'run') o.rn++; else if (a.st === 'paused') { o.pn++; if (a.p21) o.p21++; } else o.on++;
     });
-    var T = { n: 0, rn: 0, pn: 0, on: 0, arr: 0 }; b.forEach(function (a) { T.n++; T.arr += a.arr || 0; if (a.st === 'run') T.rn++; else if (a.st === 'paused') T.pn++; else T.on++; });
-    var sc = [['gl', 'GL', 1], ['gm', 'GM', 1], ['seg', 'Bucket', 1], ['n', 'Total assigned accounts', 0], ['rn', 'Spending ₹3k+ a week', 0], ['pn', 'Paused 15+ days', 0], ['on', 'Other', 0], ['arr', 'Current ARR', 0]];
+    var T = { n: 0, rn: 0, pn: 0, p21: 0, on: 0, arr: 0 }; b.forEach(function (a) { T.n++; T.arr += a.arr || 0; if (a.st === 'run') T.rn++; else if (a.st === 'paused') { T.pn++; if (a.p21) T.p21++; } else T.on++; });
+    var sc = [['gl', 'GL', 1], ['gm', 'GM', 1], ['seg', 'Bucket', 1], ['n', 'Total assigned accounts', 0], ['rn', 'Spending ₹3k+ a week', 0], ['pn', 'Paused 15+ days', 0], ['p21', 'Paused 21+ days', 0], ['on', 'Other', 0], ['arr', 'Current ARR', 0]];
     var rows = Object.keys(m).map(function (k) { return m[k]; }).sort(cmp(sortS.k, sortS.dir));
     var h = '<thead><tr>' + sc.map(function (c) { return '<th class="srt' + (c[2] ? ' l' : '') + '" data-k="' + c[0] + '">' + c[1] + (sortS.k === c[0] ? (sortS.dir > 0 ? ' ↑' : ' ↓') : ' ↕') + '</th>'; }).join('') + '</tr></thead><tbody>';
-    rows.forEach(function (r) { h += '<tr class="cvrow" data-key="' + esc(r.key) + '" style="cursor:pointer' + (glf === r.key ? ';background:var(--panel)' : '') + '"><td class="l">' + (glf === r.key ? '▾ ' : '▸ ') + esc(r.gl) + '</td><td class="l">' + esc(r.gm) + '</td><td class="l">' + esc(SEG[r.seg]) + '</td><td><b>' + nf(r.n) + '</b></td><td class="cvg">' + nf(r.rn) + '</td><td class="cvr">' + nf(r.pn) + '</td><td>' + nf(r.on) + '</td><td>' + nf(r.arr) + '</td></tr>'; });
-    if (!rows.length) h += '<tr><td class="l" colspan="8">No data.</td></tr>';
-    else h += '<tr><td class="l"><b>Total</b></td><td class="l"></td><td class="l"></td><td><b>' + nf(T.n) + '</b></td><td><b>' + nf(T.rn) + '</b></td><td><b>' + nf(T.pn) + '</b></td><td><b>' + nf(T.on) + '</b></td><td><b>' + nf(T.arr) + '</b></td></tr>';
+    rows.forEach(function (r) { h += '<tr class="cvrow" data-key="' + esc(r.key) + '" style="cursor:pointer' + (glf === r.key ? ';background:var(--panel)' : '') + '"><td class="l">' + (glf === r.key ? '▾ ' : '▸ ') + esc(r.gl) + '</td><td class="l">' + esc(r.gm) + '</td><td class="l">' + esc(SEG[r.seg]) + '</td><td><b>' + nf(r.n) + '</b></td><td class="cvg">' + nf(r.rn) + '</td><td class="cvr">' + nf(r.pn) + '</td><td class="cvr">' + nf(r.p21) + '</td><td>' + nf(r.on) + '</td><td>' + nf(r.arr) + '</td></tr>'; });
+    if (!rows.length) h += '<tr><td class="l" colspan="9">No data.</td></tr>';
+    else h += '<tr><td class="l"><b>Total</b></td><td class="l"></td><td class="l"></td><td><b>' + nf(T.n) + '</b></td><td><b>' + nf(T.rn) + '</b></td><td><b>' + nf(T.pn) + '</b></td><td><b>' + nf(T.p21) + '</b></td><td><b>' + nf(T.on) + '</b></td><td><b>' + nf(T.arr) + '</b></td></tr>';
     $('cvSum').innerHTML = h + '</tbody>';
     $('cvSumH').textContent = by === 'gm' ? 'GM wise' : 'GL wise';
     $('cvSumNote').textContent = glf ? 'Showing only the selected row in the list below. Click it again to clear.' : 'Click a row to list only its accounts below.';
     var list = listRows();
     $('cvListNote').textContent = nf(list.length) + ' accounts · current ARR ₹' + nf(list.reduce(function (s, a) { return s + (a.arr || 0); }, 0)) + (haveLs ? '' : ' · Days paused is not available yet, so no account shows as paused 15+ until the next refresh.');
-    var lc = [['i', 'Seller ID', 1], ['n', 'Seller name', 1], ['segt', 'Bucket', 1], ['srct', 'Accounts', 1], ['gl', 'GL', 1], ['gm', 'GM', 1], ['stt', 'Status', 1], ['s7', 'Spend last 7 days', 0], ['pd', 'Days paused', 0], ['ls', 'Last spend', 1], ['ys', 'Spent yesterday', 0], ['ts', 'Spent today', 0], ['arr', 'Current ARR', 0]];
+    var lc = [['i', 'Seller ID', 1], ['n', 'Seller name', 1], ['segt', 'Bucket', 1], ['srct', 'Accounts', 1], ['gl', 'GL', 1], ['gm', 'GM', 1], ['stt', 'Status', 1], ['s7', 'Spend last 7 days', 0], ['pd', 'Days paused', 0], ['ls', 'Last spend', 1], ['ys', 'Spent yesterday', 0], ['ts', 'Spent today', 0], ['arr', 'Current ARR', 0], ['a15', 'Avg ARR last 15 days', 0], ['a21', 'Avg ARR last 21 days', 0]];
     var h2 = '<thead><tr>' + lc.map(function (c) { return '<th class="srt' + (c[2] ? ' l' : '') + '" data-k="' + c[0] + '">' + c[1] + (sortL.k === c[0] ? (sortL.dir > 0 ? ' ↑' : ' ↓') : ' ↕') + '</th>'; }).join('') + '</tr></thead><tbody>';
-    list.forEach(function (a) { h2 += '<tr><td class="l id">' + esc(a.i) + '</td><td class="l">' + esc(a.n) + '</td><td class="l">' + esc(a.segt) + '</td><td class="l">' + esc(a.srct) + '</td><td class="l">' + esc(a.gl) + '</td><td class="l">' + esc(a.gm) + '</td><td class="l ' + (a.st === 'run' ? 'cvg' : a.st === 'paused' ? 'cvr' : '') + '">' + esc(a.stt) + '</td><td>' + nf(a.s7) + '</td><td>' + (a.pd == null ? '—' : nf(a.pd)) + '</td><td class="l">' + esc(a.ls || '—') + '</td><td>' + nf(a.ys) + '</td><td>' + nf(a.ts) + '</td><td>' + nf(a.arr) + '</td></tr>'; });
-    if (!list.length) h2 += '<tr><td class="l" colspan="13">No accounts for these filters.</td></tr>';
+    list.forEach(function (a) { h2 += '<tr><td class="l id">' + esc(a.i) + '</td><td class="l">' + esc(a.n) + '</td><td class="l">' + esc(a.segt) + '</td><td class="l">' + esc(a.srct) + '</td><td class="l">' + esc(a.gl) + '</td><td class="l">' + esc(a.gm) + '</td><td class="l ' + (a.st === 'run' ? 'cvg' : a.st === 'paused' ? 'cvr' : '') + '">' + esc(a.stt) + '</td><td>' + nf(a.s7) + '</td><td>' + (a.pd == null ? '—' : nf(a.pd)) + '</td><td class="l">' + esc(a.ls || '—') + '</td><td>' + nf(a.ys) + '</td><td>' + nf(a.ts) + '</td><td>' + nf(a.arr) + '</td><td>' + nf(a.a15) + '</td><td>' + nf(a.a21) + '</td></tr>'; });
+    if (!list.length) h2 += '<tr><td class="l" colspan="15">No accounts for these filters.</td></tr>';
     $('cvTbl').innerHTML = h2 + '</tbody>';
   }
   function load() {
@@ -974,9 +975,9 @@ setInterval(load, 15 * 60 * 1000);
       var ls = {}; haveLs = !!ds[2]; if (ds[2]) ds[2].rows.forEach(function (r) { ls[r[0]] = r; });
       A = [];
       [[ds[0], 'HITS'], [ds[1], 'Revenue']].forEach(function (p) { p[0].accounts.forEach(function (a) {
-        var l = ls[a.i]; a.g = p[1]; a.pd = l ? l[2] : null; a.ls = l ? l[1] : '';
+        var l = ls[a.i]; a.g = p[1]; a.pd = l ? l[2] : null; a.ls = l ? l[1] : ''; a.a15 = l && l[3] != null ? l[3] : null; a.a21 = l && l[4] != null ? l[4] : null;
         a.seg = a.gm === 'Anshika Satpathy' ? 'hc' : 'core'; a.segt = SEG[a.seg]; a.srct = SRC[p[1]];
-        a.st = statusOf(a); a.stt = ST[a.st]; A.push(a);
+        a.st = statusOf(a); a.stt = ST[a.st]; a.p21 = a.st === 'paused' && a.pd >= 21; A.push(a);
       }); });
       var t = Math.min(new Date(ds[0].generated_at), new Date(ds[1].generated_at)); if (ds[2]) t = Math.min(t, new Date(ds[2].generated_at));
       $('cvAsof').textContent = 'Updated ' + new Date(t).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) + '. Yesterday is in IST; refreshed with the Standup tab.';
@@ -1011,7 +1012,7 @@ setInterval(load, 15 * 60 * 1000);
   }
   $('cvCsv').addEventListener('click', function () {
     if (!A) return;
-    save('core_view_accounts.csv', [['Seller ID', 'Seller name', 'Bucket', 'Accounts', 'GL', 'GM', 'Status', 'Spend last 7 days', 'Days paused', 'Last spend', 'Spent yesterday', 'Spent today', 'Current ARR']].concat(listRows().map(function (a) { return [a.i, a.n, a.segt, a.srct, a.gl, a.gm, a.stt, a.s7, a.pd == null ? '' : a.pd, a.ls, a.ys, a.ts, a.arr]; })));
+    save('core_view_accounts.csv', [['Seller ID', 'Seller name', 'Bucket', 'Accounts', 'GL', 'GM', 'Status', 'Spend last 7 days', 'Days paused', 'Last spend', 'Spent yesterday', 'Spent today', 'Current ARR', 'Avg ARR last 15 days', 'Avg ARR last 21 days']].concat(listRows().map(function (a) { return [a.i, a.n, a.segt, a.srct, a.gl, a.gm, a.stt, a.s7, a.pd == null ? '' : a.pd, a.ls, a.ys, a.ts, a.arr, a.a15 == null ? '' : a.a15, a.a21 == null ? '' : a.a21]; })));
   });
   $('cvIds').addEventListener('click', function () {
     if (!A) return;
