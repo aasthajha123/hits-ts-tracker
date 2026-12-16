@@ -1,6 +1,6 @@
 -- Moved-from-Revenue accounts that have not spent for 15 or more days. The refresh puts them under GM Anshika Satpathy (hypercare), keeping their GL, until they spend again.
 -- Paused days = days from the last day with spend above Rs 1 (all channels, day-wise ARR table) to yesterday. Accounts that never spent are left out.
--- __IDS__ is replaced by the refresh with the Moved from Revenue seller ids.
+-- The refresh fills in the Moved from Revenue seller ids at the placeholder in the IN list below.
 SELECT CAST(d.seller_id AS STRING) seller_id
 FROM `analytics.seller_wise_day_wise_arr_frm_jan25` d
 WHERE CAST(d.seller_id AS STRING) IN (__IDS__)
