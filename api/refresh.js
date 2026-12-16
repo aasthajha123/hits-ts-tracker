@@ -21,17 +21,26 @@ const METABASE_DB_ID = Number(process.env.METABASE_DB_ID || 23);
 const sqlRaw = (name) => readFileSync(join(process.cwd(), 'sql', name), 'utf8');
 // Who counts as HITS (1k-5k): hit_master_data team = HITS and no good-seller tag, plus the accounts in sql/hits_extra.tsv (HITS in practice, not tagged so in the master data), minus every account in sql/revenue_sellers.tsv (moved from Revenue, which has its own dashboards).
 // Accounts whose growth manager is Maloo Pratibha belong to Moved from Revenue: every refresh finds them (sql/pratibha.sql) and adds them to the list in sql/revenue_sellers.tsv.
+// Moved-from-Revenue accounts paused for 15+ days go under GM Anshika Satpathy (hypercare) for as long as they stay paused: sql/paused15.sql finds them every refresh and revText() swaps their GM (GL kept).
 let DYN_REV = [];
+let PAUSED_HC = new Set();
 const revText = () => {
   const base = sqlRaw('revenue_sellers.tsv');
   const have = new Set(base.split('\n').map((l) => l.split('\t')[0].trim()));
-  return base.replace(/\s*$/, '\n') + DYN_REV.filter((x) => !have.has(x[0])).map((x) => x.join('\t')).join('\n') + '\n';
+  const txt = base.replace(/\s*$/, '\n') + DYN_REV.filter((x) => !have.has(x[0])).map((x) => x.join('\t')).join('\n') + '\n';
+  if (!PAUSED_HC.size) return txt;
+  return txt.split('\n').map((l) => { const c = l.replace(/\r$/, '').split('\t'); return (c.length >= 4 && PAUSED_HC.has((c[0] || '').trim())) ? c.slice(0, 3).concat(['Anshika Satpathy'], c.slice(4)).join('\t') : l; }).join('\n');
 };
 async function loadDynamicRevenue(headers) {
   try {
     const rows = await runQuery(headers, sqlRaw('pratibha.sql'));
     DYN_REV = rows.filter((x) => /^[0-9a-f]{24}$/.test(String(x.seller_id))).map((x) => [x.seller_id, String(x.name || x.seller_id).replace(/[\t\r\n]+/g, ' ').trim(), x.gl, x.gm]);
   } catch (e) { console.error(e); DYN_REV = []; }
+  PAUSED_HC = new Set();
+  try {
+    const pr = await runQuery(headers, sqlRaw('paused15.sql').replace('__IDS__', idLit(idsIn('revenue_sellers.tsv'))));
+    PAUSED_HC = new Set(pr.map((x) => String(x.seller_id)));
+  } catch (e) { console.error(e); PAUSED_HC = new Set(); }
 }
 const idsIn = (file) => { try { return (file === 'revenue_sellers.tsv' ? revText() : sqlRaw(file)).split('\n').map((l) => l.replace(/\r$/, '').split('\t')[0].trim()).filter((x) => /^[0-9a-f]{24}$/.test(x)); } catch (e) { return []; } };
 const idLit = (a) => a.length ? a.map((x) => "'" + x + "'").join(',') : "''";
@@ -425,7 +434,7 @@ export default async function handler(req, res) {
       const lit2 = (s) => "'" + String(s || '').trim().replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
       const rvRows2 = rv2.map((a) => '(' + lit2(a[0]) + ', ' + lit2(a[2]) + ', ' + lit2(a[3]) + ')').join(', ');
       const upRaw = await runQuery(headers, sql('scaleup.sql').replace('__ROWS__', rvRows2));
-      const upRev = upRaw.filter((r) => r.src === 'revenue');
+      const upRev = upRaw.filter((r) => r.src === 'revenue' && r.gm !== 'Anshika Satpathy');
       const upStd = fixGm(upRaw.filter((r) => r.src === 'standup'), 'gl').filter((r) => r.gm !== 'Anshika Satpathy');
       const nn = (x) => (x == null ? null : Number(x));
       const upRows = upRev.concat(upStd).map((r) => ({ i: r.seller_id, n: r.name, gl: r.gl, gm: r.gm, src: r.src, p1: nn(r.p1), p2: nn(r.p2), b: nn(r.budget), a: Number(r.arr) || 0, ys: nn(r.ys), tsp: nn(r.tsp), yb: nn(r.yb), ysm: nn(r.ysm), s3: nn(r.s3), s7: nn(r.s7), be: nn(r.be) }));
