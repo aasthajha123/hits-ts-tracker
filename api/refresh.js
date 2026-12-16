@@ -502,6 +502,18 @@ export default async function handler(req, res) {
       console.error(mErr);
       macroInfo = { error: String(mErr.message || mErr).slice(0, 300) };
     }
+    // Hit cohorts: seller-level early metrics and later ARR for every hit since 2026-W11 (the dashboard works out correlations and quartiles itself). Built with the Macro view. Own try/catch.
+    let carrInfo = null;
+    try {
+      if (fast && !(req.query && req.query.macro === '1')) throw new Error('skipped (fast run)');
+      const cr = await runQuery(headers, sql('cohort_arr.sql'));
+      const cols = ['hw', 't5k', 'age', 'sp', 'tg', 'gmv', 'dl', 'rt', 'cn', 'o', 'nmv', 'pr', 'a8', 'a12'];
+      await put('ts-tracker/cohort_arr.json', JSON.stringify({ generated_at: new Date().toISOString(), cols, rows: cr.map((x) => cols.map((c) => Number(x[c]) || 0)) }));
+      carrInfo = { rows: cr.length };
+    } catch (cErr) {
+      console.error(cErr);
+      carrInfo = { error: String(cErr.message || cErr).slice(0, 300) };
+    }
     // Diwali Pause recovery: Meta budgets and spend for the sellers paused over Diwali. The 26 Oct budget is fixed history, so it is fetched once and cached in Blob. Own try/catch.
     const dpRun = async (dpFile, dpOut, dpC1, dpC2) => {
     try {
@@ -625,7 +637,7 @@ export default async function handler(req, res) {
       console.error(nErr);
       npsInfo = { error: String(nErr.message || nErr) };
     }
-    emitLine({ summary: { ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, scaling: scInfo, flagging: flInfo, standup: suInfo, standup_r: surInfo, scaleup: upInfo, retention: retInfo, standupg: sugInfo, macro: macroInfo, diwali: dpInfo, diwali2: dpInfo2, nps: npsInfo, url: blob.url } });
+    emitLine({ summary: { ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, scaling: scInfo, flagging: flInfo, standup: suInfo, standup_r: surInfo, scaleup: upInfo, retention: retInfo, standupg: sugInfo, macro: macroInfo, cohort_arr: carrInfo, diwali: dpInfo, diwali2: dpInfo2, nps: npsInfo, url: blob.url } });
     return res.end();
   } catch (err) {
     console.error(err);
