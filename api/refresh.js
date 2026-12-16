@@ -431,7 +431,7 @@ export default async function handler(req, res) {
     let lsInfo = null;
     try {
       const lsRows = await runQuery(headers, sql('lastspend.sql').replace('__IDS__', idLit(idsIn('revenue_sellers.tsv'))));
-      await put('ts-tracker/lastspend.json', JSON.stringify({ generated_at: new Date().toISOString(), rows: lsRows.map((r) => [String(r.seller_id), r.last_spend ? String(r.last_spend) : '', r.paused_days == null ? null : Number(r.paused_days)]) }), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
+      await put('ts-tracker/lastspend.json', JSON.stringify({ generated_at: new Date().toISOString(), rows: lsRows.map((r) => [String(r.seller_id), r.last_spend ? String(r.last_spend) : '', r.paused_days == null ? null : Number(r.paused_days), Math.round(Number(r.arr15) || 0), Math.round(Number(r.arr21) || 0)]) }), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
       lsInfo = { accounts: lsRows.length, paused15: lsRows.filter((r) => Number(r.paused_days) >= 15).length };
     } catch (lsErr) { console.error(lsErr); lsInfo = { error: String(lsErr.message || lsErr).replace(/\s+/g, ' ').slice(0, 900) }; }
 
