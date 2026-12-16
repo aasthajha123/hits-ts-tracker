@@ -502,13 +502,18 @@ export default async function handler(req, res) {
       console.error(mErr);
       macroInfo = { error: String(mErr.message || mErr).slice(0, 300) };
     }
-    // Hit cohorts: seller-level early metrics and later ARR for every hit since 2026-W11 (the dashboard works out correlations and quartiles itself). Built with the Macro view. Own try/catch.
+    // Hit cohorts (M6 ARR view): one row per seller that hit since 2025, with early metrics and the ARR six months after the hit month. Built with the Macro view. Own try/catch.
+    // The query runs once per hit year (2025, 2026, 2027+) so each result stays under Metabase's 2,000-row limit.
     let carrInfo = null;
     try {
       if (fast && !(req.query && req.query.macro === '1')) throw new Error('skipped (fast run)');
-      const cr = await runQuery(headers, sql('cohort_arr.sql'));
-      const cols = ['hw', 't5k', 'age', 'sp', 'tg', 'gmv', 'dl', 'rt', 'cn', 'o', 'nmv', 'pr', 'a8', 'a12'];
-      await put('ts-tracker/cohort_arr.json', JSON.stringify({ generated_at: new Date().toISOString(), cols, rows: cr.map((x) => cols.map((c) => Number(x[c]) || 0)) }));
+      const base = sql('cohort_arr.sql');
+      const parts = ['AND hit_year_week < 202601', 'AND hit_year_week >= 202601 AND hit_year_week < 202701', 'AND hit_year_week >= 202701'];
+      let cr = [];
+      for (const p of parts) cr = cr.concat(await runQuery(headers, base.replace('/*PART*/', p)));
+      const cols = ['id', 'nm', 'hw', 't5k', 'm6m', 'sp', 'tg', 'gmv', 'dl', 'rt', 'cn', 'o', 'nmv', 'pr', 'm6', 'cur'];
+      const txt = new Set(['id', 'nm']);
+      await put('ts-tracker/cohort_m6.json', JSON.stringify({ generated_at: new Date().toISOString(), cols, rows: cr.map((x) => cols.map((c) => (txt.has(c) ? String(x[c] == null ? '' : x[c]) : Number(x[c]) || 0))) }));
       carrInfo = { rows: cr.length };
     } catch (cErr) {
       console.error(cErr);
