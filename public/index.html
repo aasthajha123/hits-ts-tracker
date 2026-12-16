@@ -561,7 +561,7 @@ setInterval(load, 15 * 60 * 1000);
       <details>
         <summary>How this is worked out</summary>
         <p><b>Spend</b> is the same daily spend as the Standup tab (pre-tax, IST), and a day counts as spending when it is above ₹10. <b>Paused yesterday:</b> spent over ₹10 the day before yesterday and not yesterday. <b>Paused 2+ days:</b> spent over ₹10 on a day in the six days before, but not yesterday or the day before. An account that restarted today is still listed, with today's spend shown.</p>
-        <p><b>GL and GM</b> are the current Meta assignments. For accounts moved from Revenue they are the GL and GM from the Moved from Revenue list. <b>Without hypercare</b> leaves out the GM Anshika Satpathy.</p>
+        <p><b>GL and GM</b> are the current Meta assignments. For accounts moved from Revenue they are the GL and GM from the Moved from Revenue list. <b>Without hypercare</b> leaves out the GM Anshika Satpathy. Moved from Revenue accounts that have not spent for 15 or more days are listed under Anshika Satpathy (with their own GL) while they stay paused, so they count as hypercare, and they come back to their old GM once they spend again.</p>
       </details>
     </div>
   </div>
@@ -792,10 +792,10 @@ setInterval(load, 15 * 60 * 1000);
   function pc(n, d) { return d > 0 ? Math.round(100 * n / d) + '%' : '—'; }
   function pstat(a) { if (a.ys > 10) return 0; if (a.d2 > 10) return 1; return a.p ? 2 : 0; }
   var GL = { HITS: '1k-5k (HITS)', Revenue: 'Moved from Revenue' };
-  function base() { return A.filter(function (a) { return (!grp || a.g === grp) && (hcv === 'with' || !(a.g === 'HITS' && a.gm === 'Anshika Satpathy')) && (!gmf || a.gm === gmf); }); }
+  function base() { return A.filter(function (a) { return (!grp || a.g === grp) && (hcv === 'with' || a.gm !== 'Anshika Satpathy') && (!gmf || a.gm === gmf); }); }
   function cmp(k, dir) { return function (a, b) { var x = a[k], y = b[k]; if (x == null) return 1; if (y == null) return -1; if (typeof x === 'string') return dir * x.localeCompare(y); return dir * (x - y); }; }
   function fill() {
-    var gms = {}; A.filter(function (a) { return (!grp || a.g === grp) && (hcv === 'with' || !(a.g === 'HITS' && a.gm === 'Anshika Satpathy')); }).forEach(function (a) { gms[a.gm] = 1; });
+    var gms = {}; A.filter(function (a) { return (!grp || a.g === grp) && (hcv === 'with' || a.gm !== 'Anshika Satpathy'); }).forEach(function (a) { gms[a.gm] = 1; });
     if (gmf && !gms[gmf]) gmf = '';
     $('pdGM').innerHTML = '<option value="">All GMs</option>' + Object.keys(gms).sort().map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('');
     $('pdGM').value = gmf;
@@ -1050,7 +1050,7 @@ setInterval(load, 15 * 60 * 1000);
     <div class="dscroll"><table class="dw" id="upTbl"></table></div>
     <details>
       <summary>How the columns are worked out</summary>
-      <p><b>Accounts.</b> The accounts moved from Revenue (with the GL and GM given in the list), plus the HITS standup accounts (team HITS, no good-seller tag) without hypercare, meaning GM Anshika Satpathy and her GLs are left out.</p>
+      <p><b>Accounts.</b> The accounts moved from Revenue (with the GL and GM given in the list), plus the HITS standup accounts (team HITS, no good-seller tag) without hypercare, meaning GM Anshika Satpathy and her GLs are left out. Moved from Revenue accounts paused for 15 or more days count as hypercare too, so they are left out as well.</p>
       <p><b>PnL W-1 and W-2.</b> Meta (Facebook) net profit and loss percentage for the last two completed ISO weeks, from the weekly Facebook seller PnL table (Metabase question 7240), not the overall figure that includes Google. For example, in week 50 the columns are week 49 (W-1) and week 48 (W-2). W-1 can still move for a few days as returns settle. Blank means the seller had no Meta spend that week, or no row.</p>
       <p><b>Budget.</b> Current total daily Meta budget (campaigns plus ad sets, latest hourly snapshot), the same source as the Scaling Opportunity section.</p>
       <p><b>ARR.</b> Yesterday's ARR (arr_overall).</p>
@@ -1079,7 +1079,7 @@ setInterval(load, 15 * 60 * 1000);
       <div class="dscroll"><table class="dw" id="rtTbl"></table></div>
       <details>
         <summary>How this is worked out</summary>
-        <p><b>Accounts.</b> HITS accounts (team HITS, no good-seller tag) and the accounts moved from Revenue. Hypercare means a HITS account under GM Anshika Satpathy; it is kept here and tagged.</p>
+        <p><b>Accounts.</b> HITS accounts (team HITS, no good-seller tag) and the accounts moved from Revenue. Hypercare means an account under GM Anshika Satpathy: HITS accounts under her, and Moved from Revenue accounts that have been paused for 15 or more days. They are kept here and tagged.</p>
         <p><b>Paused.</b> No Meta spend at all in the last 4 days, today included (so the last spend was 4 or more days ago).</p>
         <p><b>High spend and ARR once.</b> Peak weekly Meta spend of at least 20,000 (weekly Facebook seller PnL table, spend as an absolute number) and peak monthly ARR of at least 5,000 (highest monthly average of daily ARR since Jan 2025).</p>
         <p><b>Current ARR.</b> This month's average daily ARR so far. <b>Last spend date</b> is the last day with Meta spend; days since last spend count from that date.</p>
