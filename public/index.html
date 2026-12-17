@@ -2302,6 +2302,15 @@ setInterval(load, 15 * 60 * 1000);
     <div class="sech"><div><h3 id="mxYTitle">Yesterday</h3><div class="mxsub" id="mxYSub"></div></div></div>
     <div class="grid" id="mxKpi"></div>
   </div>
+  <div class="sec" id="mxTgtSec">
+    <div class="sech"><div><h3>ARR vs your base-case target</h3><div class="mxsub" id="mxTgtSub"></div></div></div>
+    <div class="grid" id="mxTgtCards"></div>
+    <div class="panel" style="margin-top:12px">
+      <div class="leg" id="mxTgtLeg"></div><div class="mxch" id="mxTgtCh"></div>
+      <div class="mxtw" id="mxTgtTbl" style="max-height:none"></div>
+      <div class="mxnote" id="mxTgtNote"></div>
+    </div>
+  </div>
   <div class="sec">
     <div class="sech"><div><h3 id="mxDTitle">History</h3><div class="mxsub" id="mxDSub">Click any card to see its history.</div></div><div class="mxchips" id="mxRange"></div></div>
     <div class="panel"><div class="leg" id="mxLeg"></div><div class="mxch" id="mxDetail"></div>
@@ -2539,12 +2548,102 @@ setInterval(load, 15 * 60 * 1000);
     }).join('');
     $('mxCmp').innerHTML = '<table><thead><tr><th>Metric</th><th>A</th><th>B</th><th>A vs B</th><th>A (blue) · B (grey)</th></tr></thead><tbody>' + body + '</tbody></table>' + (cmpMode === 'd' ? '<div class="mxsub" style="margin-top:8px">S/GMV, RTO and logistics are settled weekly, so they only appear in the weeks view.</div>' : '');
   }
+  // ---- ARR targets (base case, average ARR per month). Change the numbers here to change the plan.
+  var TG = {
+    base: { hits: 1272154, rev: 1261724 }, // actual average ARR till 15 Dec, from the plan sheet
+    m: {
+      '2026-12': { hits: 1283311, rev: 1279157 },
+      '2027-01': { hits: 1273424, rev: 1047363 },
+      '2027-02': { hits: 1294717, rev: 953664 },
+      '2027-03': { hits: 1235266, rev: 872508 }
+    }
+  };
+  var TGM = ['2026-12', '2027-01', '2027-02', '2027-03'];
+  var CNAME = { hits: '1k-5k HITS (original 1-10K cohort)', rev: 'Moved from Revenue (Revenue Transition)' };
+  function gu(v) { return Math.round(v).toLocaleString('en-US'); }
+  function cu(v) { var a = Math.abs(v), s = v < 0 ? '−' : ''; return a >= 1e6 ? s + (a / 1e6).toFixed(2) + 'M' : a >= 1e3 ? s + Math.round(a / 1e3) + 'K' : s + Math.round(a); }
+  function ymOf(d) { return d.slice(0, 7); }
+  function dim(ym) { var p = ym.split('-'); return new Date(Date.UTC(+p[0], +p[1], 0)).getUTCDate(); }
+  function mlab(ym) { var p = ym.split('-'); return MON[+p[1] - 1] + '-' + p[0].slice(2); }
+  function partOf(k) { return k === 'hits' ? H : R; }
+  function partDays(k) { // daily ARR for one cohort, up to yesterday
+    var o = {}, p = partOf(k); if (!p) return o;
+    (p.daily || []).forEach(function (r) { if (TODAY && r.d >= TODAY) return; o[r.d] = Number(r.arr) || 0; });
+    return o;
+  }
+  function monthStat(k, ym) { var d = partDays(k), n = 0, s = 0, x; for (x in d) if (ymOf(x) === ym) { n++; s += d[x]; } return n ? { n: n, sum: s, avg: s / n } : null; }
+  function rangeAvg(k, a, b) { var d = partDays(k), n = 0, s = 0, x; for (x in d) if (x >= a && x <= b) { n++; s += d[x]; } return n ? s / n : null; }
+  function lastAvg(k, nd) { var d = partDays(k), ks = Object.keys(d).sort().slice(-nd), s = 0; if (!ks.length) return null; ks.forEach(function (x) { s += d[x]; }); return s / ks.length; }
+  function sumK(keys, fn) { var t = 0; for (var i = 0; i < keys.length; i++) { var v = fn(keys[i]); if (v == null) return null; t += v; } return t; }
+  function dchip(v, base) {
+    if (v == null || !isFinite(v)) return '<span class="dl eq">—</span>';
+    var z = Math.abs(v) < 0.5, cls = z ? 'eq' : v > 0 ? 'up' : 'dn', sg = z ? '' : v > 0 ? '+' : '−';
+    return '<span class="dl ' + cls + '">' + (z ? '＝' : v > 0 ? '▲' : '▼') + ' ' + sg + gu(Math.abs(v)) + (base && !z ? ' (' + sg + Math.abs(v / base * 100).toFixed(1) + '%)' : '') + '</span>';
+  }
+  function tcard(lbl, big, sub, chip) { return '<div class="card" style="cursor:default"><div class="lbl"><span>' + lbl + '</span></div><div class="big">' + big + '</div><div class="prev">' + sub + '</div>' + chip + '</div>'; }
+  function renderTarget() {
+    var sec = $('mxTgtSec');
+    if (!H && !R) { sec.style.display = 'none'; return; }
+    sec.style.display = '';
+    var avail = ['hits', 'rev'].filter(function (k) { return !!partOf(k); });
+    var keys = (seg === 'hits' ? ['hits'] : seg === 'rev' ? ['rev'] : ['hits', 'rev']).filter(function (k) { return avail.indexOf(k) >= 0; });
+    var lastDay = '', all = {}; keys.forEach(function (k) { var d = partDays(k); for (var x in d) { all[x] = (all[x] || 0) + 1; if (x > lastDay) lastDay = x; } });
+    var cur = lastDay && TGM.indexOf(ymOf(lastDay)) >= 0 ? ymOf(lastDay) : TGM[0];
+    var T = function (ym) { return sumK(keys, function (k) { return TG.m[ym][k]; }); };
+    var Tc = T(cur), Tl = T(TGM[TGM.length - 1]);
+    var st = sumK(keys, function (k) { var m = monthStat(k, cur); return m ? m.avg : null; });
+    var ssum = sumK(keys, function (k) { var m = monthStat(k, cur); return m ? m.sum : null; });
+    var nd = keys.length ? (monthStat(keys[0], cur) || { n: 0 }).n : 0;
+    var yv = lastDay ? sumK(keys, function (k) { var d = partDays(k); return d[lastDay] == null ? null : d[lastDay]; }) : null;
+    var l7 = sumK(keys, function (k) { return lastAvg(k, 7); });
+    var rem = dim(cur) - nd, need = (st != null && rem > 0 && ssum != null) ? (Tc * dim(cur) - ssum) / rem : null;
+    var segName = seg === 'hits' ? '1k-5k HITS' : seg === 'rev' ? 'Moved from Revenue' : 'All accounts';
+    $('mxTgtSub').textContent = segName + ' · target is the average ARR for the month. Actuals are daily ARR up to yesterday (today is left out). Compared with the dashboard ARR as it is, no currency change.';
+    var cards = '';
+    cards += tcard(mlab(cur) + ' target', gu(Tc), st == null ? 'No actuals yet' : 'Month so far avg ' + gu(st) + ' (' + nd + ' of ' + dim(cur) + ' days)', st == null ? '' : dchip(st - Tc, Tc));
+    cards += tcard('Yesterday' + (lastDay ? ' · ' + dlab(lastDay) : ''), yv == null ? '—' : gu(yv), 'vs ' + mlab(cur) + ' target ' + gu(Tc), yv == null ? '' : dchip(yv - Tc, Tc));
+    cards += tcard('Last 7 days avg', l7 == null ? '—' : gu(l7), 'vs ' + mlab(cur) + ' target ' + gu(Tc), l7 == null ? '' : dchip(l7 - Tc, Tc));
+    if (need != null) {
+      var dd = need - (l7 || 0), bad = l7 != null && dd > 0;
+      cards += tcard('Rest of ' + mlab(cur) + ' must average', gu(need), rem + ' days left · last 7 days ' + (l7 == null ? '—' : gu(l7)), l7 == null ? '' : '<span class="dl ' + (bad ? 'dn' : 'up') + '">' + (bad ? '▲ Needs +' : '▼ Ahead by ') + gu(Math.abs(dd)) + ' (' + Math.abs(dd / (l7 || 1) * 100).toFixed(1) + '%)</span>');
+    }
+    cards += tcard(mlab(TGM[TGM.length - 1]) + ' target', gu(Tl), 'Last 7 days avg ' + (l7 == null ? '—' : gu(l7)), l7 == null ? '' : dchip(l7 - Tl, Tl));
+    $('mxTgtCards').innerHTML = cards;
+    // chart: daily ARR (actual) against the monthly target, Nov to Mar
+    var labels = [], short = [], act = [], tg = [], dt = dateOf('2026-11-01'), end = dateOf('2027-03-31');
+    var dayMap = {}; keys.forEach(function (k) { dayMap[k] = partDays(k); });
+    for (; dt.getTime() <= end.getTime(); dt = new Date(dt.getTime() + 86400000)) {
+      var d = dt.toISOString().slice(0, 10);
+      labels.push(dlab(d) + ' ' + d.slice(0, 4)); short.push(dlab(d));
+      act.push(keys.length && d <= lastDay ? sumK(keys, function (k) { return dayMap[k][d] == null ? null : dayMap[k][d]; }) : null);
+      tg.push(TG.m[ymOf(d)] ? T(ymOf(d)) : null);
+    }
+    $('mxTgtLeg').innerHTML = '<span><i style="background:' + C.a + '"></i>ARR (actual)</span><span><i style="background:' + C.o + '"></i>Target (monthly average)</span>';
+    lineChart($('mxTgtCh'), { labels: labels, short: short, series: [{ n: 'ARR (actual)', c: C.a, d: act }, { n: 'Target', c: C.o, d: tg, dash: true }], fmt: gu, ax: cu, zero: false, h: 260, aria: 'ARR against target' });
+    // table: both cohorts and the total, whatever the segment chip says
+    var rows = [['hits'], ['rev'], ['hits', 'rev']].filter(function (g) { return g.every(function (k) { return avail.indexOf(k) >= 0; }); });
+    var th = '<tr><th>Cohort</th><th>Plan base (avg till 15 Dec)</th><th>Last 7 days</th>' + TGM.map(function (m) { return '<th>' + mlab(m) + ' target</th>' + (m === TGM[0] ? '<th>' + mlab(m) + ' so far</th><th>Δ vs target</th><th>Rest of month must avg</th>' : ''); }).join('') + '</tr>', tb = '';
+    rows.forEach(function (g) {
+      var nm = g.length === 2 ? 'Total' : CNAME[g[0]], tot = g.length === 2;
+      var base = sumK(g, function (k) { return TG.base[k]; }), l = sumK(g, function (k) { return lastAvg(k, 7); });
+      var s0 = sumK(g, function (k) { var m = monthStat(k, TGM[0]); return m ? m.avg : null; }), ss0 = sumK(g, function (k) { var m = monthStat(k, TGM[0]); return m ? m.sum : null; });
+      var n0 = (monthStat(g[0], TGM[0]) || { n: 0 }).n, t0 = sumK(g, function (k) { return TG.m[TGM[0]][k]; }), r0 = dim(TGM[0]) - n0;
+      var nd0 = (s0 != null && r0 > 0 && ss0 != null) ? (t0 * dim(TGM[0]) - ss0) / r0 : null;
+      tb += '<tr' + (tot ? ' style="font-weight:700"' : '') + '><td>' + esc(nm) + '</td><td>' + gu(base) + '</td><td>' + (l == null ? '—' : gu(l)) + '</td>' + TGM.map(function (m) {
+        var tv = sumK(g, function (k) { return TG.m[m][k]; });
+        return '<td>' + gu(tv) + '</td>' + (m === TGM[0] ? '<td>' + (s0 == null ? '—' : gu(s0)) + '</td><td>' + (s0 == null ? '—' : dchip(s0 - t0, t0)) + '</td><td>' + (nd0 == null ? '—' : gu(nd0)) + '</td>' : '');
+      }).join('') + '</tr>';
+    });
+    $('mxTgtTbl').innerHTML = '<table><thead>' + th + '</thead><tbody>' + tb + '</tbody></table>';
+    var chk = avail.map(function (k) { var v = rangeAvg(k, '2026-12-01', '2026-12-15'); return v == null ? '' : (k === 'hits' ? '1k-5k HITS' : 'Moved from Revenue') + ' ' + gu(v) + ' (plan sheet ' + gu(TG.base[k]) + ')'; }).filter(Boolean).join(' · ');
+    $('mxTgtNote').textContent = 'Targets are your base-case plan. Original 1-10K cohort = 1k-5k HITS, Revenue Transition = Moved from Revenue. Dashboard average ARR for 1–15 Dec: ' + chk + '. To change a target, edit the TG numbers in this page.';
+  }
   function renderAll() {
     merge();
     var last = DY.length ? DY[DY.length - 1] : null;
     var asof = [H && H.generated_at, R && R.generated_at].filter(Boolean).sort().pop();
     $('mxAsof').textContent = asof ? 'Updated ' + new Date(asof).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }) + ' IST · ' + (last ? grp(last.assigned) : 0) + ' accounts in view' : '';
-    renderKpi(); renderQ(); renderDetail(); renderBH(); renderCmp();
+    renderKpi(); renderTarget(); renderQ(); renderDetail(); renderBH(); renderCmp();
     $('mxNote').innerHTML = 'Spends and ARR come from the day-wise ARR table (spends are Meta + Google, ARR is overall). Orders use the Scaling Opportunity filter (no invalid or unshipped orders). Budget is the Meta campaign and ad set daily budgets, the last hourly snapshot of each day. Weekly S/GMV = spend ÷ GMV, RTO = RTOs ÷ (RTOs + delivered), AOV = GMV ÷ shipped orders, cancellation = cancelled ÷ placed orders, logistics = logistics spend ÷ shipped orders. This view always covers both groups; use the buttons at the top right to look at one.';
   }
   function load() {
@@ -2575,7 +2674,7 @@ setInterval(load, 15 * 60 * 1000);
   $('mxRange').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; range = +b.dataset.r; renderDetail(); });
   $('mxMode').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; cmpMode = b.dataset.m; cmpA = cmpB = null; Array.prototype.forEach.call($('mxMode').children, function (x) { x.setAttribute('aria-pressed', String(x === b)); }); renderCmp(); });
   $('mxA').onchange = function (e) { cmpA = e.target.value; renderCmp(); }; $('mxB').onchange = function (e) { cmpB = e.target.value; renderCmp(); };
-  var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { if (!$('mxPane').hidden && (H || R)) { renderDetail(); renderBH(); } }, 150); });
+  var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { if (!$('mxPane').hidden && (H || R)) { renderDetail(); renderBH(); renderTarget(); } }, 150); });
   if (location.hash === '#macro') show();
 })();
 </script>
