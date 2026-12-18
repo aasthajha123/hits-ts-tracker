@@ -171,7 +171,22 @@ async function managerNames(headers, ids) {
 // Macro view: daily (spend, ARR, orders, budget) and weekly (BH, S/GMV, RTO, AOV, cancellation, logistics) totals for one account list. runFn(file) runs a sql/ file for that list.
 async function macroBuild(runFn) {
   const [daily, weekly] = await Promise.all([runFn('macro_daily.sql'), runFn('macro_weekly.sql')]);
-  return { generated_at: new Date().toISOString(), daily, weekly };
+  // GM view: the same numbers per GM (daily for the last 14 days, weekly BH for the last 6 weeks). Own try/catch, so the totals still publish if this part fails.
+  let gmDaily = null, gmWeekly = null, gmAssigned = null;
+  try {
+    const [gd, gw] = await Promise.all([runFn('macro_gm_daily.sql'), runFn('macro_gm_weekly.sql')]);
+    fixGm(gd); fixGm(gw); // the GM override works on the GL name, so it is applied before the GLs are added up per GM
+    const n = (v) => Number(v) || 0;
+    const seen = {}; gmAssigned = {};
+    gd.forEach((r) => { const k = r.gm + '|' + r.gc; if (!seen[k]) { seen[k] = 1; gmAssigned[r.gm] = (gmAssigned[r.gm] || 0) + n(r.assigned); } });
+    const dm = {};
+    gd.forEach((r) => { const k = r.gm + '|' + r.d; const o = dm[k] || (dm[k] = { gm: r.gm, d: r.d, sp: 0, arr: 0, orders: 0, budget: null }); o.sp += n(r.sp); o.arr += n(r.arr); o.orders += n(r.orders); if (r.budget != null) o.budget = (o.budget || 0) + n(r.budget); });
+    gmDaily = Object.keys(dm).sort().map((k) => dm[k]);
+    const wm = {};
+    gw.forEach((r) => { const k = r.gm + '|' + r.w; const o = wm[k] || (wm[k] = { gm: r.gm, w: r.w, ws: r.ws, act: 0, bh: 0, be: 0, sp: 0 }); o.act += n(r.act); o.bh += n(r.bh); o.be += n(r.be); o.sp += n(r.sp); });
+    gmWeekly = Object.keys(wm).sort().map((k) => wm[k]);
+  } catch (e) { console.error(e); gmDaily = gmWeekly = gmAssigned = null; }
+  return { generated_at: new Date().toISOString(), daily, weekly, gmDaily, gmWeekly, gmAssigned };
 }
 
 async function refreshRevenue(headers, fast, macroOn) {
@@ -237,7 +252,7 @@ async function refreshRevenue(headers, fast, macroOn) {
     if (fast && !macroOn) throw new Error('skipped (fast run)');
     const m = await macroBuild((f) => run(f));
     await putJson('ts-tracker/macro_r.json', m);
-    out.macro = { daily: m.daily.length, weekly: m.weekly.length };
+    out.macro = { daily: m.daily.length, weekly: m.weekly.length, gm: m.gmDaily ? m.gmDaily.length : 'failed' };
   } catch (e) { console.error(e); out.macro = { error: String(e.message || e).slice(0, 300) }; }
   return out;
 }
@@ -514,7 +529,7 @@ export default async function handler(req, res) {
       if (fast && !(req.query && req.query.macro === '1')) throw new Error('skipped (fast run)');
       const mac = await macroBuild((f) => runQuery(headers, sql(f)));
       await put('ts-tracker/macro.json', JSON.stringify(mac));
-      macroInfo = { daily: mac.daily.length, weekly: mac.weekly.length };
+      macroInfo = { daily: mac.daily.length, weekly: mac.weekly.length, gm: mac.gmDaily ? mac.gmDaily.length : 'failed' };
     } catch (mErr) {
       console.error(mErr);
       macroInfo = { error: String(mErr.message || mErr).slice(0, 300) };
