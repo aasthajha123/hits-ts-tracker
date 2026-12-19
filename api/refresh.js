@@ -465,6 +465,16 @@ export default async function handler(req, res) {
       upInfo = { revenue: upRev.length, standup: upStd.length, with_pnl1: upRows.filter((r) => r.p1 != null).length, with_budget: upRows.filter((r) => r.b != null).length };
     } catch (uErr2) { console.error(uErr2); upInfo = { error: String(uErr2.message || uErr2).replace(/\s+/g, ' ').slice(0, 900) }; }
 
+    // Nov HITS cohort (Scaleup tab, "Nov HITS" section): sellers whose first HIT month is Nov 2026 (team HITS, no good-seller tag), with budget, 15-day average spend and ARR, P&L of the last two weeks and S/GMV over 7 days, 3 days and today. Own try/catch; runs on every refresh like Scaleup.
+    let novInfo = null;
+    try {
+      const nvRaw = await runQuery(headers, sql('nov.sql'));
+      const nn3 = (x) => (x == null ? null : Number(x));
+      const nvRows = fixGm(nvRaw, 'gl').map((r) => ({ i: r.seller_id, n: r.name, gl: r.gl, gm: r.gm, p1: nn3(r.p1), p2: nn3(r.p2), b: nn3(r.budget), sp15: nn3(r.sp15), a15: nn3(r.arr15), s7: nn3(r.s7), s3: nn3(r.s3), s0: nn3(r.s0), tsp: nn3(r.tsp), be: nn3(r.be) }));
+      await put('ts-tracker/nov.json', JSON.stringify({ generated_at: new Date().toISOString(), w1: nvRaw.length ? Number(nvRaw[0].w1) : null, w2: nvRaw.length ? Number(nvRaw[0].w2) : null, rows: nvRows }), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
+      novInfo = { sellers: nvRows.length, with_breakeven: nvRows.filter((r) => r.be != null).length, with_today_sgmv: nvRows.filter((r) => r.s0 != null).length };
+    } catch (nvErr) { console.error(nvErr); novInfo = { error: String(nvErr.message || nvErr).replace(/\s+/g, ' ').slice(0, 900) }; }
+
     // Retention recovery: accounts (HITS and moved from Revenue) once at high spend and ARR but paused for 15 days. Heavy, so it only runs on full runs.
     let retInfo = null;
     try {
@@ -674,7 +684,7 @@ export default async function handler(req, res) {
       console.error(nErr);
       npsInfo = { error: String(nErr.message || nErr) };
     }
-    emitLine({ summary: { ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, scaling: scInfo, flagging: flInfo, standup: suInfo, standup_r: surInfo, lastspend: lsInfo, scaleup: upInfo, retention: retInfo, standupg: sugInfo, macro: macroInfo, cohort_arr: carrInfo, diwali: dpInfo, diwali2: dpInfo2, nps: npsInfo, url: blob.url } });
+    emitLine({ summary: { ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, scaling: scInfo, flagging: flInfo, standup: suInfo, standup_r: surInfo, lastspend: lsInfo, scaleup: upInfo, nov: novInfo, retention: retInfo, standupg: sugInfo, macro: macroInfo, cohort_arr: carrInfo, diwali: dpInfo, diwali2: dpInfo2, nps: npsInfo, url: blob.url } });
     return res.end();
   } catch (err) {
     console.error(err);
