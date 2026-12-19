@@ -41,6 +41,19 @@ wf AS (
   SELECT short_id, system_user_id FROM `nushop.troubleshoot_workflow_report`
   WHERE DATE(created_at,'Asia/Kolkata') >= DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 90 DAY)
 ),
+tc AS (
+  -- Task log (logic of Metabase card 18405 "Auto TS Raw Data", dashboard 1345): who completed each TS task. No actor and named System = system, anyone else = a person.
+  SELECT task_id, IF(actor_id IS NULL AND actor_name = 'System', 'system', 'person') who
+  FROM `blitzscale-prod-project.nushop.task_timeline`
+  WHERE created_at >= TIMESTAMP(DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 21 DAY))
+    AND action_type = 'status_updated' AND attribute = 'status' AND new_value = 'completed'
+  QUALIFY ROW_NUMBER() OVER (PARTITION BY task_id ORDER BY created_at DESC, id DESC) = 1
+),
+tpar AS (
+  SELECT id pid FROM `blitzscale-prod-project.nushop.workboard_tasks`
+  WHERE created_at >= TIMESTAMP(DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 60 DAY))
+    AND parent_task_id IS NULL AND description LIKE '%unified-ts-reports/hits1-5k/%'
+),
 tev AS (
   SELECT CAST(c.seller_id AS STRING) seller_id, DATE(c.createdat,'Asia/Kolkata') d,
     IF(t.short_id IS NOT NULL AND IFNULL(t.system_user_id,'') != '64d156455a26610014b266a9', 'Manual', 'Auto') typ, FALSE nw
@@ -55,6 +68,17 @@ tev AS (
   WHERE a.createdAt >= TIMESTAMP(DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 14 DAY))
     AND a.source = 'troubleshoot' AND a.status = 'executed' AND a.executed_at IS NOT NULL
     AND DATE(a.executed_at,'Asia/Kolkata') >= (SELECT ws FROM wk)
+  UNION ALL
+  -- Task log: a TS task completed this week (self-assigned TS tasks and the tasks of the HITS 1-5k auto TS report). Completed by a person = Manual TS, by the system = Auto TS. Google tasks are left out.
+  SELECT CAST(t.seller_id AS STRING), DATE(t.completed_at,'Asia/Kolkata'), IF(tc.who = 'person', 'Manual', 'Auto'), TRUE
+  FROM `blitzscale-prod-project.nushop.workboard_tasks` t
+  LEFT JOIN tc ON tc.task_id = t.id
+  LEFT JOIN tpar ON tpar.pid = REGEXP_REPLACE(t.parent_task_id, r'\.0+$', '')
+  WHERE t.created_at >= TIMESTAMP(DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 60 DAY))
+    AND t.status = 'completed' AND t.completed_at IS NOT NULL
+    AND DATE(t.completed_at,'Asia/Kolkata') >= (SELECT ws FROM wk)
+    AND (t.source = 'troubleshoot_action' OR t.description LIKE '%unified-ts-reports/hits1-5k/%' OR tpar.pid IS NOT NULL)
+    AND LOWER(IFNULL(t.title,'')) NOT LIKE '%google%'
 ),
 ts AS (
   SELECT seller_id, LOGICAL_OR(typ = 'Manual') has_manual, LOGICAL_OR(typ = 'Auto') has_auto, LOGICAL_OR(typ = 'Manual' AND nw) has_new_manual, CAST(MAX(d) AS STRING) last_ts
