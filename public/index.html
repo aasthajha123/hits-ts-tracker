@@ -2315,7 +2315,7 @@ setInterval(load, 15 * 60 * 1000);
       <h2>Macro view</h2>
       <div class="mxsub" id="mxAsof">Loading…</div>
     </div>
-    <div class="mxseg" id="mxSeg" role="group" aria-label="Accounts">
+    <select id="mxGmSel" aria-label="GM" style="background:#171a1f;color:#e6e8ec;border:1px solid #2a2f37;border-radius:8px;padding:6px 10px;margin-right:8px"><option value="">All GMs</option></select><div class="mxseg" id="mxSeg" role="group" aria-label="Accounts">
       <button class="chip" data-s="all" aria-pressed="true">All accounts</button>
       <button class="chip" data-s="hits" aria-pressed="false">1k-5k HITS</button>
       <button class="chip" data-s="rev" aria-pressed="false">Moved from Revenue</button>
@@ -2381,7 +2381,7 @@ setInterval(load, 15 * 60 * 1000);
   var tabs = ['tabTS', 'tabARR', 'tabMgmt', 'tabNps', 'tabScale', 'tabStand', 'tabFlag', 'tabUp'];
   var panes = ['tsPane', 'arrPane', 'mgmtPane', 'npsPane', 'scPane', 'suPane', 'flPane', 'upPane'];
   var C = { b: '#338ced', a: '#00a888', v: '#9887ef', o: '#e76624' };
-  var H = null, R = null, seg = 'all', metric = 'spend', range = 30, cmpMode = 'w', cmpA = null, cmpB = null, loading = false, DY = [], WK = [], TODAY = '';
+  var gmSel = '', H = null, R = null, seg = 'all', metric = 'spend', range = 30, cmpMode = 'w', cmpA = null, cmpB = null, loading = false, DY = [], WK = [], TODAY = '';
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function num(v) { return v == null || v === '' ? null : Number(v); }
   function grp(v) { return Math.round(v).toLocaleString('en-IN'); }
@@ -2399,7 +2399,7 @@ setInterval(load, 15 * 60 * 1000);
     spend: { n: 'Total spends', g: 'd', f: 'inr', up: 1, get: function (r) { return r.sp; } },
     arr: { n: 'ARR', g: 'd', f: 'inr', up: 1, get: function (r) { return r.arr; } },
     orders: { n: 'Orders', g: 'd', f: 'num', up: 1, get: function (r) { return r.orders; } },
-    util: { n: 'Budget utilisation', g: 'd', f: 'pct', up: 1, get: function (r) { return r.budget ? r.spm / r.budget * 100 : null; } },
+    util: { n: 'Budget utilisation', g: 'd', f: 'pct', up: 1, get: function (r) { return r.budget && r.spm != null ? r.spm / r.budget * 100 : null; } },
     mult: { n: 'ARR ÷ spends', g: 'd', f: 'x', up: 1, get: function (r) { return r.sp ? r.arr / r.sp : null; } },
     cancd: { n: 'Cancellation', g: 'd', f: 'pct', up: -1, get: function (r) { return r.orders ? r.cancelled / r.orders * 100 : null; } },
     aovd: { n: 'AOV', g: 'd', f: 'inr', up: 1, get: function (r) { return r.orders ? r.val / r.orders : null; } },
@@ -2439,6 +2439,17 @@ setInterval(load, 15 * 60 * 1000);
     WK = Object.keys(wm).sort().map(function (k) { return wm[k]; });
     TODAY = DY.length ? DY[DY.length - 1].d : '';
     DY = DY.slice(0, -1); // today is partial and the spend table has not synced it yet
+    if (gmSel) { // one GM only: budget, spends, ARR and orders from the GM daily data
+      var gp = gmParts().filter(function (p) { return p.gmDaily; }), gtot = {}, gsel = {}, gasg = 0;
+      gp.forEach(function (p) {
+        (p.gmDaily || []).forEach(function (r) {
+          gtot[r.d] = (gtot[r.d] || 0) + (Number(r.sp) || 0);
+          if (r.gm === gmSel) { var o = gsel[r.d] || (gsel[r.d] = { d: r.d, sp: 0, spm: null, arr: 0, orders: 0, cancelled: 0, val: 0, budget: null, assigned: 0 }); o.sp += Number(r.sp) || 0; o.arr += Number(r.arr) || 0; o.orders += Number(r.orders) || 0; if (r.budget != null) o.budget = (o.budget || 0) + Number(r.budget); }
+        });
+        gasg += Number((p.gmAssigned || {})[gmSel]) || 0;
+      });
+      DY = Object.keys(gsel).filter(function (k) { return gtot[k] > 0 && (!TODAY || k < TODAY); }).sort().map(function (k) { gsel[k].assigned = gasg; return gsel[k]; });
+    }
     WK.forEach(function (r) { r.partial = !!TODAY && dateOf(r.ws).getTime() + 6 * 86400000 >= dateOf(TODAY).getTime(); });
   }
   function rowsOf(m) { return M[m].g === 'd' ? DY : WK; }
@@ -2514,7 +2525,7 @@ setInterval(load, 15 * 60 * 1000);
   function renderKpi() {
     var n = DY.length; if (n < 2) { $('mxKpi').innerHTML = ''; return; }
     var y = DY[n - 1], p = DY[n - 2];
-    $('mxYTitle').textContent = 'Yesterday · ' + dlab(y.d) + ' vs ' + dlab(p.d);
+    $('mxYTitle').textContent = 'Yesterday · ' + dlab(y.d) + ' vs ' + dlab(p.d) + (gmSel ? ' · ' + gmSel : '');
     $('mxYSub').textContent = 'Each card shows yesterday, the day before and the change. Today (' + dlab(TODAY) + ') is still running, so it is left out.';
     var cl = { budget: C.o, spend: C.b, arr: C.a, orders: C.v, util: C.b, mult: C.a };
     $('mxKpi').innerHTML = KPI.map(function (k) {
@@ -2525,19 +2536,20 @@ setInterval(load, 15 * 60 * 1000);
   // Last 7 complete days vs the 7 days before them (days 8 to 14 back). Spends and orders are totals; ARR is the average of the daily ARR.
   function render7() {
     var n = DY.length, host = $('mx7'); if (!host) return;
-    if (n < 14) { host.innerHTML = ''; $('mx7Sub').textContent = 'Needs 14 days of history.'; $('mx7Sum').textContent = ''; return; }
-    var a = DY.slice(n - 7), b = DY.slice(n - 14, n - 7);
+    if (n < 10) { host.innerHTML = ''; $('mx7Sub').textContent = 'Needs at least 10 days of history.'; $('mx7Sum').textContent = ''; return; }
+    var a = DY.slice(n - 7), b = DY.slice(Math.max(0, n - 14), n - 7), bl = b.length, avg = bl < 7;
     function sum(rows, f) { return rows.reduce(function (t, r) { return t + (Number(f(r)) || 0); }, 0); }
-    var sa = sum(a, M.spend.get), sb = sum(b, M.spend.get), aa = sum(a, M.arr.get) / 7, ab = sum(b, M.arr.get) / 7, oa = sum(a, M.orders.get), ob = sum(b, M.orders.get);
+    var sa = sum(a, M.spend.get), sb = sum(b, M.spend.get), aa = sum(a, M.arr.get) / 7, ab = sum(b, M.arr.get) / bl, oa = sum(a, M.orders.get), ob = sum(b, M.orders.get), kk = avg ? 1 : 7;
+    if (avg) { sa /= 7; sb /= bl; oa /= 7; ob /= bl; }
     var items = [
-      ['spend', 'Spends · 7-day total', sa, sb, 'inr', C.b], ['arr', 'ARR · 7-day average', aa, ab, 'inr', C.a],
-      ['orders', 'Orders · 7-day total', oa, ob, 'num', C.v], ['mult', 'ARR ÷ spends', sa ? (aa * 7) / sa : null, sb ? (ab * 7) / sb : null, 'x', C.a]
+      ['spend', avg ? 'Spends · avg per day' : 'Spends · 7-day total', sa, sb, 'inr', C.b], ['arr', 'ARR · 7-day average', aa, ab, 'inr', C.a],
+      ['orders', avg ? 'Orders · avg per day' : 'Orders · 7-day total', oa, ob, 'num', C.v], ['mult', 'ARR ÷ spends', sa ? (aa * kk) / sa : null, sb ? (ab * kk) / sb : null, 'x', C.a]
     ];
     $('mx7Title').textContent = 'Last 7 days vs previous 7 days';
-    $('mx7Sub').textContent = dlab(a[0].d) + ' to ' + dlab(a[6].d) + ' vs ' + dlab(b[0].d) + ' to ' + dlab(b[6].d) + ' (the 14 days before today). ARR is the average of the daily ARR. Click a card for its history.';
+    $('mx7Sub').textContent = dlab(a[0].d) + ' to ' + dlab(a[6].d) + ' vs ' + dlab(b[0].d) + ' to ' + dlab(b[bl - 1].d) + (avg ? ' (only ' + bl + ' days of history before that, so spends and orders are per-day averages)' : ' (the 14 days before today)') + (gmSel ? ' · ' + gmSel : '') + '. ARR is the average of the daily ARR. Click a card for its history.';
     function mv(v, up) { var x = Math.abs(v); return (v >= 0 ? 'up ' : 'down ') + '₹' + grp(x); }
     var pct = function (v, base) { return base ? ' (' + (v >= 0 ? '+' : '−') + Math.abs(v / base * 100).toFixed(1) + '%)' : ''; };
-    $('mx7Sum').innerHTML = '<b>Spends</b> ' + mv(sa - sb) + pct(sa - sb, sb) + ' · <b>ARR</b> ' + mv(aa - ab) + pct(aa - ab, ab) + ' vs the previous 7 days.';
+    $('mx7Sum').innerHTML = '<b>Spends</b> ' + mv(sa - sb) + pct(sa - sb, sb) + ' · <b>ARR</b> ' + mv(aa - ab) + pct(aa - ab, ab) + (avg ? ' per day' : '') + ' vs the previous ' + bl + ' days.';
     host.innerHTML = items.map(function (k) {
       var key = k[0], series = DY.slice(n - 14).map(M[key].get);
       return '<button class="card" data-m="' + key + '" aria-pressed="' + (metric === key) + '"><div class="lbl"><span>' + k[1] + '</span><span style="color:var(--b)">History ›</span></div><div class="big">' + FMT[k[4]](k[2]) + '</div><div class="prev">Previous 7 days ' + FMT[k[4]](k[3]) + '</div>' + deltaChip(key, k[2], k[3]) + spark(series, k[5]) + '</button>';
@@ -2700,6 +2712,7 @@ setInterval(load, 15 * 60 * 1000);
   }
   // ---- GM view: the same numbers per growth manager (Anshika Satpathy = hypercare, with the paused 15+ day accounts)
   var gmSort = 'arr', gmDesc = true, gmPick = null, gmMetric = 'arr', GMROWS = [];
+  $('mxGmSel').addEventListener('change', function () { gmSel = this.value; renderAll(); });
   function gmParts() { return (seg === 'hits' ? [H] : seg === 'rev' ? [R] : [H, R]).filter(Boolean); }
   function gmBuild() {
     var parts = gmParts().filter(function (p) { return p.gmDaily; });
@@ -2800,7 +2813,12 @@ setInterval(load, 15 * 60 * 1000);
     var last = DY.length ? DY[DY.length - 1] : null;
     var asof = [H && H.generated_at, R && R.generated_at].filter(Boolean).sort().pop();
     $('mxAsof').textContent = asof ? 'Updated ' + new Date(asof).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }) + ' IST · ' + (last ? grp(last.assigned) : 0) + ' accounts in view' : '';
+    (function () {
+      var sel = $('mxGmSel'); if (sel && sel.options.length < 2) { var names = {}; gmParts().forEach(function (p) { (p.gmDaily || []).forEach(function (r) { names[r.gm] = 1; }); }); Object.keys(names).sort().forEach(function (g) { var o = document.createElement('option'); o.value = g; o.textContent = g; sel.appendChild(o); }); }
+    })();
     renderKpi(); render7(); renderTarget(); renderQ(); renderDetail(); renderBH(); renderGm(); renderCmp();
+    ['mxQ', 'mxBH', 'mxCmp', 'mxTgtSec'].forEach(function (id) { var e = $(id), s2 = e && (e.classList.contains('sec') ? e : e.closest('.sec')); if (s2) s2.style.display = gmSel ? 'none' : ''; });
+    $('mxMsg').innerHTML = gmSel ? '<div class="mxsub" style="margin:0 0 10px">Showing <b>' + esc(gmSel) + '</b> only: budget, spends, ARR and orders for the accounts under this GM (GM daily data, from 6 Dec). Budget utilisation, ARR vs target and the weekly quality sections are for all accounts, so they are hidden here.</div>' : '';
     $('mxNote').innerHTML = 'Spends and ARR come from the day-wise ARR table (spends are Meta + Google, ARR is overall). Orders use the Scaling Opportunity filter (no invalid or unshipped orders). Budget is the Meta campaign and ad set daily budgets, the last hourly snapshot of each day. Weekly S/GMV = spend ÷ GMV, RTO = RTOs ÷ (RTOs + delivered), AOV = GMV ÷ shipped orders, cancellation = cancelled ÷ placed orders, logistics = logistics spend ÷ shipped orders. This view always covers both groups; use the buttons at the top right to look at one.';
   }
   function load() {
