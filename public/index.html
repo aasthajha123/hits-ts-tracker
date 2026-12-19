@@ -1185,7 +1185,7 @@ setInterval(load, 15 * 60 * 1000);
 </script>
 <div id="upPane" hidden>
   <div class="wrap">
-    <div class="subtabs" id="upSec" style="padding:0 0 8px"><button class="upsec" data-s="" aria-pressed="true">Scaleup</button><button class="upsec" data-s="sc" aria-pressed="false">Scaling Opportunity</button><button class="upsec" data-s="rt" aria-pressed="false">Retention recovery</button></div>
+    <div class="subtabs" id="upSec" style="padding:0 0 8px"><button class="upsec" data-s="" aria-pressed="true">Scaleup</button><button class="upsec" data-s="sc" aria-pressed="false">Scaling Opportunity</button><button class="upsec" data-s="rt" aria-pressed="false">Retention recovery</button><button class="upsec" data-s="nv" aria-pressed="false">Nov HITS</button></div>
     <div id="upMain">
     <header>
       <h1>Scaleup</h1>
@@ -1213,6 +1213,29 @@ setInterval(load, 15 * 60 * 1000);
       <p><b>Net scaleup, net scaledown and total.</b> For each account with both budgets, budget change is current budget minus yesterday budget (same time). Net scaleup done today is the total of the increases and net scaledown done today is the total of the decreases. Total scaleup/down is net scaleup minus net scaledown, so it matches the Budget change column total. It can differ from Net change in budget when some accounts have a budget on only one of the two days. Total scaleup suggestion is the extra daily budget suggested for the profitable accounts that are spending.</p>
       <p><b>Suggestion (one merged rule).</b> No Meta spend yesterday: restart at 1,000. Otherwise, using the last 3 days: S/GMV below the breakeven and PnL W-1 of 5% or more means Scale up, with the amount from the PnL band (5% to 10%: 1,000 to 1,500; 10% and above: 1,500 to 2,000, higher PnL gives a higher amount). S/GMV 10 points or more above the breakeven means Reduce 20% (shown with 20% of the current budget). Everything else is Hold, including accounts below breakeven but under 5% PnL. Accounts with no breakeven data show No breakeven and get no scaleup.</p>
     </details>
+    </div>
+    <div id="upNv" hidden>
+      <header>
+        <h1>Nov HITS</h1>
+        <p class="sub">Sellers whose first HIT month is Nov 2026: team HITS, no good-seller tag. Current budget, 15-day average spend and ARR, Meta P&amp;L of the last two completed weeks, and S/GMV over the last 7 days, 3 days and today against each seller's breakeven. When all three are under the breakeven, the suggestion is to scale the budget up to 1,500 to 2,000.</p>
+        <p class="sub" id="nvAsof">Loading…</p>
+      </header>
+      <div class="dtiles" id="nvStats"></div>
+      <div class="dctl">
+        <div><label>Show</label><span><button class="mgchip nvf" data-f="" aria-pressed="true">All</button> <button class="mgchip nvf" data-f="scale" aria-pressed="false">Scale up</button> <button class="mgchip nvf" data-f="other" aria-pressed="false">Not scaling</button></span></div>
+        <div><label for="nvGM">GM</label><select id="nvGM"><option value="">All GMs</option></select></div>
+        <div><label for="nvGL">GL</label><select id="nvGL"><option value="">All GLs</option></select></div>
+        <div><button class="mgchip" id="nvDl" type="button">Download CSV</button></div>
+      </div>
+      <div class="dscroll"><table class="dw" id="nvTbl"></table></div>
+      <details>
+        <summary>How the columns are worked out</summary>
+        <p><b>Sellers.</b> Everyone whose first HIT month in the HIT master data is Nov 2026, with team HITS and no good-seller tag (the same cohort as Metabase question 11020). Hypercare is not removed here; GL and GM are the current manager mapping.</p>
+        <p><b>Current budget.</b> Total daily Meta budget (campaigns plus ad sets, latest hourly snapshot). <b>15d avg spend</b> is Meta spend (pre-tax) over the last 15 complete days divided by 15. <b>15d avg ARR</b> is the average daily ARR (arr_overall) over the same 15 days.</p>
+        <p><b>PnL W-1 and W-2.</b> Meta net profit and loss percentage for the last two completed ISO weeks (Metabase question 7240). Blank means no Meta spend that week.</p>
+        <p><b>S/GMV 7d, 3d and today.</b> Meta spend (pre-tax) divided by order GMV, same definition as the Scaleup section. 7d and 3d cover complete days (today left out); today is spend so far today (IST) over GMV so far today, so it moves through the day and is blank until the seller has an order today. <b>Breakeven S/GMV</b> is the seller's zero-profit S/GMV (refreshed daily).</p>
+        <p><b>Suggestion.</b> If S/GMV 7d, 3d and today are all below the breakeven: Scale up to a budget between 1,500 and 2,000 (PnL W-1 of 0% or less gives 1,500, rising to 2,000 at 20% or more; the amount in brackets is the increase over the current budget). If the budget is already at or above that level it shows At target. If any of the three is missing it shows Waiting for data; if any is at or above the breakeven it shows Hold; no breakeven shows No breakeven.</p>
+      </details>
     </div>
     <div id="upSc" hidden></div>
     <div id="upRt" hidden>
@@ -1297,9 +1320,9 @@ setInterval(load, 15 * 60 * 1000);
   var scw = $('scPane') && $('scPane').querySelector('.wrap');
   if (scw) while (scw.firstChild) $('upSc').appendChild(scw.firstChild);
   function setSec(s) {
-    $('upMain').hidden = s === 'sc' || s === 'rt'; $('upSc').hidden = s !== 'sc'; $('upRt').hidden = s !== 'rt';
+    $('upMain').hidden = s === 'sc' || s === 'rt' || s === 'nv'; $('upSc').hidden = s !== 'sc'; $('upRt').hidden = s !== 'rt'; if ($('upNv')) { $('upNv').hidden = s !== 'nv'; if (s === 'nv' && window.novLoad) window.novLoad(); }
     document.querySelectorAll('.upsec').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.s === s ? 'true' : 'false'); });
-    try { history.replaceState(null, '', s === 'sc' ? '#scaling' : s === 'rt' ? '#retention' : '#scaleup'); } catch (e) {}
+    try { history.replaceState(null, '', s === 'sc' ? '#scaling' : s === 'rt' ? '#retention' : s === 'nv' ? '#novhits' : '#scaleup'); } catch (e) {}
   }
   document.querySelectorAll('.upsec').forEach(function (b) { b.addEventListener('click', function () { setSec(b.dataset.s); }); });
   var panes = ['tsPane', 'arrPane', 'mgmtPane', 'npsPane', 'scPane', 'suPane', 'flPane'], btns = ['tabTS', 'tabARR', 'tabMgmt', 'tabNps', 'tabScale', 'tabStand', 'tabFlag'];
@@ -1983,6 +2006,7 @@ setInterval(load, 15 * 60 * 1000);
   tS.addEventListener('click', showS);
   others.forEach(function (o) { var b = $(o[0]); if (b) b.addEventListener('click', hideS); });
   if (location.hash === '#scaling') { $('tabUp').click(); var sb = document.querySelector('.upsec[data-s="sc"]'); if (sb) sb.click(); }
+  if (location.hash === '#novhits') { $('tabUp').click(); var sbn = document.querySelector('.upsec[data-s="nv"]'); if (sbn) sbn.click(); }
 
   var D = null, srcf = 'hits', scFill = null, filt = 'flag', gmf = '', glf = '', sort = { k: 'headroom', dir: -1 };
   var cols = [['name', 'Seller', 1], ['gl', 'GL', 1], ['gm', 'GM', 1], ['w1', 'W-1 profit', 0], ['s3', 'Last 3d S/GMV', 0], ['s1', 'Yesterday S/GMV', 0], ['be', 'Breakeven S/GMV', 0], ['headroom', 'Headroom (pp)', 0],
@@ -3136,6 +3160,69 @@ setInterval(load, 15 * 60 * 1000);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('chDrill').hidden) closeDrill(); });
   var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { if (!$('chPane').hidden && D) render(); }, 150); });
   if (location.hash === '#cohortarr') show();
+})();
+</script>
+<script>
+// Nov HITS section of the Scaleup tab: data from /data/nov.json (sql/nov.sql).
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var N = null, loading = false, sort = { k: 'a15', dir: -1 }, flt = '', lastView = [];
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function nf(v) { return v == null ? '—' : Math.round(v).toLocaleString('en-IN'); }
+  var MUT = '<span style="color:var(--muted)">—</span>';
+  function pc(v) { return v == null ? MUT : '<span style="' + (v < 0 ? 'color:#b42318' : 'color:#1a7f37') + '">' + v.toFixed(1) + '%</span>'; }
+  function sg(v, be) { return v == null ? MUT : '<span style="' + (be != null ? (v < be ? 'color:#1a7f37' : 'color:#b42318') : '') + '">' + v.toFixed(1) + '</span>'; }
+  function target(r) { var p = r.p1 == null ? 0 : Math.max(0, Math.min(20, r.p1)); return Math.round((1500 + 500 * p / 20) / 50) * 50; }
+  function judge(r) {
+    r.tg = null; r.add = null;
+    if (r.be == null) { r.st = 'nobe'; return; }
+    if (r.s7 == null || r.s3 == null || r.s0 == null) { r.st = 'wait'; return; }
+    if (!(r.s7 < r.be && r.s3 < r.be && r.s0 < r.be)) { r.st = 'hold'; return; }
+    r.tg = target(r);
+    if (r.b != null && r.b >= r.tg) { r.st = 'at'; return; }
+    r.st = 'scale'; r.add = r.b == null ? null : r.tg - r.b;
+  }
+  function sugShow(r) {
+    return r.st === 'scale' ? '<span style="color:#1a7f37">Scale up to ' + nf(r.tg) + (r.add != null ? ' (+' + nf(r.add) + ')' : '') + '</span>' : r.st === 'at' ? 'At target (' + nf(r.tg) + ')' : r.st === 'hold' ? 'Hold' : r.st === 'wait' ? '<span style="color:var(--muted)">Waiting for data</span>' : '<span style="color:var(--muted)">No breakeven</span>';
+  }
+  function sugText(r) { return r.st === 'scale' ? 'Scale up to ' + r.tg : r.st === 'at' ? 'At target' : r.st === 'hold' ? 'Hold' : r.st === 'wait' ? 'Waiting for data' : 'No breakeven'; }
+  function cols() { return [['i', 'Seller ID', 1], ['n', 'Seller name', 1], ['gl', 'GL', 1], ['gm', 'GM', 1], ['b', 'Current budget', 0], ['sp15', 'Last 15d avg spend', 0], ['a15', 'Last 15d avg ARR', 0], ['p1', 'PnL W-1' + (N && N.w1 ? ' (wk ' + N.w1 + ')' : ''), 0], ['p2', 'PnL W-2' + (N && N.w2 ? ' (wk ' + N.w2 + ')' : ''), 0], ['s7', 'S/GMV last 7d (%)', 0], ['s3', 'S/GMV last 3d (%)', 0], ['s0', "S/GMV today (%)", 0], ['be', 'Breakeven S/GMV (%)', 0], ['tg', 'Suggestion', 0]]; }
+  function fillSel(id, vals, cur) { var el = $(id); el.innerHTML = '<option value="">All</option>' + vals.map(function (v) { return '<option' + (v === cur ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join(''); }
+  function render() {
+    if (!N) return;
+    var gm = $('nvGM').value, gl = $('nvGL').value;
+    var view = N.rows.filter(function (r) { return (!gm || r.gm === gm) && (!gl || r.gl === gl) && (!flt || (flt === 'scale' ? r.st === 'scale' : r.st !== 'scale')); });
+    view.sort(function (a, b) { var x = a[sort.k], y = b[sort.k]; if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return (typeof x === 'string' ? x.localeCompare(y) : x - y) * sort.dir; });
+    lastView = view;
+    var T = { b: 0, sp: 0, a: 0, sc: 0, add: 0, at: 0 };
+    view.forEach(function (r) { T.b += r.b || 0; T.sp += r.sp15 || 0; T.a += r.a15 || 0; if (r.st === 'scale') { T.sc++; T.add += r.add || 0; } else if (r.st === 'at') T.at++; });
+    $('nvStats').innerHTML = [['Sellers', nf(view.length), 'Nov 2026 HITS cohort'], ['Current budget', nf(T.b), 'Total daily Meta budget'], ['15d avg spend', nf(T.sp), 'Per day, Meta pre-tax'], ['15d avg ARR', nf(T.a), 'Per day, arr_overall'], ['Scale up', nf(T.sc), 'All three S/GMV under breakeven'], ['Extra budget suggested', nf(T.add), 'To reach the 1,500 to 2,000 level'], ['Already at target', nf(T.at), 'Under breakeven, budget high enough']].map(function (a) { return '<div class="dtile"><div class="k">' + a[0] + '</div><div class="v">' + a[1] + '</div><div class="n">' + a[2] + '</div></div>'; }).join('');
+    var h = '<thead><tr>' + cols().map(function (c) { return '<th class="srt' + (c[2] ? ' l' : '') + '" data-k="' + c[0] + '">' + c[1] + (sort.k === c[0] ? (sort.dir > 0 ? ' ↑' : ' ↓') : ' ↕') + '</th>'; }).join('') + '</tr></thead><tbody>';
+    view.forEach(function (r) { h += '<tr><td class="l id">' + esc(r.i) + '</td><td class="l">' + esc(r.n) + '</td><td class="l">' + esc(r.gl) + '</td><td class="l">' + esc(r.gm) + '</td><td>' + nf(r.b) + '</td><td>' + nf(r.sp15) + '</td><td>' + nf(r.a15) + '</td><td>' + pc(r.p1) + '</td><td>' + pc(r.p2) + '</td><td>' + sg(r.s7, r.be) + '</td><td>' + sg(r.s3, r.be) + '</td><td>' + sg(r.s0, r.be) + '</td><td>' + (r.be == null ? MUT : r.be.toFixed(1)) + '</td><td class="l">' + sugShow(r) + '</td></tr>'; });
+    h += '<tr class="tot"><td class="l">Total</td><td class="l"></td><td class="l"></td><td class="l"></td><td>' + nf(T.b) + '</td><td>' + nf(T.sp) + '</td><td>' + nf(T.a) + '</td><td colspan="7"></td></tr></tbody>';
+    $('nvTbl').innerHTML = h;
+  }
+  function load() {
+    if (N || loading) return; loading = true;
+    fetch('/data/nov.json?x=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('No Nov HITS data yet (' + r.status + '). It fills in after the next refresh.'); return r.json(); }).then(function (d) {
+      N = d; N.rows.forEach(judge);
+      var u = function (k) { var o = {}; N.rows.forEach(function (r) { if (r[k]) o[r[k]] = 1; }); return Object.keys(o).sort(); };
+      fillSel('nvGM', u('gm'), ''); fillSel('nvGL', u('gl'), '');
+      var t = new Date(d.generated_at); $('nvAsof').textContent = 'Updated ' + t.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) + ' IST · ' + N.rows.length + ' sellers';
+      render();
+    }).catch(function (e) { $('nvAsof').textContent = String(e.message || e); }).then(function () { loading = false; });
+  }
+  window.novLoad = load;
+  $('nvTbl').addEventListener('click', function (e) { var th = e.target.closest('th.srt'); if (!th) return; var k = th.dataset.k; sort = { k: k, dir: sort.k === k ? -sort.dir : (k === 'i' || k === 'n' || k === 'gl' || k === 'gm' ? 1 : -1) }; render(); });
+  document.querySelectorAll('.nvf').forEach(function (b) { b.addEventListener('click', function () { flt = b.dataset.f; document.querySelectorAll('.nvf').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); render(); }); });
+  $('nvGM').addEventListener('change', render); $('nvGL').addEventListener('change', render);
+  $('nvDl').addEventListener('click', function () {
+    if (!N) return;
+    var q = function (s) { return '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"'; };
+    var lines = [['Seller ID', 'Seller name', 'GL', 'GM', 'Current budget', 'Last 15d avg spend', 'Last 15d avg ARR', 'PnL W-1 (wk ' + N.w1 + ')', 'PnL W-2 (wk ' + N.w2 + ')', 'S/GMV last 7d (%)', 'S/GMV last 3d (%)', 'S/GMV today (%)', 'Breakeven S/GMV (%)', 'Suggestion', 'Target budget', 'Increase'].map(q).join(',')];
+    lastView.forEach(function (r) { lines.push([r.i, r.n, r.gl, r.gm, r.b, r.sp15, r.a15, r.p1, r.p2, r.s7, r.s3, r.s0, r.be, sugText(r), r.tg, r.add].map(q).join(',')); });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' })); a.download = 'nov_hits.csv'; a.click();
+  });
 })();
 </script>
 </body>
