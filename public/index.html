@@ -3212,7 +3212,7 @@ setInterval(load, 15 * 60 * 1000);
       render();
     }).catch(function (e) { $('nvAsof').textContent = String(e.message || e); }).then(function () { loading = false; });
   }
-  window.novLoad = load;
+  window.novLoad = load; if (!$('upNv').hidden) load();
   $('nvTbl').addEventListener('click', function (e) { var th = e.target.closest('th.srt'); if (!th) return; var k = th.dataset.k; sort = { k: k, dir: sort.k === k ? -sort.dir : (k === 'i' || k === 'n' || k === 'gl' || k === 'gm' ? 1 : -1) }; render(); });
   document.querySelectorAll('.nvf').forEach(function (b) { b.addEventListener('click', function () { flt = b.dataset.f; document.querySelectorAll('.nvf').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); render(); }); });
   $('nvGM').addEventListener('change', render); $('nvGL').addEventListener('change', render);
