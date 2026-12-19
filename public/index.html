@@ -133,7 +133,7 @@ details{color:var(--muted);font-size:12px}details p{margin:6px 0}
 </style>
 </head>
 <body>
-<div class="tabs" role="tablist"><button id="tabTS" aria-pressed="true">TS Tracker</button><button id="tabARR" aria-pressed="false">ARR vs Target</button><button id="tabMgmt" aria-pressed="false">Potential Management 5k</button><button id="tabNps" aria-pressed="false">NPS Tracker</button><button id="tabScale" aria-pressed="false">Scaling Opportunity</button><button id="tabStand" aria-pressed="false">Standup</button><button id="tabFlag" aria-pressed="false">Flagging</button><button id="tabUp" aria-pressed="false">Scaleup</button><button id="tabMacro" aria-pressed="false">Macro view</button><button id="tabCoh" hidden style="display:none" aria-pressed="false">Hit cohorts</button></div>
+<div class="tabs" role="tablist"><button id="tabTS" aria-pressed="true">TS Tracker</button><button id="tabARR" aria-pressed="false">ARR vs Target</button><button id="tabMgmt" aria-pressed="false">Potential Management 5k</button><button id="tabNps" aria-pressed="false">NPS Tracker</button><button id="tabScale" aria-pressed="false">Scaling Opportunity</button><button id="tabStand" aria-pressed="false">Standup</button><button id="tabFlag" aria-pressed="false">Flagging</button><button id="tabUp" aria-pressed="false">Scaleup</button><button id="tabMacro" aria-pressed="false">Macro view</button><button id="tabTraj" aria-pressed="false">Trajectory</button><button id="tabCoh" hidden style="display:none" aria-pressed="false">Hit cohorts</button></div>
 <div id="acctSw" style="max-width:1200px;margin:0 auto;padding:10px 16px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--muted)">
   <span id="acctCap">Accounts shown in TS Tracker, Day-wise ARR, Flagging and NPS Tracker:</span>
   <button class="mgchip acsw" data-s="hits" aria-pressed="true">HITS</button><button class="mgchip acsw" data-s="revenue" aria-pressed="false">Moved from Revenue</button>
@@ -2309,6 +2309,79 @@ setInterval(load, 15 * 60 * 1000);
 #mxPane .mxnote{color:var(--mu);font-size:12px;margin-top:14px;line-height:1.5}
 #mxPane .warn{background:#2b2113;border:1px solid #5c4515;color:#f3c76b;border-radius:8px;padding:8px 12px;font-size:13px;margin-bottom:12px}
 </style>
+<div id="trPane" hidden>
+<style>
+#trPane{--bg:#0e0f12;--card:#171a1f;--card2:#1d2127;--line:#2a2e36;--tx:#ececee;--mu:#9a9fa9;--b:#338ced;--a:#00a888;--v:#9887ef;--o:#e76624;color-scheme:dark;background:var(--bg);color:var(--tx);border-radius:16px;padding:22px 20px 30px;margin-top:8px}
+#trPane[hidden]{display:none}
+#trPane *{box-sizing:border-box}
+#trPane h2{margin:0;font:600 22px/1.2 system-ui,sans-serif;letter-spacing:-.01em}
+#trPane h3{margin:0 0 4px;font:600 15px/1.3 system-ui,sans-serif}
+#trPane .sub{color:var(--mu);font-size:13px;margin-top:4px;line-height:1.45}
+#trPane .top{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
+#trPane .chips{display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center}
+#trPane button.chip{font:inherit;font-size:13px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--mu);cursor:pointer}
+#trPane button.chip:hover{color:var(--tx);border-color:#444a55}
+#trPane button.chip[aria-pressed="true"]{background:var(--card2);color:var(--tx);border-color:var(--b)}
+#trPane .sec{margin-top:26px}
+#trPane .sech{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:12px}
+#trPane .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:12px}
+#trPane .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 14px 10px;cursor:pointer;text-align:left;color:inherit;font:inherit;min-width:0}
+#trPane .card:hover{border-color:#4a515e}
+#trPane .lbl{color:var(--mu);font-size:12px;letter-spacing:.03em;text-transform:uppercase;display:flex;justify-content:space-between;gap:6px}
+#trPane .big{font:600 25px/1.15 system-ui,sans-serif;margin:6px 0 2px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#trPane .prev{color:var(--mu);font-size:12px;font-variant-numeric:tabular-nums}
+#trPane .dl{display:inline-block;margin-top:6px;font-size:12.5px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+#trPane .up{background:rgba(10,172,35,.16);color:#4ad665}
+#trPane .dn{background:rgba(235,98,99,.16);color:#f58a8b}
+#trPane .eq{background:#262a31;color:var(--mu)}
+#trPane .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+#trPane .leg{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--mu);margin:0 0 8px}
+#trPane .leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+#trPane svg{display:block;width:100%;overflow:visible}
+#trPane .pt{cursor:pointer}
+#trPane table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+#trPane th{color:var(--mu);font-weight:600;text-align:right;padding:7px 10px;border-bottom:1px solid var(--line);font-size:12px;white-space:nowrap;position:sticky;top:0;background:var(--card)}
+#trPane th.tg{cursor:pointer}
+#trPane td{padding:7px 10px;border-bottom:1px solid #20242b;text-align:right;white-space:nowrap}
+#trPane th:first-child,#trPane td:first-child{text-align:left}
+#trPane tr.clk{cursor:pointer}
+#trPane tr.clk:hover td{background:rgba(255,255,255,.03)}
+#trPane tr.hl td{background:rgba(51,140,237,.10)}
+#trPane tr.mut td{color:var(--mu)}
+#trPane .sm{color:var(--mu);font-size:11px;font-weight:400}
+#trPane .tw{overflow:auto;max-height:520px;margin-top:10px}
+#trPane .in{display:block;width:100%;background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:13px;margin-top:4px}
+#trPane .il{font-size:12px;color:var(--mu)}
+#trPane details{color:var(--mu);font-size:13px}
+#trPane .det td{background:#12151a;text-align:left;white-space:normal;padding:12px 14px}
+</style>
+  <div class="top">
+    <div><h2>Trajectory</h2><div class="sub" id="trAsof">Loading…</div></div>
+    <div class="chips"><select id="trGm" class="in" style="width:auto;margin:0"><option value="">All GMs</option></select><span class="chips" id="trSeg"><button class="chip" data-s="all" aria-pressed="true">All accounts</button><button class="chip" data-s="hits" aria-pressed="false">1k-5k HITS</button><button class="chip" data-s="rev" aria-pressed="false">Moved from Revenue</button></span></div>
+  </div>
+  <div id="trMsg"></div>
+  <div class="grid" id="trCards"></div>
+  <div class="sec">
+    <div class="sech"><div><h3>ARR path to Feb end</h3><div class="sub" id="trSub"></div></div><div class="chips"><span class="chips" id="trCase"></span><span class="chips" id="trMon"></span></div></div>
+    <div class="panel"><div class="leg" id="trLeg"></div><div id="trCh"></div><div class="sub">Click a point to see that week by hit month below.</div></div>
+  </div>
+  <div class="sec">
+    <div class="sech"><div><h3 id="trCohT">By hit month</h3><div class="sub">Click a row to see its accounts and what to do with each.</div></div></div>
+    <div class="panel"><div class="tw" id="trCoh" style="max-height:420px"></div></div>
+  </div>
+  <div class="sec" id="trAcc">
+    <div class="sech"><div><h3>Accounts: what to do</h3><div class="sub" id="trAccSub"></div></div><div class="chips"><input id="trQ" class="in" style="width:200px;margin:0" placeholder="Search name, id, GL, GM"><button class="chip" id="trDl" aria-pressed="false">Download CSV</button></div></div>
+    <div class="chips" id="trF" style="margin-bottom:10px"></div>
+    <div class="panel"><div class="tw" id="trTbl"></div></div>
+  </div>
+  <div class="sec">
+    <div class="panel">
+      <div class="sech"><h3>Assumptions you can change</h3><button class="chip" id="trReset" aria-pressed="false">Reset</button></div>
+      <div id="trIn" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:8px"></div>
+      <details style="margin-top:12px"><summary>How this is calculated</summary><div class="sub" id="trNote"></div></details>
+    </div>
+  </div>
+</div>
 <div id="mxPane" hidden>
   <div class="mxtop">
     <div>
@@ -2340,21 +2413,7 @@ setInterval(load, 15 * 60 * 1000);
       <div class="mxnote" id="mxTgtNote"></div>
     </div>
   </div>
-  <div class="sec" id="mxPrjSec">
-    <style>#mxPane .prin{display:block;width:100%;background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:13px;margin-top:4px}#mxPane .prl{font-size:12px;color:var(--mu)}#mxPane .prsm{font-size:12px;color:var(--mu);margin-top:8px;line-height:1.5}</style>
-    <div class="sech"><div><h3>ARR projection to Feb end</h3><div class="mxsub" id="mxPrjSub">Loading…</div></div><div class="mxchips"><button class="chip" id="mxPrjReset" aria-pressed="false">Reset assumptions</button></div></div>
-    <div class="grid" id="mxPrjCards"></div>
-    <div class="panel" style="margin-top:12px">
-      <div class="leg" id="mxPrjLeg"></div><div class="mxch" id="mxPrjCh"></div>
-      <div class="mxtw" id="mxPrjTbl" style="max-height:none"></div>
-    </div>
-    <div class="panel" style="margin-top:12px">
-      <h3>Assumptions you can change</h3>
-      <div id="mxPrjIn" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:8px"></div>
-      <details style="margin-top:12px"><summary>How this is calculated</summary><div class="prsm" id="mxPrjNote"></div></details>
-    </div>
-  </div>
-    <div class="sec">
+  <div class="sec">
     <div class="sech"><div><h3 id="mxDTitle">History</h3><div class="mxsub" id="mxDSub">Click any card to see its history.</div></div><div class="mxchips" id="mxRange"></div></div>
     <div class="panel"><div class="leg" id="mxLeg"></div><div class="mxch" id="mxDetail"></div>
       <details open><summary>Table view</summary><div class="mxtw" id="mxDTable"></div></details></div>
@@ -2831,7 +2890,7 @@ setInterval(load, 15 * 60 * 1000);
       var sel = $('mxGmSel'); if (sel && sel.options.length < 2) { var names = {}; gmParts().forEach(function (p) { (p.gmDaily || []).forEach(function (r) { names[r.gm] = 1; }); }); Object.keys(names).sort().forEach(function (g) { var o = document.createElement('option'); o.value = g; o.textContent = g; sel.appendChild(o); }); }
     })();
     renderKpi(); render7(); renderTarget(); renderQ(); renderDetail(); renderBH(); renderGm(); renderCmp();
-    ['mxQ', 'mxBH', 'mxCmp', 'mxTgtSec', 'mxPrjSec'].forEach(function (id) { var e = $(id), s2 = e && (e.classList.contains('sec') ? e : e.closest('.sec')); if (s2) s2.style.display = gmSel ? 'none' : ''; });
+    ['mxQ', 'mxBH', 'mxCmp', 'mxTgtSec'].forEach(function (id) { var e = $(id), s2 = e && (e.classList.contains('sec') ? e : e.closest('.sec')); if (s2) s2.style.display = gmSel ? 'none' : ''; });
     $('mxMsg').innerHTML = gmSel ? '<div class="mxsub" style="margin:0 0 10px">Showing <b>' + esc(gmSel) + '</b> only: budget, spends, ARR and orders for the accounts under this GM (GM daily data, from 6 Dec). Budget utilisation, ARR vs target and the weekly quality sections are for all accounts, so they are hidden here.</div>' : '';
     $('mxNote').innerHTML = 'Spends and ARR come from the day-wise ARR table (spends are Meta + Google, ARR is overall). Orders use the Scaling Opportunity filter (no invalid or unshipped orders). Budget is the Meta campaign and ad set daily budgets, the last hourly snapshot of each day. Weekly S/GMV = spend ÷ GMV, RTO = RTOs ÷ (RTOs + delivered), AOV = GMV ÷ shipped orders, cancellation = cancelled ÷ placed orders, logistics = logistics spend ÷ shipped orders. This view always covers both groups; use the buttons at the top right to look at one.';
   }
@@ -3284,118 +3343,232 @@ setInterval(load, 15 * 60 * 1000);
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var sec = $('mxPrjSec'), pane = $('mxPane'); if (!sec || !pane) return;
-  var D = null, busy = false, PR = {}, timer = null;
-  var DEF = { bar: 5000, gLo: 20, gHi: 25, dn: 20, fE: 37.5, fS: 22.5, cap: 30000, floor: 1000, e: 1.6, tg: '1859, 4035, 4960, 5824, 6647, 6971, 7435' };
-  var IN = [['bar', 'Spend bar per account (₹/day)', 100], ['gLo', 'Scale up, low case (% a week)', 1], ['gHi', 'Scale up, high case (% a week)', 1], ['dn', 'Scale down loss accounts (% a week)', 1], ['fE', 'Profitable accounts, early weeks (%)', 0.5], ['fS', 'Profitable accounts, settled (%)', 0.5], ['cap', 'Max spend per account (₹/day)', 1000], ['floor', 'Min spend after scale-down (₹/day)', 100], ['e', 'ARR ($) per ₹1 of daily spend', 0.05], ['tg', 'Target per seller, M0 to M6 ($)', null]];
+  var pane = $('trPane'), tab = $('tabTraj'); if (!pane || !tab) return;
+  var DEFT = '1859, 3668, 4133, 4480, 4748, 4647';
+  var DEF = { bar: 5000, gLo: 20, gHi: 25, dn: 20, ch: 20, fE: 37.5, fS: 22.5, cap: 30000, floor: 1000, e: 1.6, tg: DEFT };
+  var IN = [['bar', 'Spend bar per account (₹/day)', 100], ['gLo', 'Scale up, low case (% a week)', 1], ['gHi', 'Scale up, high case (% a week)', 1], ['dn', 'Scale down loss accounts (% a week)', 1], ['ch', 'Running accounts that churn by Feb end (%)', 1], ['fE', 'Profitable accounts, early weeks (%)', 0.5], ['fS', 'Profitable accounts, settled (%)', 0.5], ['cap', 'Max spend per account (₹/day)', 1000], ['floor', 'Min spend after scale-down (₹/day)', 100], ['e', 'ARR ($) per ₹1 of daily spend', 0.05], ['tg', 'Target per seller, M0 to M5 ($), M5 held after', null]];
   var CL = { lo: '#9887ef', hi: '#00a888', tg: '#e76624', base: '#9a9fa9' };
-  function d$(v) { var sg = v < 0 ? '−' : ''; v = Math.abs(v); return sg + '$' + (v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 1e4 ? Math.round(v / 1e3) + 'k' : Math.round(v).toLocaleString('en-US')); }
+  var ACT = { inc: 'Increase', dec: 'Decrease', hold: 'Hold', lift: 'Lift to bar', paused: 'Paused' }, ACL = { inc: 'up', dec: 'dn', hold: 'eq', lift: 'up', paused: 'eq' };
+  var WK = ['Now', '21 Dec', '28 Dec', '4 Jan', '11 Jan', '18 Jan', '25 Jan', '1 Feb', '8 Feb', '15 Feb', '22 Feb'];
+  var PR = {}, A = null, busy = false, seg = 'all', gmSel = '', flt = 'all', qs = '', sk = 'c', sd = -1, selT = 10, coh = null, openId = null, lim = 150, hiCase = true, timer = null, META = {}, LAST = [];
+  function esc(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function d$(v) { var g = v < 0 ? '−' : ''; v = Math.abs(v); return g + '$' + (v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 1e4 ? Math.round(v / 1e3) + 'k' : Math.round(v).toLocaleString('en-US')); }
   function dfull(v) { return (v < 0 ? '−' : '') + '$' + Math.abs(Math.round(v)).toLocaleString('en-US'); }
   function rs(v) { return '₹' + Math.round(v).toLocaleString('en-IN'); }
-  function num(k) { var v = parseFloat(PR[k]); return isFinite(v) ? v : parseFloat(DEF[k]); }
-  function seg() { var b = document.querySelector('#mxSeg [aria-pressed="true"]'); return b ? b.getAttribute('data-s') : 'all'; }
+  function pc(v) { return v == null ? '—' : v.toFixed(1) + '%'; }
+  function n(k) { var v = parseFloat(PR[k]); return isFinite(v) ? v : parseFloat(DEF[k]); }
   function age(k, y, m) { return (y * 12 + m) - (+k.slice(0, 4) * 12 + +k.slice(4)); }
-  function tgArr() { var a = String(PR.tg).split(',').map(function (x) { return parseFloat(x); }).filter(function (x) { return isFinite(x); }); if (!a.length) a = String(DEF.tg).split(',').map(parseFloat); while (a.length < 7) a.push(a[a.length - 1]); return a; }
-  function chip(v) { if (Math.abs(v) < 1) return '<span class="dl eq">on target</span>'; return '<span class="dl ' + (v > 0 ? 'up' : 'dn') + '">' + (v > 0 ? '▲ +' : '▼ −') + d$(Math.abs(v)).replace('$', '$') + '</span>'; }
-  function F(a) { var e = num('fE') / 100, s = num('fS') / 100; return a <= 1 ? e : a >= 3 ? s : e + (s - e) * (a - 1) / 2; }
-  function model(sv) {
-    var tga = tgArr(), by = {};
-    D.c.sellers.forEach(function (x) {
-      if (sv === 'hits' && x.t !== 'HITS') return; if (sv === 'rev' && x.t === 'HITS') return;
-      var r = by[x.k] || (by[x.k] = { k: x.k, n: 0, run: [], cur: 0, held: 0 });
-      var sc = D.rows[x.i]; r.n++; r.cur += x.c || 0;
-      if (sc && (sc.ys || 0) >= 500) r.run.push(sc.ys); else r.held += x.c || 0;
+  function T6() { var a = String(PR.tg).split(',').map(function (x) { return parseFloat(x); }).filter(function (x) { return isFinite(x); }); if (!a.length) a = DEFT.split(',').map(parseFloat); while (a.length < 6) a.push(a[a.length - 1]); return a; }
+  function Tg(m) { var a = T6(); return a[Math.max(0, Math.min(m, 5))]; }
+  function F(a) { var e = n('fE') / 100, s = n('fS') / 100; return a <= 1 ? e : a >= 3 ? s : e + (s - e) * (a - 1) / 2; }
+  function chip(v, f) { f = f || d$; if (Math.abs(v) < 1) return '<span class="dl eq">on target</span>'; return '<span class="dl ' + (v > 0 ? 'up' : 'dn') + '">' + (v > 0 ? '▲ +' : '▼ −') + f(Math.abs(v)) + '</span>'; }
+  function chg(v) { if (Math.abs(v) < 1) return '<span class="sm">no change</span>'; return '<span class="dl ' + (v > 0 ? 'up' : 'dn') + '" style="margin:0">' + (v > 0 ? '+' : '−') + rs(Math.abs(v)) + '</span>'; }
+  function inScope(a) { if (seg === 'hits' && a.g !== 'hits') return false; if (seg === 'rev' && a.g !== 'rev') return false; if (gmSel && a.gm !== gmSel) return false; return true; }
+  function plan() {
+    var B = n('bar'), FL = n('floor'), d = n('dn') / 100, g = (hiCase ? n('gHi') : n('gLo')) / 100, run = [];
+    A.forEach(function (a) {
+      a.ch = false;
+      if (!a.run) { a.act = 'paused'; a.ns = 0; a.dl = 0; return; }
+      var p = a.p1;
+      if (p != null && p >= 5) { a.act = 'inc'; a.ns = Math.max(B, a.sp * (1 + g)); }
+      else if (p != null && p < 0) { a.act = 'dec'; a.ns = Math.max(FL, a.sp * (1 - d)); }
+      else { a.act = a.sp < B ? 'lift' : 'hold'; a.ns = Math.max(a.sp, B); }
+      a.dl = a.ns - a.sp; run.push(a);
     });
-    var ks = Object.keys(by).sort(), cps = [{ t: 2, y: 2026, m: 12, l: 'Dec 2026' }, { t: 6, y: 2027, m: 1, l: 'Jan 2027' }, { t: 10, y: 2027, m: 2, l: 'Feb 2027' }];
-    var T = function (a) { return tga[Math.max(0, Math.min(a, 6))]; };
-    var tgt = cps.map(function (cp) { return ks.reduce(function (s, k) { return s + by[k].n * T(age(k, cp.y, cp.m)); }, 0); });
-    var e = num('e'), bar = num('bar'), dn = num('dn') / 100, cap = num('cap'), flo = num('floor');
+    var k = Math.round(run.length * n('ch') / 100);
+    run.slice().sort(function (x, y) { return (x.p1 == null ? 1e9 : x.p1) - (y.p1 == null ? 1e9 : y.p1); }).slice(0, k).forEach(function (a) { a.ch = true; });
+  }
+  function model(list) {
+    var by = {};
+    list.forEach(function (a) { var key = a.g + ':' + a.k, r = by[key] || (by[key] = { key: key, g: a.g, k: a.k, n: 0, run: [], cur: 0, held: 0 }); r.n++; r.cur += a.c; if (a.run) r.run.push(a.sp); else r.held += a.c; });
+    var ks = Object.keys(by).sort(function (x, y) { var a = by[x], b = by[y]; return a.g === b.g ? (a.k < b.k ? 1 : -1) : (a.g < b.g ? -1 : 1); });
+    function tgAt(t) { var y = t <= 2 ? 2026 : 2027, m = t <= 2 ? 12 : t <= 6 ? 1 : 2; return ks.reduce(function (s, key) { return s + by[key].n * Tg(age(by[key].k, y, m)); }, 0); }
+    var e = n('e'), bar = n('bar'), dn = n('dn') / 100, cap = n('cap'), flo = n('floor'), chn = n('ch') / 100;
     function sim(g) {
-      var tot = [], spend = [], byk = {}, t;
-      for (t = 0; t <= 10; t++) { tot[t] = 0; spend[t] = 0; }
-      ks.forEach(function (k) {
-        var r = by[k], n = r.run.length, a0 = age(k, 2026, 12), arr = byk[k] = [];
-        var s0 = r.run.reduce(function (s, v) { return s + v; }, 0);
-        tot[0] += r.cur; spend[0] += s0; arr[0] = r.cur;
-        if (!n) { for (var u = 1; u <= 10; u++) { tot[u] += r.cur; arr[u] = r.cur; } return; }
-        var lift = r.run.reduce(function (s, v) { return s + Math.max(v, bar); }, 0);
-        var fp = F(a0 + 19 / 30.4), SP = lift * fp, SL = lift * (1 - fp);
+      var tot = [], sp = [], byk = {}, t;
+      for (t = 0; t <= 10; t++) { tot[t] = 0; sp[t] = 0; }
+      ks.forEach(function (key) {
+        var r = by[key], nr = r.run.length, a0 = age(r.k, 2026, 12), arr = byk[key] = [];
+        var s0 = r.run.reduce(function (x, v) { return x + v; }, 0);
+        tot[0] += r.cur; sp[0] += s0; arr[0] = r.cur;
+        if (!nr) { for (var u = 1; u <= 10; u++) { tot[u] += r.cur; arr[u] = r.cur; } return; }
+        var lift = r.run.reduce(function (x, v) { return x + Math.max(v, bar); }, 0), fp = F(a0 + 19 / 30.4), SP = lift * fp, SL = lift * (1 - fp), sv = 1;
         for (var w = 1; w <= 10; w++) {
-          var ft = F(a0 + (19 + 7 * w) / 30.4), mv;
+          var ft = F(a0 + (19 + 7 * w) / 30.4), mv, sn = 1 - chn * w / 10, fac = sn / sv;
           if (ft < fp) { mv = SP * (fp - ft) / fp; SP -= mv; SL += mv; } else if (ft > fp) { mv = SL * (ft - fp) / (1 - fp); SL -= mv; SP += mv; }
-          if (w >= 2) { SP = Math.min(SP * (1 + g), Math.max(SP, cap * n * ft)); SL = Math.max(SL * (1 - dn), Math.min(SL, flo * n * (1 - ft))); }
-          fp = ft; var v2 = r.held + e * (SP + SL); tot[w] += v2; spend[w] += SP + SL; arr[w] = v2;
+          SP *= fac; SL *= fac; sv = sn;
+          if (w >= 2) { SP = Math.min(SP * (1 + g), Math.max(SP, cap * nr * sn * ft)); SL = Math.max(SL * (1 - dn), Math.min(SL, flo * nr * sn * (1 - ft))); }
+          fp = ft; var v2 = r.held + e * (SP + SL); tot[w] += v2; sp[w] += SP + SL; arr[w] = v2;
         }
       });
-      return { tot: tot, spend: spend, byk: byk };
+      return { tot: tot, sp: sp, byk: byk };
     }
-    var nRun = ks.reduce(function (s, k) { return s + by[k].run.length; }, 0), nAll = ks.reduce(function (s, k) { return s + by[k].n; }, 0);
-    return { by: by, ks: ks, cps: cps, tgt: tgt, T: T, lo: sim(num('gLo') / 100), hi: sim(num('gHi') / 100), nRun: nRun, nAll: nAll };
+    var tg = []; for (var i = 0; i <= 10; i++) tg[i] = tgAt(i);
+    return { by: by, ks: ks, tg: tg, lo: sim(n('gLo') / 100), hi: sim(n('gHi') / 100), nRun: ks.reduce(function (s, key) { return s + by[key].run.length; }, 0), nAll: list.length };
   }
-  var WK = ['Now', '21 Dec', '28 Dec', '4 Jan', '11 Jan', '18 Jan', '25 Jan', '1 Feb', '8 Feb', '15 Feb', '22 Feb'];
   function chart(M) {
-    var W = 900, H = 290, L = 64, R = 18, Tp = 14, B = 34, base = M.lo.tot[0], tw = function (t) { return t <= 2 ? M.tgt[0] : t <= 6 ? M.tgt[1] : M.tgt[2]; };
-    var mx = 0, t; for (t = 0; t <= 10; t++) mx = Math.max(mx, M.lo.tot[t], M.hi.tot[t], base, tw(t)); mx = (mx || 1) * 1.08;
+    var W = 900, H = 290, L = 64, R = 18, Tp = 14, B = 34, base = M.lo.tot[0], mx = 0, t;
+    for (t = 0; t <= 10; t++) mx = Math.max(mx, M.lo.tot[t], M.hi.tot[t], base, M.tg[t]); mx = (mx || 1) * 1.08;
     var x = function (i) { return L + (W - L - R) * i / 10; }, y = function (v) { return H - B - (H - B - Tp) * v / mx; };
-    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="ARR projection to Feb end, low and high case against target">';
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="ARR path to Feb end">';
     for (var i = 0; i <= 4; i++) { var gv = mx * i / 4; s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(gv) + '" y2="' + y(gv) + '" stroke="#262a31"/><text x="' + (L - 8) + '" y="' + (y(gv) + 4) + '" text-anchor="end" font-size="11" fill="#9a9fa9">' + d$(gv) + '</text>'; }
-    for (t = 0; t <= 10; t++) s += '<text x="' + x(t) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="10.5" fill="#9a9fa9">' + WK[t] + '</text>';
-    var tp = []; for (t = 0; t <= 10; t++) { tp.push(x(t) + ',' + y(tw(t))); if (t < 10 && tw(t + 1) !== tw(t)) { var mxp = (x(t) + x(t + 1)) / 2; tp.push(mxp + ',' + y(tw(t))); tp.push(mxp + ',' + y(tw(t + 1))); } }
+    s += '<line x1="' + x(selT) + '" x2="' + x(selT) + '" y1="' + Tp + '" y2="' + (H - B) + '" stroke="#338ced" stroke-dasharray="3 3"/>';
+    for (t = 0; t <= 10; t++) s += '<text x="' + x(t) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="10.5" fill="' + (t === selT ? '#ececee' : '#9a9fa9') + '">' + WK[t] + '</text>';
+    var tp = []; for (t = 0; t <= 10; t++) { tp.push(x(t) + ',' + y(M.tg[t])); if (t < 10 && M.tg[t + 1] !== M.tg[t]) { var mp = (x(t) + x(t + 1)) / 2; tp.push(mp + ',' + y(M.tg[t])); tp.push(mp + ',' + y(M.tg[t + 1])); } }
     s += '<polyline points="' + tp.join(' ') + '" fill="none" stroke="' + CL.tg + '" stroke-width="2"/>';
     var pl = function (arr, col, dash) { var p = []; for (var q = 0; q <= 10; q++) p.push(x(q) + ',' + y(arr[q])); return '<polyline points="' + p.join(' ') + '" fill="none" stroke="' + col + '" stroke-width="2.4"' + (dash ? ' stroke-dasharray="5 4"' : '') + '/>'; };
     var flat = []; for (t = 0; t <= 10; t++) flat.push(base);
     s += pl(flat, CL.base, true) + pl(M.lo.tot, CL.lo) + pl(M.hi.tot, CL.hi);
-    [[M.lo.tot, CL.lo, 'Low'], [M.hi.tot, CL.hi, 'High']].forEach(function (z) { for (var q = 0; q <= 10; q++) s += '<circle cx="' + x(q) + '" cy="' + y(z[0][q]) + '" r="3.2" fill="' + z[1] + '" stroke="#171a1f" stroke-width="2"><title>' + z[2] + ' case, week of ' + WK[q] + ': ' + dfull(z[0][q]) + '</title></circle>'; });
+    [[M.lo.tot, CL.lo, 'Low'], [M.hi.tot, CL.hi, 'High']].forEach(function (z) { for (var q = 0; q <= 10; q++) s += '<circle class="pt" data-t="' + q + '" cx="' + x(q) + '" cy="' + y(z[0][q]) + '" r="' + (q === selT ? 5 : 3.4) + '" fill="' + z[1] + '" stroke="#171a1f" stroke-width="2"><title>' + z[2] + ' case, week of ' + WK[q] + ': ' + dfull(z[0][q]) + ' (target ' + dfull(M.tg[q]) + ')</title></circle>'; });
     return s + '</svg>';
   }
+  function spark(a) {
+    var W = 420, H = 120, L = 40, B = 20, Tp = 8, vals = [], m, mx = 1;
+    for (m = 0; m <= 12; m++) { if (a.a[m] != null) mx = Math.max(mx, a.a[m]); mx = Math.max(mx, Tg(m)); }
+    var x = function (i) { return L + (W - L - 8) * i / 12; }, y = function (v) { return H - B - (H - B - Tp) * Math.max(v, 0) / mx; };
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="max-width:420px"><line x1="' + L + '" x2="' + (W - 8) + '" y1="' + y(0) + '" y2="' + y(0) + '" stroke="#262a31"/>', tp = [], ap = [];
+    for (m = 0; m <= 12; m++) { tp.push(x(m) + ',' + y(Tg(m))); if (a.a[m] != null) ap.push(x(m) + ',' + y(a.a[m])); }
+    s += '<polyline points="' + tp.join(' ') + '" fill="none" stroke="' + CL.tg + '" stroke-width="2" stroke-dasharray="4 3"/><polyline points="' + ap.join(' ') + '" fill="none" stroke="#338ced" stroke-width="2.4"/>';
+    [0, 3, 6, 9, 12].forEach(function (q) { s += '<text x="' + x(q) + '" y="' + (H - 5) + '" text-anchor="middle" font-size="10" fill="#9a9fa9">M' + q + '</text>'; });
+    s += '<text x="' + (L - 4) + '" y="' + (y(mx) + 8) + '" text-anchor="end" font-size="10" fill="#9a9fa9">' + d$(mx) + '</text></svg>';
+    return s;
+  }
+  function val(a, k) {
+    switch (k) {
+      case 'n': return String(a.n).toLowerCase(); case 'g': return a.g; case 'k': return a.k; case 'gl': return String(a.gl || '').toLowerCase(); case 'gm': return String(a.gm || '').toLowerCase();
+      case 'c': return a.c; case 'tg': return Tg(age(a.k, 2026, 12)); case 'sp': return a.run ? a.sp : -1; case 'b': return a.b == null ? -1 : a.b;
+      case 'p1': return a.p1 == null ? -1e9 : a.p1; case 'p2': return a.p2 == null ? -1e9 : a.p2; case 'act': return a.act; case 'ns': return a.run ? a.ns : -1; case 'dl': return a.run ? a.dl : -1e9;
+    } return 0;
+  }
+  function rowHtml(a) {
+    var tg = Tg(age(a.k, 2026, 12));
+    var h = '<tr class="clk' + (openId === a.i ? ' hl' : '') + '" data-i="' + a.i + '"><td><b>' + esc(a.n) + '</b><div class="sm">' + a.i + '</div></td><td>' + (a.g === 'rev' ? 'Revenue' : '1k-5k') + '</td><td>' + a.k.slice(0, 4) + '-' + a.k.slice(4) + '</td><td>' + esc(a.gl || '—') + '</td><td>' + esc(a.gm || '—') + '</td><td>' + dfull(a.c) + '</td><td>' + dfull(tg) + '</td><td>' + (a.run ? rs(a.sp) : '—') + '</td><td>' + (a.b == null ? '—' : rs(a.b)) + '</td><td>' + pc(a.p1) + '</td><td>' + pc(a.p2) + '</td><td style="text-align:left"><span class="dl ' + ACL[a.act] + '" style="margin:0">' + ACT[a.act] + '</span>' + (a.ch ? ' <span class="dl dn" style="margin:0">Churn watch</span>' : '') + '</td><td>' + (a.run ? rs(a.ns) : '—') + '</td><td>' + (a.run ? chg(a.dl) : '—') + '</td></tr>';
+    if (openId === a.i) {
+      var gap = a.c - tg, rec = !a.run ? 'Not spending now. Not part of the weekly moves; ARR is held flat in the projection.' : a.act === 'inc' ? 'Profitable at ' + pc(a.p1) + '. Raise daily spend from ' + rs(a.sp) + ' to ' + rs(a.ns) + '.' : a.act === 'dec' ? 'Loss at ' + pc(a.p1) + '. Cut daily spend from ' + rs(a.sp) + ' to ' + rs(a.ns) + '.' : a.act === 'lift' ? 'Spend is below the ' + rs(n('bar')) + ' bar. Lift it to the bar, then decide next week.' : 'Between 0% and 5% profit (or no P&L yet). Keep spend at ' + rs(a.ns) + '.';
+      h += '<tr class="det"><td colspan="14"><div style="display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start"><div>' + spark(a) + '<div class="sub">ARR by month since the hit (blue) against the target (orange, dashed).</div></div><div class="sub" style="max-width:520px"><b style="color:var(--tx)">' + esc(a.n) + '</b><br>ARR now ' + dfull(a.c) + ' against a target of ' + dfull(tg) + ' (' + (gap >= 0 ? 'ahead by ' : 'behind by ') + dfull(Math.abs(gap)) + ').<br>Yesterday spend ' + (a.run ? rs(a.sp) : '—') + ', budget ' + (a.b == null ? '—' : rs(a.b)) + ', P&L W-1 ' + pc(a.p1) + ', W-2 ' + pc(a.p2) + (a.s3 != null ? ', 3-day S/GMV ' + pc(a.s3) : '') + (a.be != null ? ' against a breakeven of ' + pc(a.be) : '') + '.<br><b style="color:var(--tx)">What to do:</b> ' + rec + (a.ch ? '<br>Flagged as churn watch: one of the weakest running accounts, counted in the ' + n('ch') + '% churn assumption.' : '') + '</div></div></td></tr>';
+    }
+    return h;
+  }
+  function accList() {
+    var q = qs.trim().toLowerCase();
+    var l = A.filter(function (a) {
+      if (!inScope(a)) return false; if (coh && (a.g + ':' + a.k) !== coh) return false;
+      if (flt === 'churn') { if (!a.ch) return false; } else if (flt !== 'all' && a.act !== flt) return false;
+      if (q && (a.n + ' ' + a.i + ' ' + a.gl + ' ' + a.gm).toLowerCase().indexOf(q) < 0) return false; return true;
+    });
+    l.sort(function (x, y) { var p = val(x, sk), r = val(y, sk); return (p < r ? -1 : p > r ? 1 : 0) * sd; });
+    return l;
+  }
   function render() {
-    if (!D) return; var M = model(seg()), sv = seg();
-    var cp = M.cps, lo = M.lo, hi = M.hi, cur = lo.tot[0], gl = num('gLo'), gh = num('gHi');
+    if (!A) return; plan();
+    var list = A.filter(inScope), M = model(list), lo = M.lo, hi = M.hi, cur = lo.tot[0], gl = n('gLo'), gh = n('gHi');
+    var cnt = { inc: 0, dec: 0, hold: 0, lift: 0, paused: 0, churn: 0 }, dsum = { inc: 0, dec: 0, lift: 0 };
+    list.forEach(function (a) { cnt[a.act]++; if (a.ch) cnt.churn++; if (dsum[a.act] != null) dsum[a.act] += a.dl; });
+    $('trAsof').textContent = (META.asof ? 'Updated ' + new Date(META.asof).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }) + ' IST · ' : '') + list.length + ' accounts in view, ' + M.nRun + ' running. ARR in $, as in card 11020.';
+    $('trMsg').innerHTML = META.noRev ? '<div class="sub" style="margin:0 0 12px">The Moved from Revenue cohorts fill in after the next full refresh. Until then this view only has the 1k-5k HITS accounts.</div>' : '';
     var pct = function (a, b) { return b ? (a / b * 100).toFixed(0) + '% of target' : ''; };
-    $('mxPrjSub').textContent = (sv === 'hits' ? '1k-5k HITS' : sv === 'rev' ? 'Moved from Revenue' : 'All cohorts') + ': ' + M.nAll + ' sellers from card 11020, ' + M.nRun + ' running now. Spend is lifted to a ₹' + num('bar').toLocaleString('en-IN') + '/day bar, then profitable accounts scale up and loss accounts scale down every week to the end of Feb. ARR in $, as in card 11020.';
-    var sNow = lo.spend[0], sEnd = hi.spend[10];
-    $('mxPrjCards').innerHTML = [
-      ['Current ARR', d$(cur), 'December target ' + d$(M.tgt[0]), chip(cur - M.tgt[0]) ],
-      ['Target at Feb end', d$(M.tgt[2]), 'January ' + d$(M.tgt[1]), '<span class="dl eq">' + M.nAll + ' sellers</span>'],
-      ['Feb end · ' + gl + '% a week', d$(lo.tot[10]), pct(lo.tot[10], M.tgt[2]), chip(lo.tot[10] - M.tgt[2])],
-      ['Feb end · ' + gh + '% a week', d$(hi.tot[10]), pct(hi.tot[10], M.tgt[2]), chip(hi.tot[10] - M.tgt[2])],
-      ['Daily spend at Feb end', rs(sEnd), 'Now ' + rs(sNow), '<span class="dl ' + (sEnd >= sNow ? 'up' : 'dn') + '">' + (sEnd >= sNow ? '▲ +' : '▼ −') + rs(Math.abs(sEnd - sNow)) + ' a day</span>']
-    ].map(function (c) { return '<div class="card" style="cursor:default"><div class="lbl"><span>' + c[0] + '</span></div><div class="big">' + c[1] + '</div><div class="prev">' + c[2] + '</div>' + c[3] + '</div>'; }).join('');
-    $('mxPrjLeg').innerHTML = '<span><i style="background:' + CL.lo + '"></i>Projected, ' + gl + '% a week</span><span><i style="background:' + CL.hi + '"></i>Projected, ' + gh + '% a week</span><span><i style="background:' + CL.tg + '"></i>Target (card 11020)</span><span><i style="background:' + CL.base + '"></i>No action, flat</span>';
-    $('mxPrjCh').innerHTML = chart(M);
-    var h = '<table><thead><tr><th>Month end</th><th>Target</th><th>Projected ' + gl + '%</th><th>Gap</th><th>Projected ' + gh + '%</th><th>Gap</th><th>No action</th></tr></thead><tbody>';
-    cp.forEach(function (c, i) { h += '<tr><td>' + c.l + '</td><td>' + dfull(M.tgt[i]) + '</td><td>' + dfull(lo.tot[c.t]) + '</td><td>' + chip(lo.tot[c.t] - M.tgt[i]) + '</td><td>' + dfull(hi.tot[c.t]) + '</td><td>' + chip(hi.tot[c.t] - M.tgt[i]) + '</td><td>' + dfull(cur) + '</td></tr>'; });
-    h += '</tbody></table><div style="height:14px"></div><table><thead><tr><th>Hit month</th><th>Sellers</th><th>Running</th><th>Current ARR</th><th>Feb target</th><th>Feb ' + gl + '%</th><th>Feb ' + gh + '%</th><th>Gap at ' + gh + '%</th></tr></thead><tbody>';
-    var tt = [0, 0, 0, 0, 0, 0, 0];
-    M.ks.forEach(function (k) { var r = M.by[k], tg = r.n * M.T(age(k, 2027, 2)), a = lo.byk[k][10], b = hi.byk[k][10]; tt[0] += r.n; tt[1] += r.run.length; tt[2] += r.cur; tt[3] += tg; tt[4] += a; tt[5] += b; h += '<tr><td>' + k.slice(0, 4) + '-' + k.slice(4) + '</td><td>' + r.n + '</td><td>' + r.run.length + '</td><td>' + dfull(r.cur) + '</td><td>' + dfull(tg) + '</td><td>' + dfull(a) + '</td><td>' + dfull(b) + '</td><td>' + chip(b - tg) + '</td></tr>'; });
-    h += '<tr class="mut"><td><b>Total</b></td><td>' + tt[0] + '</td><td>' + tt[1] + '</td><td>' + dfull(tt[2]) + '</td><td>' + dfull(tt[3]) + '</td><td>' + dfull(tt[4]) + '</td><td>' + dfull(tt[5]) + '</td><td>' + chip(tt[5] - tt[3]) + '</td></tr></tbody></table>';
-    $('mxPrjTbl').innerHTML = h;
-    $('mxPrjNote').innerHTML = '<b>Cohorts and targets.</b> Sellers and the month each became a hit come from card 11020 (team HITS or HIT2, good sellers left out). The target per seller is the TARGET row of that card (M0 to M6, held at M6 after that) times the number of sellers in each hit month, so paused and churned sellers still count towards the target.<br><b>Starting point.</b> A seller counts as running if it spent at least ₹500 yesterday (Scaleup data). Running sellers below the bar are lifted to it in the week of 21 Dec. Sellers that are not running keep their current ARR flat.<br><b>Weekly moves.</b> From the week of 28 Dec, profitable accounts scale up (low and high case) and loss accounts scale down, every week. Profitable accounts stop at the max spend; loss accounts stop at the min spend.<br><b>Profitability.</b> The share of accounts that are profitable starts at the early figure for the first month after the hit and falls in a straight line to the settled figure by month 3 (card 12081 shows 17% to 26% of running accounts at 5%+ profit in recent weeks). When the share falls, the accounts that drop out carry their spend into the scale-down group.<br><b>ARR from spend.</b> ARR is assumed to stay at the same dollars per rupee of daily spend (' + num('e').toFixed(2) + ' today, measured on running sellers). In real life that ratio usually falls when spend goes up, so treat the projection as the upper end.<br><b>Not included.</b> New hits after December, restarting paused accounts, and a different target for the earliest cohorts.';
+    var cards = [
+      ['all', 'Current ARR', d$(cur), 'Target now ' + d$(M.tg[0]), chip(cur - M.tg[0])],
+      ['tgt', 'Target at Feb end', d$(M.tg[10]), 'January ' + d$(M.tg[6]), '<span class="dl eq">' + list.length + ' accounts</span>'],
+      ['lo', 'Feb end, ' + gl + '% a week', d$(lo.tot[10]), pct(lo.tot[10], M.tg[10]), chip(lo.tot[10] - M.tg[10])],
+      ['hi', 'Feb end, ' + gh + '% a week', d$(hi.tot[10]), pct(hi.tot[10], M.tg[10]), chip(hi.tot[10] - M.tg[10])],
+      ['inc', 'Accounts to increase', String(cnt.inc), 'Profit 5%+ last week', '<span class="dl up">+' + rs(dsum.inc) + ' a day</span>'],
+      ['dec', 'Accounts to decrease', String(cnt.dec), 'In loss last week', '<span class="dl dn">−' + rs(Math.abs(dsum.dec)) + ' a day</span>'],
+      ['lift', 'Lift to the bar', String(cnt.lift), 'Spend below ' + rs(n('bar')), '<span class="dl up">+' + rs(dsum.lift) + ' a day</span>'],
+      ['churn', 'Churn watch', String(cnt.churn), n('ch') + '% of running accounts', '<span class="dl dn">weakest P&L</span>'],
+      ['paused', 'Paused accounts', String(cnt.paused), 'Not spending now', '<span class="dl eq">held flat</span>']
+    ];
+    $('trCards').innerHTML = cards.map(function (c) { return '<button class="card" data-a="' + c[0] + '"><div class="lbl"><span>' + c[1] + '</span><span style="color:var(--b)">›</span></div><div class="big">' + c[2] + '</div><div class="prev">' + c[3] + '</div>' + c[4] + '</button>'; }).join('');
+    $('trSub').textContent = 'Spend is lifted to the ₹' + n('bar').toLocaleString('en-IN') + ' bar in the week of 21 Dec, then profitable accounts scale up and loss accounts scale down every week, with ' + n('ch') + '% of running accounts churning by the end of Feb.';
+    $('trCase').innerHTML = '<button class="chip" data-c="0" aria-pressed="' + (!hiCase) + '">Scale up ' + gl + '%</button><button class="chip" data-c="1" aria-pressed="' + hiCase + '">Scale up ' + gh + '%</button>';
+    $('trMon').innerHTML = [[2, 'Dec end'], [6, 'Jan end'], [10, 'Feb end']].map(function (z) { return '<button class="chip" data-w="' + z[0] + '" aria-pressed="' + (selT === z[0]) + '">' + z[1] + '</button>'; }).join('');
+    $('trLeg').innerHTML = '<span><i style="background:' + CL.lo + '"></i>Projected, ' + gl + '% a week</span><span><i style="background:' + CL.hi + '"></i>Projected, ' + gh + '% a week</span><span><i style="background:' + CL.tg + '"></i>Target</span><span><i style="background:' + CL.base + '"></i>No action, flat</span>';
+    $('trCh').innerHTML = chart(M);
+    var sel = selT, ml = sel <= 2 ? 'Dec 2026' : sel <= 6 ? 'Jan 2027' : 'Feb 2027';
+    $('trCohT').textContent = 'By hit month, ' + (sel === 0 ? 'now' : 'week of ' + WK[sel] + ' (' + ml + ' target)');
+    var y = sel <= 2 ? 2026 : 2027, mo = sel <= 2 ? 12 : sel <= 6 ? 1 : 2;
+    var h = '<table><thead><tr><th>Group</th><th>Hit month</th><th>Accounts</th><th>Running</th><th>ARR now</th><th>Target</th><th>Projected ' + gl + '%</th><th>Projected ' + gh + '%</th><th>Gap at ' + gh + '%</th></tr></thead><tbody>';
+    var tt = [0, 0, 0, 0, 0, 0];
+    M.ks.forEach(function (key) {
+      var r = M.by[key], tgt = r.n * Tg(age(r.k, y, mo)), a = lo.byk[key][sel], b = hi.byk[key][sel];
+      tt[0] += r.n; tt[1] += r.run.length; tt[2] += r.cur; tt[3] += tgt; tt[4] += a; tt[5] += b;
+      h += '<tr class="clk' + (coh === key ? ' hl' : '') + '" data-k="' + key + '"><td>' + (r.g === 'rev' ? 'Revenue' : '1k-5k') + '</td><td>' + r.k.slice(0, 4) + '-' + r.k.slice(4) + '</td><td>' + r.n + '</td><td>' + r.run.length + '</td><td>' + dfull(r.cur) + '</td><td>' + dfull(tgt) + '</td><td>' + dfull(a) + '</td><td>' + dfull(b) + '</td><td>' + chip(b - tgt) + '</td></tr>';
+    });
+    h += '<tr class="mut"><td><b>Total</b></td><td></td><td>' + tt[0] + '</td><td>' + tt[1] + '</td><td>' + dfull(tt[2]) + '</td><td>' + dfull(tt[3]) + '</td><td>' + dfull(tt[4]) + '</td><td>' + dfull(tt[5]) + '</td><td>' + chip(tt[5] - tt[3]) + '</td></tr></tbody></table>';
+    $('trCoh').innerHTML = h;
+    var FL = [['all', 'All', list.length], ['inc', 'Increase', cnt.inc], ['dec', 'Decrease', cnt.dec], ['lift', 'Lift to bar', cnt.lift], ['hold', 'Hold', cnt.hold], ['churn', 'Churn watch', cnt.churn], ['paused', 'Paused', cnt.paused]];
+    $('trF').innerHTML = FL.map(function (z) { return '<button class="chip" data-f="' + z[0] + '" aria-pressed="' + (flt === z[0]) + '">' + z[1] + ' ' + z[2] + '</button>'; }).join('') + (coh ? '<button class="chip" data-x="1" aria-pressed="true">Cohort ' + esc(coh.split(':')[1].slice(0, 4) + '-' + coh.split(':')[1].slice(4)) + ' ✕</button>' : '');
+    var L = accList(); LAST = L;
+    $('trAccSub').textContent = L.length + ' accounts. Recommendations use last week P&L: 5%+ profit increases, a loss decreases, the rest hold or lift to the bar. Click a row for its history.';
+    var cols = [['n', 'Account'], ['g', 'Group'], ['k', 'Hit month'], ['gl', 'GL'], ['gm', 'GM'], ['c', 'ARR now'], ['tg', 'Target now'], ['sp', 'Spend yesterday'], ['b', 'Budget'], ['p1', 'P&L W-1'], ['p2', 'P&L W-2'], ['act', 'Action'], ['ns', 'New daily spend'], ['dl', 'Change']];
+    var t2 = '<table><thead><tr>' + cols.map(function (c) { return '<th class="tg" data-k="' + c[0] + '">' + c[1] + (sk === c[0] ? (sd < 0 ? ' ▼' : ' ▲') : '') + '</th>'; }).join('') + '</tr></thead><tbody>';
+    L.slice(0, lim).forEach(function (a) { t2 += rowHtml(a); });
+    t2 += '</tbody></table>' + (L.length > lim ? '<div style="padding:10px"><button class="chip" id="trMore" aria-pressed="false">Show all ' + L.length + '</button></div>' : '');
+    $('trTbl').innerHTML = t2;
+    $('trNote').innerHTML = '<b>Cohorts and targets.</b> 1k-5k accounts come from card 11020 (team HITS or HIT2, good sellers left out). Moved from Revenue accounts use the same ARR logic, with the cohort set by each account first hit month. The target per account is M0 to M5 from the target row, with M5 held for every later month, times the accounts in each hit month. Paused and churned accounts still count towards the target.<br><b>Running.</b> An account is running if it spent at least ₹500 yesterday (Scaleup data). Accounts that are not running keep their current ARR flat in the projection.<br><b>Weekly moves.</b> Running accounts are lifted to the bar in the week of 21 Dec. From 28 Dec, profitable accounts scale up and loss accounts scale down every week, between the min and max spend. The share of accounts that are profitable starts at the early figure for the first month after the hit and falls to the settled figure by month 3 (card 12081 shows 17% to 26% in recent weeks).<br><b>Churn.</b> The churn share of running accounts leaves evenly over the ten weeks, taking its spend with it.<br><b>Account actions.</b> The list uses last week P&L (Scaleup data): 5% or more increases, below 0% decreases, in between holds or lifts to the bar. Churn watch marks the weakest running accounts by P&L, as many as the churn share. The projection uses the profitable share above, not these labels, so the two will not match exactly.<br><b>ARR from spend.</b> ARR stays at the same dollars per rupee of daily spend (' + n('e').toFixed(2) + ' today). That ratio usually falls as spend rises, so read the projection as the upper end.<br><b>Not included.</b> New hits after December and restarting paused accounts.';
   }
-  function build() {
-    var h = ''; IN.forEach(function (c) { h += '<label class="prl">' + c[1] + '<input class="prin" data-k="' + c[0] + '" ' + (c[2] ? 'type="number" step="' + c[2] + '"' : 'type="text"') + ' value="' + PR[c[0]] + '"></label>'; });
-    $('mxPrjIn').innerHTML = h;
+  function csv() {
+    var q = function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
+    var rows = [['seller_id', 'name', 'group', 'hit_month', 'gl', 'gm', 'arr_now', 'target_now', 'spend_yesterday', 'budget', 'pnl_w1', 'pnl_w2', 'action', 'churn_watch', 'new_daily_spend', 'change']];
+    LAST.forEach(function (a) { rows.push([a.i, a.n, a.g === 'rev' ? 'Revenue' : '1k-5k', a.k, a.gl, a.gm, Math.round(a.c), Math.round(Tg(age(a.k, 2026, 12))), a.run ? Math.round(a.sp) : '', a.b == null ? '' : Math.round(a.b), a.p1 == null ? '' : a.p1, a.p2 == null ? '' : a.p2, ACT[a.act], a.ch ? 'yes' : '', a.run ? Math.round(a.ns) : '', a.run ? Math.round(a.dl) : '']); });
+    var b = new Blob([rows.map(function (r) { return r.map(q).join(','); }).join('\n')], { type: 'text/csv' }), u = URL.createObjectURL(b), l = document.createElement('a');
+    l.href = u; l.download = 'trajectory_accounts.csv'; document.body.appendChild(l); l.click(); document.body.removeChild(l); setTimeout(function () { URL.revokeObjectURL(u); }, 500);
   }
-  function reset() { PR = {}; Object.keys(DEF).forEach(function (k) { PR[k] = DEF[k]; }); build(); render(); }
+  function buildIn() { var h = ''; IN.forEach(function (c) { h += '<label class="il">' + c[1] + '<input class="in" data-k="' + c[0] + '" ' + (c[2] ? 'type="number" step="' + c[2] + '"' : 'type="text"') + ' value="' + PR[c[0]] + '"></label>'; }); $('trIn').innerHTML = h; }
+  function reset() { PR = {}; Object.keys(DEF).forEach(function (k) { PR[k] = DEF[k]; }); buildIn(); render(); }
   function load() {
-    busy = true; $('mxPrjSub').textContent = 'Loading…';
-    var get = function (n) { return fetch('/data/' + n + '.json?x=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); };
-    Promise.all([get('cohorts'), get('scaleup')]).then(function (a) {
-      busy = false; if (!a[0] || !a[1]) { $('mxPrjSub').textContent = 'The cohort or Scaleup data did not load. Refresh the page to try again.'; return; }
-      var rows = {}; (a[1].rows || []).forEach(function (r) { rows[r.i] = r; });
-      D = { c: a[0], rows: rows };
-      var sr = 0, ss = 0; a[0].sellers.forEach(function (x) { var r = rows[x.i]; if (r && (r.ys || 0) >= 500) { sr += x.c || 0; ss += r.ys; } });
-      if (ss) DEF.e = +(sr / ss).toFixed(2);
-      var tg = (a[0].target || []).slice(0, 7).filter(function (v) { return v != null; }); if (tg.length === 7) DEF.tg = tg.join(', ');
+    busy = true; $('trAsof').textContent = 'Loading…';
+    var get = function (nm) { return fetch('/data/' + nm + '.json?x=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); };
+    Promise.all([get('cohorts'), get('revcohort'), get('scaleup')]).then(function (a) {
+      busy = false; var co = a[0], rc = a[1], sc = a[2];
+      if (!co || !sc) { $('trAsof').textContent = 'The cohort or Scaleup data did not load. Refresh the page to try again.'; return; }
+      var rows = {}; (sc.rows || []).forEach(function (r) { rows[r.i] = r; });
+      var rsx = {}; (rc ? rc.sellers : []).forEach(function (x) { rsx[x.i] = 1; });
+      var mk = function (x, g) { var r = rows[x.i] || {}, sp = r.ys || 0; return { i: x.i, n: x.n || r.n || x.i, k: x.k, g: g, a: x.a || [], c: x.c || 0, gl: r.gl || x.gl || '', gm: r.gm || x.gm || '', p1: r.p1 == null ? null : r.p1, p2: r.p2 == null ? null : r.p2, b: r.b == null ? null : r.b, sp: sp, run: sp >= 500, s3: r.s3 == null ? null : r.s3, be: r.be == null ? null : r.be }; };
+      A = []; co.sellers.forEach(function (x) { if (!rsx[x.i]) A.push(mk(x, 'hits')); }); (rc ? rc.sellers : []).forEach(function (x) { A.push(mk(x, 'rev')); });
+      META = { asof: [co.generated_at, sc.generated_at, rc && rc.generated_at].filter(Boolean).sort().pop(), noRev: !rc };
+      var sr = 0, ss = 0; A.forEach(function (x) { if (x.run) { sr += x.c; ss += x.sp; } }); if (ss) DEF.e = +(sr / ss).toFixed(2);
+      var gms = {}; A.forEach(function (x) { if (x.gm) gms[x.gm] = 1; });
+      $('trGm').innerHTML = '<option value="">All GMs</option>' + Object.keys(gms).sort().map(function (g) { return '<option value="' + esc(g) + '">' + esc(g) + '</option>'; }).join('');
       reset();
     });
   }
-  function maybe() { if (!pane.hidden && !D && !busy) load(); }
-  new MutationObserver(maybe).observe(pane, { attributes: true, attributeFilter: ['hidden'] });
-  $('mxPrjIn').addEventListener('input', function (e) { var k = e.target.getAttribute('data-k'); if (!k) return; PR[k] = e.target.value; clearTimeout(timer); timer = setTimeout(render, 150); });
-  $('mxPrjReset').addEventListener('click', reset);
-  $('mxSeg').addEventListener('click', function () { setTimeout(render, 60); });
-  maybe();
+  var TABS = ['tabTS', 'tabARR', 'tabMgmt', 'tabNps', 'tabScale', 'tabStand', 'tabFlag', 'tabUp', 'tabMacro', 'tabCoh'], PANES = ['tsPane', 'arrPane', 'mgmtPane', 'npsPane', 'scPane', 'suPane', 'flPane', 'upPane', 'mxPane', 'chPane'];
+  function show() {
+    PANES.forEach(function (id) { var p = $(id); if (p) p.hidden = true; });
+    TABS.forEach(function (id) { var b = $(id); if (b) b.setAttribute('aria-pressed', 'false'); });
+    pane.hidden = false; tab.setAttribute('aria-pressed', 'true');
+    if ($('acctSw')) $('acctSw').style.display = 'none';
+    try { history.replaceState(null, '', '#trajectory'); } catch (e) {}
+    if (!A && !busy) load(); else render();
+  }
+  tab.addEventListener('click', show);
+  TABS.forEach(function (id) { var b = $(id); if (b) b.addEventListener('click', function () { pane.hidden = true; tab.setAttribute('aria-pressed', 'false'); }); });
+  var go = function (id) { var e = $(id); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  $('trSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; seg = b.getAttribute('data-s'); Array.prototype.forEach.call($('trSeg').children, function (x) { x.setAttribute('aria-pressed', String(x === b)); }); coh = null; render(); });
+  $('trGm').addEventListener('change', function () { gmSel = this.value; coh = null; render(); });
+  $('trCards').addEventListener('click', function (e) {
+    var c = e.target.closest('.card'); if (!c) return; var a = c.getAttribute('data-a');
+    if (a === 'tgt') { go('trCohT'); return; }
+    if (a === 'lo' || a === 'hi') { hiCase = a === 'hi'; selT = 10; render(); go('trCh'); return; }
+    flt = a === 'all' ? 'all' : a; coh = null; if (a === 'all') { sk = 'c'; sd = -1; } render(); go('trAcc');
+  });
+  $('trCase').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; hiCase = b.getAttribute('data-c') === '1'; render(); });
+  $('trMon').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; selT = +b.getAttribute('data-w'); render(); });
+  $('trCh').addEventListener('click', function (e) { var p = e.target.closest('[data-t]'); if (!p) return; selT = +p.getAttribute('data-t'); render(); });
+  $('trCoh').addEventListener('click', function (e) { var r = e.target.closest('tr.clk'); if (!r) return; var k = r.getAttribute('data-k'); coh = coh === k ? null : k; flt = 'all'; lim = 150; render(); if (coh) go('trAcc'); });
+  $('trF').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; if (b.getAttribute('data-x')) coh = null; else flt = b.getAttribute('data-f'); lim = 150; render(); });
+  $('trQ').addEventListener('input', function () { qs = this.value; lim = 150; render(); });
+  $('trDl').addEventListener('click', csv);
+  $('trTbl').addEventListener('click', function (e) {
+    if (e.target.id === 'trMore') { lim = 1e9; render(); return; }
+    var th = e.target.closest('th.tg'); if (th) { var k = th.getAttribute('data-k'); if (sk === k) sd = -sd; else { sk = k; sd = (k === 'n' || k === 'g' || k === 'gl' || k === 'gm' || k === 'act') ? 1 : -1; } render(); return; }
+    var tr = e.target.closest('tr.clk'); if (!tr) return; var i = tr.getAttribute('data-i'); openId = openId === i ? null : i; render();
+  });
+  $('trIn').addEventListener('input', function (e) { var k = e.target.getAttribute('data-k'); if (!k) return; PR[k] = e.target.value; clearTimeout(timer); timer = setTimeout(render, 150); });
+  $('trReset').addEventListener('click', reset);
+  window.addEventListener('hashchange', function () { if (location.hash === '#trajectory') show(); });
+  if (location.hash === '#trajectory') show();
 })();
 </script>
 </body>
