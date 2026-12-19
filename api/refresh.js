@@ -657,7 +657,7 @@ export default async function handler(req, res) {
     let rcInfo = null;
     try {
       if (fast) throw new Error('skipped (fast run)');
-      const rRows = await runQuery(headers, sqlRaw('revcohort.sql').replace('__IDS__', idLit(idsIn('revenue_sellers.tsv'))), Number(process.env.METABASE_MGMT_DB_ID || 6));
+      const rRows = await runQuery(headers, sqlRaw('revcohort.sql').split('__IDS__').join(idLit(idsIn('revenue_sellers.tsv'))), Number(process.env.METABASE_MGMT_DB_ID || 6));
       const MSr = Array.from({ length: 13 }, (_, i) => i);
       const gmap = {};
       revText().split('\n').forEach((l) => { const c = l.replace(/\r$/, '').split('\t'); if (/^[0-9a-f]{24}$/.test((c[0] || '').trim())) gmap[c[0].trim()] = { gl: c[2] || '', gm: c[3] || '' }; });
