@@ -79,6 +79,13 @@ tev AS (
     AND DATE(t.completed_at,'Asia/Kolkata') >= (SELECT ws FROM wk)
     AND (t.source = 'troubleshoot_action' OR t.description LIKE '%unified-ts-reports/hits1-5k/%' OR tpar.pid IS NOT NULL)
     AND LOWER(IFNULL(t.title,'')) NOT LIKE '%google%'
+  UNION ALL
+  -- TS workflow reports (Metabase card 11318 "ts done by GMs"): a TS report filed this week. Filed by the system user = Auto TS, by anyone else = Manual TS.
+  SELECT TRIM(r.seller_id), DATE(r.created_at,'Asia/Kolkata'), IF(IFNULL(r.system_user_id,'') = '64d156455a26610014b266a9', 'Auto', 'Manual'), TRUE
+  FROM `nushop.troubleshoot_workflow_report` r
+  WHERE r.created_at >= TIMESTAMP(DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 10 DAY))
+    AND DATE(r.created_at,'Asia/Kolkata') >= (SELECT ws FROM wk)
+    AND r.seller_id IS NOT NULL AND TRIM(r.seller_id) != ''
 ),
 ts AS (
   SELECT seller_id, LOGICAL_OR(typ = 'Manual') has_manual, LOGICAL_OR(typ = 'Auto') has_auto, LOGICAL_OR(typ = 'Manual' AND nw) has_new_manual, CAST(MAX(d) AS STRING) last_ts
