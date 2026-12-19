@@ -2366,6 +2366,10 @@ setInterval(load, 15 * 60 * 1000);
     <div class="panel"><div class="leg" id="trLeg"></div><div id="trCh"></div><div class="sub">Click a point to see that week by hit month below.</div></div>
   </div>
   <div class="sec">
+    <div class="sech"><div><h3>ARR per seller by month since the hit</h3><div class="sub">Same layout as card 11020: one row per hit month, average ARR ($) per seller at M0, M1 and so on, with the target row on top. Green is at or above target, red is below. Blue italic cells are projected (Jan and Feb 2027) for the case chosen above.</div></div></div>
+    <div class="panel"><div class="tw" id="trM" style="max-height:560px"></div></div>
+  </div>
+  <div class="sec">
     <div class="sech"><div><h3 id="trCohT">By hit month</h3><div class="sub">Click a row to see its accounts and what to do with each.</div></div></div>
     <div class="panel"><div class="tw" id="trCoh" style="max-height:420px"></div></div>
   </div>
@@ -3496,6 +3500,25 @@ setInterval(load, 15 * 60 * 1000);
     });
     h += '<tr class="mut"><td><b>Total</b></td><td></td><td>' + tt[0] + '</td><td>' + tt[1] + '</td><td>' + dfull(tt[2]) + '</td><td>' + dfull(tt[3]) + '</td><td>' + dfull(tt[4]) + '</td><td>' + dfull(tt[5]) + '</td><td>' + chip(tt[5] - tt[3]) + '</td></tr></tbody></table>';
     $('trCoh').innerHTML = h;
+    var CS = hiCase ? hi : lo, mh = '<table><thead><tr><th>Group</th><th>Hit month</th><th>Sellers</th>', mm;
+    for (mm = 0; mm <= 12; mm++) mh += '<th>M' + mm + '</th>';
+    mh += '</tr></thead><tbody><tr class="mut"><td><b>TARGET</b></td><td></td><td></td>';
+    for (mm = 0; mm <= 12; mm++) mh += '<td><b style="color:var(--o)">' + Math.round(Tg(mm)).toLocaleString('en-US') + '</b>' + (mm >= 6 ? '<div class="sm">M5 held</div>' : '') + '</td>';
+    mh += '</tr>';
+    var byc = {}; list.forEach(function (a) { var kk = a.g + ':' + a.k; (byc[kk] = byc[kk] || []).push(a); });
+    M.ks.slice().sort(function (x, y) { var p = M.by[x], q = M.by[y]; return p.g === q.g ? (p.k < q.k ? -1 : 1) : (p.g < q.g ? 1 : -1); }).forEach(function (key) {
+      var r = M.by[key], ss = byc[key] || [], ac = age(r.k, 2026, 12);
+      mh += '<tr><td>' + (r.g === 'rev' ? 'Revenue' : '1k-5k') + '</td><td>' + r.k.slice(0, 4) + '-' + r.k.slice(4) + '</td><td>' + r.n + '</td>';
+      for (mm = 0; mm <= 12; mm++) {
+        var sm = 0, cn = 0; ss.forEach(function (a) { if (a.a[mm] != null) { sm += a.a[mm]; cn++; } });
+        if (mm <= ac && cn) { var av = sm / cn, tg2 = Tg(mm); mh += '<td style="color:' + (av >= tg2 ? '#4ad665' : '#f58a8b') + '">' + Math.round(av).toLocaleString('en-US') + '</td>'; }
+        else if (mm === ac + 1 && ac >= 0) mh += '<td style="color:var(--b);font-style:italic" title="Projected, Jan 2027">' + Math.round(CS.byk[key][6] / r.n).toLocaleString('en-US') + '</td>';
+        else if (mm === ac + 2 && ac >= 0) mh += '<td style="color:var(--b);font-style:italic" title="Projected, Feb 2027">' + Math.round(CS.byk[key][10] / r.n).toLocaleString('en-US') + '</td>';
+        else mh += '<td class="sm">·</td>';
+      }
+      mh += '</tr>';
+    });
+    $('trM').innerHTML = mh + '</tbody></table>';
     var FL = [['all', 'All', list.length], ['inc', 'Increase', cnt.inc], ['dec', 'Decrease', cnt.dec], ['lift', 'Lift to bar', cnt.lift], ['hold', 'Hold', cnt.hold], ['churn', 'Churn watch', cnt.churn], ['paused', 'Paused', cnt.paused]];
     $('trF').innerHTML = FL.map(function (z) { return '<button class="chip" data-f="' + z[0] + '" aria-pressed="' + (flt === z[0]) + '">' + z[1] + ' ' + z[2] + '</button>'; }).join('') + (coh ? '<button class="chip" data-x="1" aria-pressed="true">Cohort ' + esc(coh.split(':')[1].slice(0, 4) + '-' + coh.split(':')[1].slice(4)) + ' ✕</button>' : '');
     var L = accList(); LAST = L;
