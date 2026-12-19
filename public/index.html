@@ -2302,6 +2302,11 @@ setInterval(load, 15 * 60 * 1000);
     <div class="sech"><div><h3 id="mxYTitle">Yesterday</h3><div class="mxsub" id="mxYSub"></div></div></div>
     <div class="grid" id="mxKpi"></div>
   </div>
+  <div class="sec">
+    <div class="sech"><div><h3 id="mx7Title">Last 7 days vs previous 7 days</h3><div class="mxsub" id="mx7Sub"></div></div></div>
+    <div class="mxsub" id="mx7Sum" style="margin:-4px 0 10px;font-size:13px"></div>
+    <div class="grid" id="mx7"></div>
+  </div>
   <div class="sec" id="mxTgtSec">
     <div class="sech"><div><h3>ARR vs your base-case target</h3><div class="mxsub" id="mxTgtSub"></div></div></div>
     <div class="grid" id="mxTgtCards"></div>
@@ -2489,6 +2494,27 @@ setInterval(load, 15 * 60 * 1000);
     $('mxKpi').innerHTML = KPI.map(function (k) {
       var m = M[k], a = m.get(y), b = m.get(p), series = DY.slice(Math.max(0, n - 14)).map(m.get);
       return '<button class="card" data-m="' + k + '" aria-pressed="' + (metric === k) + '"><div class="lbl"><span>' + m.n + '</span><span style="color:var(--b)">History ›</span></div><div class="big">' + FMT[m.f](a) + '</div><div class="prev">Day before ' + FMT[m.f](b) + '</div>' + deltaChip(k, a, b) + spark(series, cl[k]) + '</button>';
+    }).join('');
+  }
+  // Last 7 complete days vs the 7 days before them (days 8 to 14 back). Spends and orders are totals; ARR is the average of the daily ARR.
+  function render7() {
+    var n = DY.length, host = $('mx7'); if (!host) return;
+    if (n < 14) { host.innerHTML = ''; $('mx7Sub').textContent = 'Needs 14 days of history.'; $('mx7Sum').textContent = ''; return; }
+    var a = DY.slice(n - 7), b = DY.slice(n - 14, n - 7);
+    function sum(rows, f) { return rows.reduce(function (t, r) { return t + (Number(f(r)) || 0); }, 0); }
+    var sa = sum(a, M.spend.get), sb = sum(b, M.spend.get), aa = sum(a, M.arr.get) / 7, ab = sum(b, M.arr.get) / 7, oa = sum(a, M.orders.get), ob = sum(b, M.orders.get);
+    var items = [
+      ['spend', 'Spends · 7-day total', sa, sb, 'inr', C.b], ['arr', 'ARR · 7-day average', aa, ab, 'inr', C.a],
+      ['orders', 'Orders · 7-day total', oa, ob, 'num', C.v], ['mult', 'ARR ÷ spends', sa ? (aa * 7) / sa : null, sb ? (ab * 7) / sb : null, 'x', C.a]
+    ];
+    $('mx7Title').textContent = 'Last 7 days vs previous 7 days';
+    $('mx7Sub').textContent = dlab(a[0].d) + ' to ' + dlab(a[6].d) + ' vs ' + dlab(b[0].d) + ' to ' + dlab(b[6].d) + ' (the 14 days before today). ARR is the average of the daily ARR. Click a card for its history.';
+    function mv(v, up) { var x = Math.abs(v); return (v >= 0 ? 'up ' : 'down ') + '₹' + grp(x); }
+    var pct = function (v, base) { return base ? ' (' + (v >= 0 ? '+' : '−') + Math.abs(v / base * 100).toFixed(1) + '%)' : ''; };
+    $('mx7Sum').innerHTML = '<b>Spends</b> ' + mv(sa - sb) + pct(sa - sb, sb) + ' · <b>ARR</b> ' + mv(aa - ab) + pct(aa - ab, ab) + ' vs the previous 7 days.';
+    host.innerHTML = items.map(function (k) {
+      var key = k[0], series = DY.slice(n - 14).map(M[key].get);
+      return '<button class="card" data-m="' + key + '" aria-pressed="' + (metric === key) + '"><div class="lbl"><span>' + k[1] + '</span><span style="color:var(--b)">History ›</span></div><div class="big">' + FMT[k[4]](k[2]) + '</div><div class="prev">Previous 7 days ' + FMT[k[4]](k[3]) + '</div>' + deltaChip(key, k[2], k[3]) + spark(series, k[5]) + '</button>';
     }).join('');
   }
   function renderQ() {
@@ -2726,7 +2752,7 @@ setInterval(load, 15 * 60 * 1000);
     var last = DY.length ? DY[DY.length - 1] : null;
     var asof = [H && H.generated_at, R && R.generated_at].filter(Boolean).sort().pop();
     $('mxAsof').textContent = asof ? 'Updated ' + new Date(asof).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }) + ' IST · ' + (last ? grp(last.assigned) : 0) + ' accounts in view' : '';
-    renderKpi(); renderTarget(); renderQ(); renderDetail(); renderBH(); renderGm(); renderCmp();
+    renderKpi(); render7(); renderTarget(); renderQ(); renderDetail(); renderBH(); renderGm(); renderCmp();
     $('mxNote').innerHTML = 'Spends and ARR come from the day-wise ARR table (spends are Meta + Google, ARR is overall). Orders use the Scaling Opportunity filter (no invalid or unshipped orders). Budget is the Meta campaign and ad set daily budgets, the last hourly snapshot of each day. Weekly S/GMV = spend ÷ GMV, RTO = RTOs ÷ (RTOs + delivered), AOV = GMV ÷ shipped orders, cancellation = cancelled ÷ placed orders, logistics = logistics spend ÷ shipped orders. This view always covers both groups; use the buttons at the top right to look at one.';
   }
   function load() {
@@ -2753,7 +2779,7 @@ setInterval(load, 15 * 60 * 1000);
   tabs.forEach(function (id) { var b = $(id); if (b) b.addEventListener('click', hide); });
   $('mxSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; seg = b.dataset.s; Array.prototype.forEach.call($('mxSeg').children, function (x) { x.setAttribute('aria-pressed', String(x === b)); }); renderAll(); });
   function pick(e) { var c = e.target.closest('.card'); if (!c) return; metric = c.dataset.m; var m = M[metric]; range = m.g === 'd' ? 30 : 12; renderKpi(); renderQ(); renderDetail(); renderCmp(); $('mxDTitle').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
-  $('mxKpi').addEventListener('click', pick); $('mxQ').addEventListener('click', pick);
+  $('mxKpi').addEventListener('click', pick); $('mxQ').addEventListener('click', pick); if ($('mx7')) $('mx7').addEventListener('click', pick);
   $('mxRange').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; range = +b.dataset.r; renderDetail(); });
   $('mxMode').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; cmpMode = b.dataset.m; cmpA = cmpB = null; Array.prototype.forEach.call($('mxMode').children, function (x) { x.setAttribute('aria-pressed', String(x === b)); }); renderCmp(); });
   $('mxA').onchange = function (e) { cmpA = e.target.value; renderCmp(); }; $('mxB').onchange = function (e) { cmpB = e.target.value; renderCmp(); };
