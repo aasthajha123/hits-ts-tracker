@@ -653,6 +653,30 @@ export default async function handler(req, res) {
       console.error(cErr);
       cohInfo = { error: String(cErr.message || cErr) };
     }
+    // Moved-from-Revenue ARR cohorts (Trajectory tab): same logic as card 11020 but for the accounts in sql/revenue_sellers.tsv, cohort = first HIT month. Own try/catch, database 6, full runs only.
+    let rcInfo = null;
+    try {
+      if (fast) throw new Error('skipped (fast run)');
+      const rRows = await runQuery(headers, sqlRaw('revcohort.sql').replace('__IDS__', idLit(idsIn('revenue_sellers.tsv'))), Number(process.env.METABASE_MGMT_DB_ID || 6));
+      const MSr = Array.from({ length: 13 }, (_, i) => i);
+      const gmap = {};
+      revText().split('\n').forEach((l) => { const c = l.replace(/\r$/, '').split('\t'); if (/^[0-9a-f]{24}$/.test((c[0] || '').trim())) gmap[c[0].trim()] = { gl: c[2] || '', gm: c[3] || '' }; });
+      const rcs = { generated_at: new Date().toISOString(), latest: rRows.length ? rRows[0].latest : null,
+        cohorts: rRows.map((r) => ({ k: r.hit_year_month, n: r.seller_count, m: MSr.map((i) => r['m' + i]) })),
+        sellers: rRows.flatMap((r) => JSON.parse(r.sellers).map((x) => ({ i: x.i, n: x.n, k: r.hit_year_month, a: MSr.map((i) => x['a' + i]), o: x.o, g: x.g, c: x.c, gl: (gmap[x.i] || {}).gl || '', gm: (gmap[x.i] || {}).gm || '' }))) };
+      fixGm(rcs.sellers, 'gl');
+      await put('ts-tracker/revcohort.json', JSON.stringify(rcs), {
+        access: 'public',
+        contentType: 'application/json',
+        addRandomSuffix: false,
+        allowOverwrite: true,
+        cacheControlMaxAge: 60,
+      });
+      rcInfo = { cohorts: rcs.cohorts.length, sellers: rcs.sellers.length, latest: rcs.latest };
+    } catch (rcErr) {
+      console.error(rcErr);
+      rcInfo = { error: String(rcErr.message || rcErr) };
+    }
     // NPS tracker (Seller Pulse, Metabase question 18504): own try/catch, runs on the database that holds poc_nps.
     let npsInfo = null;
     try {
@@ -684,7 +708,7 @@ export default async function handler(req, res) {
       console.error(nErr);
       npsInfo = { error: String(nErr.message || nErr) };
     }
-    emitLine({ summary: { ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, scaling: scInfo, flagging: flInfo, standup: suInfo, standup_r: surInfo, lastspend: lsInfo, scaleup: upInfo, nov: novInfo, retention: retInfo, standupg: sugInfo, macro: macroInfo, cohort_arr: carrInfo, diwali: dpInfo, diwali2: dpInfo2, nps: npsInfo, url: blob.url } });
+    emitLine({ summary: { ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, revcohort: rcInfo, scaling: scInfo, flagging: flInfo, standup: suInfo, standup_r: surInfo, lastspend: lsInfo, scaleup: upInfo, nov: novInfo, retention: retInfo, standupg: sugInfo, macro: macroInfo, cohort_arr: carrInfo, diwali: dpInfo, diwali2: dpInfo2, nps: npsInfo, url: blob.url } });
     return res.end();
   } catch (err) {
     console.error(err);
