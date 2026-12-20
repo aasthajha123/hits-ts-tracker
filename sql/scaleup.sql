@@ -107,7 +107,20 @@ arr AS (
   WHERE date = DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY)
   GROUP BY 1
 ),
+-- o1 / ot / om = unique orders (same filter as the Macro view) created yesterday, today so far, and yesterday up to the same hour as today's latest spend snapshot (hs).
 -- S/GMV: Meta spend (pre-tax, fb_marketing_insights) divided by order GMV (nushop.orderitems, the same definition as the Management board / question 10773) over the last 3 and 7 complete days (today excluded). Breakeven S/GMV = analytics.fb_seller_breakeven.breakeven_0_perc; the 84.75 default (no cost data) and zeros are treated as missing.
+ordd AS (
+  SELECT CAST(oi.seller_id AS STRING) seller_id,
+    COUNT(DISTINCT IF(DATE(oi.createdat, 'Asia/Kolkata') = DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY), oi.order_id, NULL)) o1,
+    COUNT(DISTINCT IF(DATE(oi.createdat, 'Asia/Kolkata') = CURRENT_DATE('Asia/Kolkata') AND EXTRACT(HOUR FROM DATETIME(oi.createdat, 'Asia/Kolkata')) <= hcut.c, oi.order_id, NULL)) ot,
+    COUNT(DISTINCT IF(DATE(oi.createdat, 'Asia/Kolkata') = DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY) AND EXTRACT(HOUR FROM DATETIME(oi.createdat, 'Asia/Kolkata')) <= hcut.c, oi.order_id, NULL)) om
+  FROM `nushop.orderitems` oi JOIN ids ON ids.sid = CAST(oi.seller_id AS STRING) CROSS JOIN hcut
+  WHERE oi.createdat >= TIMESTAMP(DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 2 DAY))
+    AND oi.seller_last_status NOT IN ('initiated', 'enqueued', 'invalid')
+    AND oi.awb_no != 'None'
+    AND oi.in_house_status != 'awb_expired'
+  GROUP BY 1
+),
 gmvd AS (
   SELECT CAST(oi.seller_id AS STRING) seller_id,
     SUM(IF(DATE(oi.createdat, 'Asia/Kolkata') >= DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 3 DAY), oi.selling_price * oi.quantity + oi.cod_charge + oi.delivery_fees - oi.total_discount, 0)) g3,
@@ -132,6 +145,7 @@ SELECT b.seller_id, TRIM(s.display_name) name, b.gl, b.gm, b.src,
   CAST(ROUND(IFNULL(y.sp, 0)) AS INT64) ys,
   CAST(ROUND(IFNULL(y.sp2, 0)) AS INT64) ys2,
   CAST(ROUND(IFNULL(y.tsp, 0)) AS INT64) tsp,
+  IFNULL(od.o1, 0) o1, IFNULL(od.ot, 0) ot, IFNULL(od.om, 0) om,
   CAST(ROUND(bd.budget) AS INT64) yb,
   CAST(ROUND(IFNULL(sm.sp_same, 0)) AS INT64) ysm,
   ROUND(100 * SAFE_DIVIDE(y.sp3, g.g3), 1) s3, ROUND(100 * SAFE_DIVIDE(y.sp7, g.g7), 1) s7, ROUND(bv.b0, 1) be,
@@ -148,5 +162,6 @@ LEFT JOIN byd bd ON bd.seller_id = b.seller_id
 LEFT JOIN ysm sm ON sm.seller_id = b.seller_id
 LEFT JOIN arr a ON a.seller_id = b.seller_id
 LEFT JOIN ysp y ON y.seller_id = b.seller_id
+LEFT JOIN ordd od ON od.seller_id = b.seller_id
 LEFT JOIN gmvd g ON g.seller_id = b.seller_id
 LEFT JOIN bev bv ON bv.seller_id = b.seller_id
