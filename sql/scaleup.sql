@@ -93,6 +93,7 @@ ysp AS (
   SELECT CAST(f.seller_id AS STRING) seller_id,
     SUM(IF(DATE(f.spend_date, 'Asia/Kolkata') = DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY), f.spend, 0)) sp,
     SUM(IF(DATE(f.spend_date, 'Asia/Kolkata') = CURRENT_DATE('Asia/Kolkata'), f.spend, 0)) tsp,
+    SUM(IF(DATE(f.spend_date, 'Asia/Kolkata') = DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 2 DAY), f.spend, 0)) sp2,
     SUM(IF(DATE(f.spend_date, 'Asia/Kolkata') BETWEEN DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 3 DAY) AND DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY), f.spend, 0)) sp3,
     SUM(IF(DATE(f.spend_date, 'Asia/Kolkata') BETWEEN DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 7 DAY) AND DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY), f.spend, 0)) sp7
   FROM `fb_marketings.fb_marketing_insights` f JOIN ids ON ids.sid = CAST(f.seller_id AS STRING)
@@ -129,6 +130,7 @@ SELECT b.seller_id, TRIM(s.display_name) name, b.gl, b.gm, b.src,
   CAST(ROUND(bn.budget) AS INT64) budget,
   CAST(ROUND(IFNULL(a.arr, 0)) AS INT64) arr,
   CAST(ROUND(IFNULL(y.sp, 0)) AS INT64) ys,
+  CAST(ROUND(IFNULL(y.sp2, 0)) AS INT64) ys2,
   CAST(ROUND(IFNULL(y.tsp, 0)) AS INT64) tsp,
   CAST(ROUND(bd.budget) AS INT64) yb,
   CAST(ROUND(IFNULL(sm.sp_same, 0)) AS INT64) ysm,
