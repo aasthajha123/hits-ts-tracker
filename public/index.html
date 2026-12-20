@@ -3634,6 +3634,8 @@ setInterval(load, 15 * 60 * 1000);
 #bvPane tr.tot td{font-weight:700;background:#f3f1ec;cursor:default}
 #bvPane .car{display:inline-block;width:14px;color:var(--muted)}
 #bvPane .tag{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--muted);margin-left:6px;background:#fff}
+#bvPane td.bp{color:#c2410c;font-weight:700}
+#bvPane .pill{display:inline-block;font-size:11px;font-weight:700;color:#9a3412;background:#ffedd5;border:1px solid #fdba74;border-radius:6px;padding:1px 6px;margin-left:4px}
 #bvPane .msg{padding:26px;text-align:center;color:var(--muted)}
 </style>
 <div class="top"><div><h2>Bucket view</h2><div class="sub" id="bvSub">Loading…</div></div>
@@ -3656,7 +3658,7 @@ setInterval(load, 15 * 60 * 1000);
   function labels() {
     var g = new Date(new Date(D.generated_at).getTime() + 19800000), y = new Date(g.getTime() - 86400000), d = new Date(g.getTime() - 2 * 86400000);
     var f = function (x) { return x.getUTCDate() + ' ' + MON[x.getUTCMonth()]; };
-    return { a: f(d), b: f(y), at: f(g) };
+    return { a: f(d), b: f(y), at: f(g), a2: 'yday same time' };
   }
   // Rules: drop = earlier day minus later day. Red = ₹5,000+ lost, or down 20%+ with at least ₹1,500 lost on a big enough base.
   function level(a, b, base) {
@@ -3665,15 +3667,21 @@ setInterval(load, 15 * 60 * 1000);
     if (d >= 1500) return 'minor';
     return '';
   }
+  // Pace: today's spend so far vs yesterday's spend at the same hour. Behind = 20%+ lower and the shortfall is at least minAbs.
+  function behind(sm, ts, minAbs) { return sm > 0 && (sm - ts) >= minAbs && ts < 0.8 * sm; }
+  function flagTxt(lv, bh) { var t = lv === 'major' ? 'Major drop' : lv === 'minor' ? 'Drop' : ''; return t + (bh ? (t ? ' · ' : '') + '<span class="pill" style="margin-left:0">Behind pace</span>' : ''); }
+  function paceTxt(sm, ts) { return sm > 0 ? Math.round(ts / sm * 100) + '%' : '–'; }
   function build() {
     var rows = D.rows.filter(function (r) { return r.ys2 != null && (seg === 'all' || r.src === seg) && r.gm && r.gm !== 'Anshika Satpathy'; });
-    var G = {}, T = { n: 0, a: 0, b: 0 };
+    var G = {}, T = { n: 0, a: 0, b: 0, bud: 0, ts: 0, sm: 0 };
     rows.forEach(function (r) {
       var a = r.ys2 || 0, b = r.ys || 0, gm = r.gm || 'Unassigned', gl = r.gl || 'Unassigned';
-      var g = G[gm] = G[gm] || { n: 0, a: 0, b: 0, L: {} };
-      var l = g.L[gl] = g.L[gl] || { n: 0, a: 0, b: 0, S: [] };
+      var g = G[gm] = G[gm] || { n: 0, a: 0, b: 0, bud: 0, ts: 0, sm: 0, L: {} };
+      var l = g.L[gl] = g.L[gl] || { n: 0, a: 0, b: 0, bud: 0, ts: 0, sm: 0, S: [] };
+      var bu = r.b || 0, ts = r.tsp || 0, sm = r.ysm || 0;
+      [g, l, T].forEach(function (x) { x.bud += bu; x.ts += ts; x.sm += sm; });
       g.n++; g.a += a; g.b += b; l.n++; l.a += a; l.b += b; T.n++; T.a += a; T.b += b;
-      if (b < a) l.S.push({ n: r.n, i: r.i, a: a, b: b, src: r.src, bud: r.b });
+      if (b < a || behind(sm, ts, 500)) l.S.push({ n: r.n, i: r.i, a: a, b: b, src: r.src, bud: bu, ts: ts, sm: sm });
     });
     return { G: G, T: T, rows: rows };
   }
@@ -3681,30 +3689,30 @@ setInterval(load, 15 * 60 * 1000);
     if (!D) return;
     if (!D.rows.some(function (r) { return r.ys2 != null; })) { $('bvTbl').innerHTML = '<div class="msg">The earlier-day spend is not in the data yet. It fills in after the next refresh.</div>'; $('bvSub').textContent = ''; $('bvCards').innerHTML = ''; return; }
     var L = labels(), B = build(), G = B.G, T = B.T;
-    $('bvSub').innerHTML = 'Meta spend ' + esc(L.a) + ' → ' + esc(L.b) + ' (full days). Click a GM to see its GLs, a GL to see the sellers whose spend dropped. <b style="color:#b3362b">Red</b> = dropped ₹5,000+ (or 20%+ with ₹1,500+ lost); amber = dropped ₹1,500+.';
+    $('bvSub').innerHTML = 'Meta spend ' + esc(L.a) + ' → ' + esc(L.b) + ' (full days). Click a GM to see its GLs, a GL to see the sellers whose spend dropped. <b style="color:#b3362b">Red</b> = dropped ₹5,000+ (or 20%+ with ₹1,500+ lost); amber = dropped ₹1,500+. <span class="pill" style="margin-left:0">Behind pace</span> = today\'s spend so far is 20%+ below yesterday at the same hour (₹5,000+ short for a GM, ₹2,000+ for a GL, ₹500+ for a seller).';
     var gms = Object.keys(G).sort(function (x, y) { return (G[y].a - G[y].b) - (G[x].a - G[x].b); });
-    var red = 0, drops = 0, lost = 0;
-    var h = '<table><thead><tr><th>GM / GL (GM)</th><th class="n">Accounts</th><th class="n">' + esc(L.a) + ' ₹</th><th class="n">' + esc(L.b) + ' ₹</th><th class="n">Drop ₹</th><th class="n">Drop %</th><th>Flag</th></tr></thead><tbody>';
+    var red = 0, drops = 0, lost = 0, behindN = 0;
+    var h = '<table><thead><tr><th>GM / GL (GM)</th><th class="n">Accounts</th><th class="n">' + esc(L.a) + ' ₹</th><th class="n">' + esc(L.b) + ' ₹</th><th class="n">Drop ₹</th><th class="n">Drop %</th><th class="n">Budget today ₹</th><th class="n">Spend today ₹</th><th class="n">vs ' + esc(L.a2) + '</th><th>Flag</th></tr></thead><tbody>';
     gms.forEach(function (gm) {
       var g = G[gm], d = g.a - g.b, p = g.a > 0 ? d / g.a * 100 : 0, lv = level(g.a, g.b, 20000), o = allOpen || openGm[gm];
       if (lv === 'major') red++;
-      h += '<tr class="gm ' + lv + '" data-gm="' + esc(gm) + '"><td><span class="car">' + (o ? '▾' : '▸') + '</span>' + esc(gm) + '</td><td class="n">' + g.n + '</td><td class="n">' + fmt(g.a) + '</td><td class="n">' + fmt(g.b) + '</td><td class="n">' + sg(-d) + '</td><td class="n">' + pc(-p) + '</td><td class="f">' + (lv === 'major' ? 'Major drop' : lv === 'minor' ? 'Drop' : '') + '</td></tr>';
+      h += '<tr class="gm ' + lv + '" data-gm="' + esc(gm) + '"><td><span class="car">' + (o ? '▾' : '▸') + '</span>' + esc(gm) + '</td><td class="n">' + g.n + '</td><td class="n">' + fmt(g.a) + '</td><td class="n">' + fmt(g.b) + '</td><td class="n">' + sg(-d) + '</td><td class="n">' + pc(-p) + '</td><td class="n">' + fmt(g.bud) + '</td><td class="n">' + fmt(g.ts) + '</td><td class="n' + (behind(g.sm, g.ts, 5000) ? ' bp' : '') + '">' + paceTxt(g.sm, g.ts) + '</td><td class="f">' + flagTxt(lv, behind(g.sm, g.ts, 5000)) + '</td></tr>';
       if (!o) return;
       var gls = Object.keys(g.L).sort(function (x, y) { return (g.L[y].a - g.L[y].b) - (g.L[x].a - g.L[x].b); });
       gls.forEach(function (gl) {
         var l = g.L[gl], dl = l.a - l.b, pl = l.a > 0 ? dl / l.a * 100 : 0, ll = level(l.a, l.b, 5000), key = gm + '||' + gl, oo = allOpen || openGl[key];
-        h += '<tr class="gl ' + ll + '" data-k="' + esc(key) + '"><td><span class="car">' + (l.S.length ? (oo ? '▾' : '▸') : '') + '</span>' + esc(gl) + ' (' + esc(gm) + ')</td><td class="n">' + l.n + '</td><td class="n">' + fmt(l.a) + '</td><td class="n">' + fmt(l.b) + '</td><td class="n">' + sg(-dl) + '</td><td class="n">' + pc(-pl) + '</td><td class="f">' + (ll === 'major' ? 'Major drop' : ll === 'minor' ? 'Drop' : '') + '</td></tr>';
+        h += '<tr class="gl ' + ll + '" data-k="' + esc(key) + '"><td><span class="car">' + (l.S.length ? (oo ? '▾' : '▸') : '') + '</span>' + esc(gl) + ' (' + esc(gm) + ')</td><td class="n">' + l.n + '</td><td class="n">' + fmt(l.a) + '</td><td class="n">' + fmt(l.b) + '</td><td class="n">' + sg(-dl) + '</td><td class="n">' + pc(-pl) + '</td><td class="n">' + fmt(l.bud) + '</td><td class="n">' + fmt(l.ts) + '</td><td class="n' + (behind(l.sm, l.ts, 2000) ? ' bp' : '') + '">' + paceTxt(l.sm, l.ts) + '</td><td class="f">' + flagTxt(ll, behind(l.sm, l.ts, 2000)) + '</td></tr>';
         if (!oo) return;
         l.S.sort(function (x, y) { return (y.a - y.b) - (x.a - x.b); }).forEach(function (s) {
           var ds = s.a - s.b, ps = s.a > 0 ? ds / s.a * 100 : 0, sl = (ds >= 1500 && ps >= 20) ? 'major' : '';
-          h += '<tr class="sl ' + sl + '"><td>' + esc(s.n || s.i) + '<span class="tag">' + (s.src === 'revenue' ? 'Revenue' : '1k-5k') + '</span></td><td class="n">' + (s.bud != null ? 'bud ' + fmt(s.bud) : '') + '</td><td class="n">' + fmt(s.a) + '</td><td class="n">' + fmt(s.b) + '</td><td class="n">' + sg(-ds) + '</td><td class="n">' + pc(-ps) + '</td><td class="f">' + esc(gl) + '</td></tr>';
+          h += '<tr class="sl ' + sl + '"><td>' + esc(s.n || s.i) + '<span class="tag">' + (s.src === 'revenue' ? 'Revenue' : '1k-5k') + '</span></td><td class="n">' + (s.sm ? '' : '') + '</td><td class="n">' + fmt(s.a) + '</td><td class="n">' + fmt(s.b) + '</td><td class="n">' + sg(-ds) + '</td><td class="n">' + pc(-ps) + '</td><td class="n">' + fmt(s.bud) + '</td><td class="n">' + fmt(s.ts) + '</td><td class="n' + (behind(s.sm, s.ts, 500) ? ' bp' : '') + '">' + paceTxt(s.sm, s.ts) + '</td><td class="f">' + esc(gl) + (behind(s.sm, s.ts, 500) ? '<span class="pill">Behind pace</span>' : '') + '</td></tr>';
         });
       });
     });
     var dT = T.a - T.b;
-    h += '<tr class="tot"><td>Total</td><td class="n">' + T.n + '</td><td class="n">' + fmt(T.a) + '</td><td class="n">' + fmt(T.b) + '</td><td class="n">' + sg(-dT) + '</td><td class="n">' + pc(T.a > 0 ? -dT / T.a * 100 : 0) + '</td><td></td></tr></tbody></table>';
-    B.rows.forEach(function (r) { if ((r.ys || 0) < (r.ys2 || 0)) { drops++; lost += (r.ys2 || 0) - (r.ys || 0); } });
-    $('bvCards').innerHTML = '<div class="card"><span>Total spend ' + esc(L.a) + '</span><b>₹' + fmt(T.a) + '</b></div><div class="card"><span>Total spend ' + esc(L.b) + '</span><b>₹' + fmt(T.b) + '</b></div><div class="card"><span>Net change</span><b style="color:' + (dT > 0 ? '#b3362b' : '#2f7d4f') + '">' + sg(-dT) + '</b></div><div class="card"><span>GMs in red</span><b>' + red + ' of ' + gms.length + '</b></div><div class="card"><span>Sellers whose spend dropped</span><b>' + drops + '</b></div>';
+    h += '<tr class="tot"><td>Total</td><td class="n">' + T.n + '</td><td class="n">' + fmt(T.a) + '</td><td class="n">' + fmt(T.b) + '</td><td class="n">' + sg(-dT) + '</td><td class="n">' + pc(T.a > 0 ? -dT / T.a * 100 : 0) + '</td><td class="n">' + fmt(T.bud) + '</td><td class="n">' + fmt(T.ts) + '</td><td class="n">' + paceTxt(T.sm, T.ts) + '</td><td></td></tr></tbody></table>';
+    B.rows.forEach(function (r) { if ((r.ys || 0) < (r.ys2 || 0)) { drops++; lost += (r.ys2 || 0) - (r.ys || 0); } if (behind(r.ysm || 0, r.tsp || 0, 500)) behindN++; });
+    $('bvCards').innerHTML = '<div class="card"><span>Total spend ' + esc(L.a) + '</span><b>₹' + fmt(T.a) + '</b></div><div class="card"><span>Total spend ' + esc(L.b) + '</span><b>₹' + fmt(T.b) + '</b></div><div class="card"><span>Net change</span><b style="color:' + (dT > 0 ? '#b3362b' : '#2f7d4f') + '">' + sg(-dT) + '</b></div><div class="card"><span>Budget today</span><b>₹' + fmt(T.bud) + '</b></div><div class="card"><span>Spend today so far (' + esc(String(D.hs == null ? '' : D.hs)) + ':00 IST)</span><b>₹' + fmt(T.ts) + '</b></div><div class="card"><span>Pace vs same time yesterday</span><b style="color:' + (behind(T.sm, T.ts, 1) ? '#c2410c' : '#2f7d4f') + '">' + paceTxt(T.sm, T.ts) + '</b></div><div class="card"><span>GMs in red</span><b>' + red + ' of ' + gms.length + '</b></div><div class="card"><span>Sellers whose spend dropped</span><b>' + drops + '</b></div><div class="card"><span>Sellers behind pace</span><b>' + behindN + '</b></div>';
     $('bvTbl').innerHTML = h;
     $('bvNote').textContent = 'Source: Scaleup data (Meta spend, pre-tax). Hypercare accounts are not in this list. Updated ' + new Date(D.generated_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' IST.';
   }
@@ -3713,11 +3721,11 @@ setInterval(load, 15 * 60 * 1000);
     fetch('/data/scaleup.json?x=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('No data yet (' + r.status + ')'); return r.json(); }).then(function (d) { D = d; busy = false; render(); }).catch(function (e) { busy = false; $('bvTbl').innerHTML = '<div class="msg">' + esc(e.message || e) + '</div>'; });
   }
   function csv() {
-    if (!D) return; var L = labels(), B = build(), out = [['GM', 'GL', 'Seller', 'Seller ID', 'Bucket', 'Spend ' + L.a, 'Spend ' + L.b, 'Drop', 'Drop %']];
-    B.rows.forEach(function (r) { var a = r.ys2 || 0, b = r.ys || 0; if (b < a) out.push([r.gm, r.gl, r.n, r.i, r.src === 'revenue' ? 'Moved from Revenue' : '1k-5k HITS', a, b, a - b, a > 0 ? ((a - b) / a * 100).toFixed(1) : '']); });
+    if (!D) return; var L = labels(), B = build(), out = [['GM', 'GL', 'Seller', 'Seller ID', 'Bucket', 'Spend ' + L.a, 'Spend ' + L.b, 'Drop', 'Drop %', 'Budget today', 'Spend today so far', 'Yesterday same time', 'Pace %', 'Behind pace']];
+    B.rows.forEach(function (r) { var a = r.ys2 || 0, b = r.ys || 0, sm = r.ysm || 0, ts = r.tsp || 0, bh = behind(sm, ts, 500); if (b < a || bh) out.push([r.gm, r.gl, r.n, r.i, r.src === 'revenue' ? 'Moved from Revenue' : '1k-5k HITS', a, b, a - b, a > 0 ? ((a - b) / a * 100).toFixed(1) : '', r.b || 0, ts, sm, sm > 0 ? Math.round(ts / sm * 100) : '', bh ? 'Yes' : '']); });
     out.sort(function (x, y) { return x === out[0] ? -1 : y === out[0] ? 1 : y[7] - x[7]; });
     var s = out.map(function (r) { return r.map(function (c) { c = String(c == null ? '' : c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(','); }).join('\n');
-    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([s], { type: 'text/csv' })); a.download = 'bucket_view_spend_drop_sellers.csv'; a.click();
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([s], { type: 'text/csv' })); a.download = 'bucket_view_sellers.csv'; a.click();
   }
   function show() {
     Array.prototype.forEach.call(document.querySelectorAll('[id$="Pane"]'), function (p) { if (p !== pane) p.hidden = true; });
