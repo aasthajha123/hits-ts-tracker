@@ -107,8 +107,18 @@ arr AS (
   WHERE date = DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY)
   GROUP BY 1
 ),
+-- th / h7 / f7 = Meta spend (hourly table) today through the last complete hour, the previous 7 full days through that same hour, and those 7 days in full; the Bucket view uses them to predict today's closing spend.
 -- o1 / ot / om = unique orders (same filter as the Macro view) created yesterday, today so far, and yesterday up to the same hour as today's latest spend snapshot (hs).
 -- S/GMV: Meta spend (pre-tax, fb_marketing_insights) divided by order GMV (nushop.orderitems, the same definition as the Management board / question 10773) over the last 3 and 7 complete days (today excluded). Breakeven S/GMV = analytics.fb_seller_breakeven.breakeven_0_perc; the 84.75 default (no cost data) and zeros are treated as missing.
+hp AS (
+  SELECT CAST(h.seller_id AS STRING) seller_id,
+    SUM(IF(DATE(h.spend_date) = CURRENT_DATE('Asia/Kolkata') AND CAST(SUBSTR(h.hourly_stats_aggregated_by_audience_time_zone, 1, 2) AS INT64) < hcut.c, h.spend, 0)) th,
+    SUM(IF(DATE(h.spend_date) < CURRENT_DATE('Asia/Kolkata') AND CAST(SUBSTR(h.hourly_stats_aggregated_by_audience_time_zone, 1, 2) AS INT64) < hcut.c, h.spend, 0)) h7,
+    SUM(IF(DATE(h.spend_date) < CURRENT_DATE('Asia/Kolkata'), h.spend, 0)) f7
+  FROM `fb_marketings.hourly_fb_marketing_spends` h JOIN ids ON ids.sid = CAST(h.seller_id AS STRING) CROSS JOIN hcut
+  WHERE h.spend_date >= TIMESTAMP(DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 7 DAY))
+  GROUP BY 1
+),
 ordd AS (
   SELECT CAST(oi.seller_id AS STRING) seller_id,
     COUNT(DISTINCT IF(DATE(oi.createdat, 'Asia/Kolkata') = DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY), oi.order_id, NULL)) o1,
@@ -145,6 +155,7 @@ SELECT b.seller_id, TRIM(s.display_name) name, b.gl, b.gm, b.src,
   CAST(ROUND(IFNULL(y.sp, 0)) AS INT64) ys,
   CAST(ROUND(IFNULL(y.sp2, 0)) AS INT64) ys2,
   CAST(ROUND(IFNULL(y.tsp, 0)) AS INT64) tsp,
+  CAST(ROUND(IFNULL(hp.th, 0)) AS INT64) th, CAST(ROUND(IFNULL(hp.h7, 0)) AS INT64) h7, CAST(ROUND(IFNULL(hp.f7, 0)) AS INT64) f7,
   IFNULL(od.o1, 0) o1, IFNULL(od.ot, 0) ot, IFNULL(od.om, 0) om,
   CAST(ROUND(bd.budget) AS INT64) yb,
   CAST(ROUND(IFNULL(sm.sp_same, 0)) AS INT64) ysm,
@@ -162,6 +173,7 @@ LEFT JOIN byd bd ON bd.seller_id = b.seller_id
 LEFT JOIN ysm sm ON sm.seller_id = b.seller_id
 LEFT JOIN arr a ON a.seller_id = b.seller_id
 LEFT JOIN ysp y ON y.seller_id = b.seller_id
+LEFT JOIN hp ON hp.seller_id = b.seller_id
 LEFT JOIN ordd od ON od.seller_id = b.seller_id
 LEFT JOIN gmvd g ON g.seller_id = b.seller_id
 LEFT JOIN bev bv ON bv.seller_id = b.seller_id
