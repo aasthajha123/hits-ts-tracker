@@ -114,7 +114,9 @@ hp AS (
   SELECT CAST(h.seller_id AS STRING) seller_id,
     SUM(IF(DATE(h.spend_date) = CURRENT_DATE('Asia/Kolkata') AND CAST(SUBSTR(h.hourly_stats_aggregated_by_audience_time_zone, 1, 2) AS INT64) < hcut.c, h.spend, 0)) th,
     SUM(IF(DATE(h.spend_date) < CURRENT_DATE('Asia/Kolkata') AND CAST(SUBSTR(h.hourly_stats_aggregated_by_audience_time_zone, 1, 2) AS INT64) < hcut.c, h.spend, 0)) h7,
-    SUM(IF(DATE(h.spend_date) < CURRENT_DATE('Asia/Kolkata'), h.spend, 0)) f7
+    SUM(IF(DATE(h.spend_date) < CURRENT_DATE('Asia/Kolkata'), h.spend, 0)) f7,
+    SUM(IF(DATE(h.spend_date) = DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 7 DAY) AND CAST(SUBSTR(h.hourly_stats_aggregated_by_audience_time_zone, 1, 2) AS INT64) < hcut.c, h.spend, 0)) hw,
+    SUM(IF(DATE(h.spend_date) = DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 7 DAY), h.spend, 0)) fw
   FROM `fb_marketings.hourly_fb_marketing_spends` h JOIN ids ON ids.sid = CAST(h.seller_id AS STRING) CROSS JOIN hcut
   WHERE h.spend_date >= TIMESTAMP(DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 7 DAY))
   GROUP BY 1
@@ -155,7 +157,7 @@ SELECT b.seller_id, TRIM(s.display_name) name, b.gl, b.gm, b.src,
   CAST(ROUND(IFNULL(y.sp, 0)) AS INT64) ys,
   CAST(ROUND(IFNULL(y.sp2, 0)) AS INT64) ys2,
   CAST(ROUND(IFNULL(y.tsp, 0)) AS INT64) tsp,
-  CAST(ROUND(IFNULL(hp.th, 0)) AS INT64) th, CAST(ROUND(IFNULL(hp.h7, 0)) AS INT64) h7, CAST(ROUND(IFNULL(hp.f7, 0)) AS INT64) f7,
+  CAST(ROUND(IFNULL(hp.th, 0)) AS INT64) th, CAST(ROUND(IFNULL(hp.h7, 0)) AS INT64) h7, CAST(ROUND(IFNULL(hp.f7, 0)) AS INT64) f7, CAST(ROUND(IFNULL(hp.hw, 0)) AS INT64) hw, CAST(ROUND(IFNULL(hp.fw, 0)) AS INT64) fw,
   IFNULL(od.o1, 0) o1, IFNULL(od.ot, 0) ot, IFNULL(od.om, 0) om,
   CAST(ROUND(bd.budget) AS INT64) yb,
   CAST(ROUND(IFNULL(sm.sp_same, 0)) AS INT64) ysm,
