@@ -5,6 +5,8 @@ on:
     - cron: "30 5,7,9,11,13 * * *"
     # Today only (20 Dec): extra hourly runs at 18:00, 20:00 and 21:00 IST so Bucket view refreshes every hour until 9 PM. The 19:00 IST run is the regular one. This date-specific line only fires on 20 Dec.
     - cron: "30 12,14,15 20 12 *"
+    # Today only (20 Dec): Bucket view refresh again at 20:30, 21:30 and 22:30 IST. This date-specific line only fires on 20 Dec.
+    - cron: "0 15,16,17 20 12 *"
   workflow_dispatch:
     inputs:
       full:
