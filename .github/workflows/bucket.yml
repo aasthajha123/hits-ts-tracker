@@ -1,0 +1,39 @@
+name: Refresh Bucket view
+on:
+  schedule:
+    # Bucket view only (it does not rebuild any other tab, so it uses very little Metabase data): 12:00, 14:00, 16:00, 18:00, 20:00 and 21:00 IST. The regular runs at 11:00, 13:00, 15:00, 17:00 and 19:00 IST also refresh it, so it updates every hour from 11:00 to 21:00 IST.
+    - cron: "30 6,8,10,12,14,15 * * *"
+  workflow_dispatch:
+concurrency:
+  group: refresh-data
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  bucket:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Call refresh (Bucket view only)
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          code=$(curl --silent --show-error --max-time 320 -o out_b.ndjson -w "%{http_code}" -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/refresh?tier=bucket")
+          echo "HTTP $code"
+          if [ "$code" -ge 400 ]; then head -c 2500 out_b.ndjson; echo; exit 1; fi
+          python3 scripts/apply_refresh.py out_b.ndjson
+      - name: Publish the data
+        if: ${{ always() && hashFiles('scripts/apply_refresh.py') != '' }}
+        run: |
+          git config user.name "refresh-bot"
+          git config user.email "refresh-bot@users.noreply.github.com"
+          mkdir -p public/data sql/cache
+          git add public/data sql/cache
+          if git diff --cached --quiet; then echo "No data changes."; exit 0; fi
+          # Keep the repo small: replace the previous bot data commit instead of stacking a new one on it.
+          if [ "$(git log -1 --format=%an)" = "refresh-bot" ]; then git reset --soft HEAD~1; fi
+          git commit -m "Refresh data"
+          git push --force-with-lease origin HEAD:main
