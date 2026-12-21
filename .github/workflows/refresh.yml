@@ -3,8 +3,8 @@ on:
   schedule:
     # 11:00, 13:00, 15:00, 17:00 and 19:00 IST. The first run of the day (11:00 IST) refreshes everything, and the 15:00 IST run also refreshes the Google Standup; the other runs skip the slow-changing, heavy datasets (tier=fast) to save Metabase data. A manual run is light too unless you tick Full refresh.
     - cron: "30 5,7,9,11,13 * * *"
-    # Today only (20 Dec): extra hourly runs at 18:00, 20:00 and 21:00 IST so Bucket view refreshes every hour until 9 PM. The 19:00 IST run is the regular one. This date-specific line only fires on 20 Dec.
-    - cron: "30 12,14,15 20 12 *"
+    # Today only (21 Dec): extra runs at 12:00, 14:00, 16:00, 18:00, 20:00 and 21:00 IST so Bucket view refreshes every hour until 9 PM (the regular runs cover 11, 13, 15, 17 and 19). This date-specific line only fires on 21 Dec.
+    - cron: "30 6,8,10,12,14,15 21 12 *"
   workflow_dispatch:
     inputs:
       full:
