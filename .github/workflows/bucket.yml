@@ -4,6 +4,11 @@ on:
     # Bucket view only (it does not rebuild any other tab, so it uses very little Metabase data): 12:00, 14:00, 16:00, 18:00, 20:00 and 21:00 IST. The regular runs at 11:00, 13:00, 15:00, 17:00 and 19:00 IST also refresh it, so it updates every hour from 11:00 to 21:00 IST.
     - cron: "30 6,8,10,12,14,15 * * *"
   workflow_dispatch:
+    inputs:
+      peak:
+        description: "Also rebuild the Peak accounts data (peak spend per Moved from Revenue seller). Normally rebuilt by the 11:00 IST full run."
+        type: boolean
+        default: false
 concurrency:
   group: refresh-data
   cancel-in-progress: false
@@ -20,8 +25,11 @@ jobs:
         env:
           APP_URL: ${{ secrets.APP_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          PEAK_RUN: ${{ inputs.peak }}
         run: |
-          code=$(curl --silent --show-error --max-time 320 -o out_b.ndjson -w "%{http_code}" -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/refresh?tier=bucket")
+          Q="tier=bucket"
+          if [ "$PEAK_RUN" = "true" ]; then Q="tier=bucket&peak=1"; fi
+          code=$(curl --silent --show-error --max-time 320 -o out_b.ndjson -w "%{http_code}" -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/refresh?$Q")
           echo "HTTP $code"
           if [ "$code" -ge 400 ]; then head -c 2500 out_b.ndjson; echo; exit 1; fi
           python3 scripts/apply_refresh.py out_b.ndjson
