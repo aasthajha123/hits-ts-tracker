@@ -278,6 +278,17 @@ async function bucketRefresh(headers) {
   return upInfo;
 }
 
+// Peak accounts tab: the highest single-day Meta spend ever reached by each Moved from Revenue seller (sql/peak.sql). Runs in the full refresh, or on demand with peak=1 on the Bucket-only run.
+async function peakRefresh(headers) {
+  let info = null;
+  try {
+    const rows = await runQuery(headers, sql('peak.sql').replace('__IDS__', idLit(idsIn('revenue_sellers.tsv'))));
+    await put('ts-tracker/peak.json', JSON.stringify({ generated_at: new Date().toISOString(), rows: rows.map((r) => ({ i: String(r.seller_id), pk: Number(r.pk) || 0, pd: r.pd ? String(r.pd) : null })) }), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
+    info = { sellers: rows.length };
+  } catch (pkErr) { console.error(pkErr); info = { error: String(pkErr.message || pkErr).replace(/\s+/g, ' ').slice(0, 900) }; }
+  return info;
+}
+
 export default async function handler(req, res) {
   const secret = process.env.CRON_SECRET;
   if (!secret || req.headers.authorization !== `Bearer ${secret}`) {
@@ -295,7 +306,7 @@ export default async function handler(req, res) {
   try {
     const headers = await authHeaders();
     await loadDynamicRevenue(headers);
-    if (req.query && req.query.tier === 'bucket') { emitLine({ summary: { ok: true, bucket: await bucketRefresh(headers) } }); return res.end(); }
+    if (req.query && req.query.tier === 'bucket') { const bk = await bucketRefresh(headers); const pkb = req.query.peak === '1' ? await peakRefresh(headers) : 'not requested'; emitLine({ summary: { ok: true, bucket: bk, peak: pkb } }); return res.end(); }
     // Fast runs (tier=fast) skip the slow-changing, heavy datasets; the first run of the day does everything.
     const fast = !!(req.query && req.query.tier === 'fast');
     if (req.query && req.query.part === 'r') { emitLine({ summary: { ok: true, revenue: await refreshRevenue(headers, fast, !!(req.query && req.query.macro === '1')) } }); return res.end(); }
@@ -473,6 +484,7 @@ export default async function handler(req, res) {
     } catch (lsErr) { console.error(lsErr); lsInfo = { error: String(lsErr.message || lsErr).replace(/\s+/g, ' ').slice(0, 900) }; }
 
     let upInfo = await bucketRefresh(headers);
+    const pkInfo = fast ? { skipped: 'fast run' } : await peakRefresh(headers);
 
     // Nov HITS cohort (Scaleup tab, "Nov HITS" section): sellers whose first HIT month is Nov 2026 (team HITS, no good-seller tag), with budget, 15-day average spend and ARR, P&L of the last two weeks and S/GMV over 7 days, 3 days and today. Own try/catch; runs on every refresh like Scaleup.
     let novInfo = null;
@@ -717,7 +729,7 @@ export default async function handler(req, res) {
       console.error(nErr);
       npsInfo = { error: String(nErr.message || nErr) };
     }
-    emitLine({ summary: { ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, revcohort: rcInfo, scaling: scInfo, flagging: flInfo, standup: suInfo, standup_r: surInfo, lastspend: lsInfo, scaleup: upInfo, nov: novInfo, retention: retInfo, standupg: sugInfo, macro: macroInfo, cohort_arr: carrInfo, diwali: dpInfo, diwali2: dpInfo2, nps: npsInfo, url: blob.url } });
+    emitLine({ summary: { ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, revcohort: rcInfo, peak: pkInfo, scaling: scInfo, flagging: flInfo, standup: suInfo, standup_r: surInfo, lastspend: lsInfo, scaleup: upInfo, nov: novInfo, retention: retInfo, standupg: sugInfo, macro: macroInfo, cohort_arr: carrInfo, diwali: dpInfo, diwali2: dpInfo2, nps: npsInfo, url: blob.url } });
     return res.end();
   } catch (err) {
     console.error(err);
