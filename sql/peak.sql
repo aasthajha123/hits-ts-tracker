@@ -1,4 +1,4 @@
--- Peak spend: the highest single-day Meta spend (pre-tax, IST, full days only) ever reached by each Moved from Revenue seller, and the day it happened. __IDS__ is replaced by api/refresh.js with the seller ids from sql/revenue_sellers.tsv. Used by the Peak accounts tab.
+-- Peak spend: the highest single-day Meta spend (pre-tax, IST, full days only) ever reached by each Moved from Revenue seller, and the day it happened. The seller id list in the query below is filled in by api/refresh.js from sql/revenue_sellers.tsv. Used by the Peak accounts tab.
 WITH ids AS (
   SELECT sid FROM UNNEST([__IDS__]) sid
 ),
