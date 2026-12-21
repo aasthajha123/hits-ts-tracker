@@ -257,6 +257,27 @@ async function refreshRevenue(headers, fast, macroOn) {
   return out;
 }
 
+// Bucket view: the Scaleup data (spend, budget, orders, P&L per seller). Also runs on its own with tier=bucket, so the hourly Bucket view refresh does not rebuild every other tab.
+async function bucketRefresh(headers) {
+    let upInfo = null;
+    try {
+      const rv2 = revText().split('\n').map((l) => l.replace(/\r$/, '').split('\t')).filter((a) => /^[0-9a-f]{24}$/.test((a[0] || '').trim()));
+      const lit2 = (s) => "'" + String(s || '').trim().replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
+      const rvRows2 = rv2.map((a) => '(' + lit2(a[0]) + ', ' + lit2(a[2]) + ', ' + lit2(a[3]) + ')').join(', ');
+      const upRaw = await runQuery(headers, sql('scaleup.sql').replace('__ROWS__', rvRows2));
+      const upRev = upRaw.filter((r) => r.src === 'revenue' && r.gm !== 'Anshika Satpathy');
+      const upStd = fixGm(upRaw.filter((r) => r.src === 'standup'), 'gl').filter((r) => r.gm !== 'Anshika Satpathy');
+      const nn = (x) => (x == null ? null : Number(x));
+      const mapUp = (r) => ({ i: r.seller_id, n: r.name, gl: r.gl, gm: r.gm, src: r.src, p1: nn(r.p1), p2: nn(r.p2), b: nn(r.budget), a: Number(r.arr) || 0, ys: nn(r.ys), ys2: nn(r.ys2), th: nn(r.th), h7: nn(r.h7), f7: nn(r.f7), hw: nn(r.hw), fw: nn(r.fw), o1: nn(r.o1), ot: nn(r.ot), om: nn(r.om), tsp: nn(r.tsp), yb: nn(r.yb), ysm: nn(r.ysm), s3: nn(r.s3), s7: nn(r.s7), be: nn(r.be) });
+      const upRows = upRev.concat(upStd).map(mapUp);
+      const hcRows = upRaw.filter((r) => r.src === 'revenue' && r.gm === 'Anshika Satpathy').concat(fixGm(upRaw.filter((r) => r.src === 'standup'), 'gl').filter((r) => r.gm === 'Anshika Satpathy')).map((r) => Object.assign(mapUp(r), { hc: 1 }));
+      await put('ts-tracker/scaleup_hc.json', JSON.stringify({ generated_at: new Date().toISOString(), hs: upRaw.length ? nn(upRaw[0].hs) : null, rows: hcRows }), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
+      await put('ts-tracker/scaleup.json', JSON.stringify({ generated_at: new Date().toISOString(), w1: upRaw.length ? Number(upRaw[0].w1) : null, w2: upRaw.length ? Number(upRaw[0].w2) : null, hs: upRaw.length ? nn(upRaw[0].hs) : null, bt: upRaw.length ? (upRaw[0].btime || null) : null, rows: upRows }), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
+      upInfo = { revenue: upRev.length, standup: upStd.length, with_pnl1: upRows.filter((r) => r.p1 != null).length, with_budget: upRows.filter((r) => r.b != null).length };
+    } catch (uErr2) { console.error(uErr2); upInfo = { error: String(uErr2.message || uErr2).replace(/\s+/g, ' ').slice(0, 900) }; }
+  return upInfo;
+}
+
 export default async function handler(req, res) {
   const secret = process.env.CRON_SECRET;
   if (!secret || req.headers.authorization !== `Bearer ${secret}`) {
@@ -274,6 +295,7 @@ export default async function handler(req, res) {
   try {
     const headers = await authHeaders();
     await loadDynamicRevenue(headers);
+    if (req.query && req.query.tier === 'bucket') { emitLine({ summary: { ok: true, bucket: await bucketRefresh(headers) } }); return res.end(); }
     // Fast runs (tier=fast) skip the slow-changing, heavy datasets; the first run of the day does everything.
     const fast = !!(req.query && req.query.tier === 'fast');
     if (req.query && req.query.part === 'r') { emitLine({ summary: { ok: true, revenue: await refreshRevenue(headers, fast, !!(req.query && req.query.macro === '1')) } }); return res.end(); }
@@ -450,23 +472,7 @@ export default async function handler(req, res) {
       lsInfo = { accounts: lsRows.length, paused15: lsRows.filter((r) => Number(r.paused_days) >= 15).length };
     } catch (lsErr) { console.error(lsErr); lsInfo = { error: String(lsErr.message || lsErr).replace(/\s+/g, ' ').slice(0, 900) }; }
 
-    // Scaleup: moved-from-Revenue accounts plus the HITS standup accounts without hypercare (GM Anshika Satpathy), with P&L of the last two ISO weeks, current budget and ARR. Own try/catch.
-    let upInfo = null;
-    try {
-      const rv2 = revText().split('\n').map((l) => l.replace(/\r$/, '').split('\t')).filter((a) => /^[0-9a-f]{24}$/.test((a[0] || '').trim()));
-      const lit2 = (s) => "'" + String(s || '').trim().replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
-      const rvRows2 = rv2.map((a) => '(' + lit2(a[0]) + ', ' + lit2(a[2]) + ', ' + lit2(a[3]) + ')').join(', ');
-      const upRaw = await runQuery(headers, sql('scaleup.sql').replace('__ROWS__', rvRows2));
-      const upRev = upRaw.filter((r) => r.src === 'revenue' && r.gm !== 'Anshika Satpathy');
-      const upStd = fixGm(upRaw.filter((r) => r.src === 'standup'), 'gl').filter((r) => r.gm !== 'Anshika Satpathy');
-      const nn = (x) => (x == null ? null : Number(x));
-      const mapUp = (r) => ({ i: r.seller_id, n: r.name, gl: r.gl, gm: r.gm, src: r.src, p1: nn(r.p1), p2: nn(r.p2), b: nn(r.budget), a: Number(r.arr) || 0, ys: nn(r.ys), ys2: nn(r.ys2), th: nn(r.th), h7: nn(r.h7), f7: nn(r.f7), hw: nn(r.hw), fw: nn(r.fw), o1: nn(r.o1), ot: nn(r.ot), om: nn(r.om), tsp: nn(r.tsp), yb: nn(r.yb), ysm: nn(r.ysm), s3: nn(r.s3), s7: nn(r.s7), be: nn(r.be) });
-      const upRows = upRev.concat(upStd).map(mapUp);
-      const hcRows = upRaw.filter((r) => r.src === 'revenue' && r.gm === 'Anshika Satpathy').concat(fixGm(upRaw.filter((r) => r.src === 'standup'), 'gl').filter((r) => r.gm === 'Anshika Satpathy')).map((r) => Object.assign(mapUp(r), { hc: 1 }));
-      await put('ts-tracker/scaleup_hc.json', JSON.stringify({ generated_at: new Date().toISOString(), hs: upRaw.length ? nn(upRaw[0].hs) : null, rows: hcRows }), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
-      await put('ts-tracker/scaleup.json', JSON.stringify({ generated_at: new Date().toISOString(), w1: upRaw.length ? Number(upRaw[0].w1) : null, w2: upRaw.length ? Number(upRaw[0].w2) : null, hs: upRaw.length ? nn(upRaw[0].hs) : null, bt: upRaw.length ? (upRaw[0].btime || null) : null, rows: upRows }), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
-      upInfo = { revenue: upRev.length, standup: upStd.length, with_pnl1: upRows.filter((r) => r.p1 != null).length, with_budget: upRows.filter((r) => r.b != null).length };
-    } catch (uErr2) { console.error(uErr2); upInfo = { error: String(uErr2.message || uErr2).replace(/\s+/g, ' ').slice(0, 900) }; }
+    let upInfo = await bucketRefresh(headers);
 
     // Nov HITS cohort (Scaleup tab, "Nov HITS" section): sellers whose first HIT month is Nov 2026 (team HITS, no good-seller tag), with budget, 15-day average spend and ARR, P&L of the last two weeks and S/GMV over 7 days, 3 days and today. Own try/catch; runs on every refresh like Scaleup.
     let novInfo = null;
