@@ -133,7 +133,7 @@ details{color:var(--muted);font-size:12px}details p{margin:6px 0}
 </style>
 </head>
 <body>
-<div class="tabs" role="tablist"><button id="tabTS" aria-pressed="true">TS Tracker</button><button id="tabARR" aria-pressed="false">ARR vs Target</button><button id="tabMgmt" aria-pressed="false">Potential Management 5k</button><button id="tabNps" aria-pressed="false">NPS Tracker</button><button id="tabScale" aria-pressed="false">Scaling Opportunity</button><button id="tabStand" aria-pressed="false">Standup</button><button id="tabFlag" aria-pressed="false">Flagging</button><button id="tabUp" aria-pressed="false">Scaleup</button><button id="tabMacro" aria-pressed="false">Macro view</button><button id="tabBv" aria-pressed="false">Bucket view</button><button id="tabTraj" aria-pressed="false">Trajectory</button><button id="tabCoh" hidden style="display:none" aria-pressed="false">Hit cohorts</button></div>
+<div class="tabs" role="tablist"><button id="tabTS" aria-pressed="true">TS Tracker</button><button id="tabARR" aria-pressed="false">ARR vs Target</button><button id="tabMgmt" aria-pressed="false">Potential Management 5k</button><button id="tabNps" aria-pressed="false">NPS Tracker</button><button id="tabScale" aria-pressed="false">Scaling Opportunity</button><button id="tabStand" aria-pressed="false">Standup</button><button id="tabFlag" aria-pressed="false">Flagging</button><button id="tabUp" aria-pressed="false">Scaleup</button><button id="tabMacro" aria-pressed="false">Macro view</button><button id="tabBv" aria-pressed="false">Bucket view</button><button id="tabPk" aria-pressed="false">Peak accounts</button><button id="tabTraj" aria-pressed="false">Trajectory</button><button id="tabCoh" hidden style="display:none" aria-pressed="false">Hit cohorts</button></div>
 <div id="acctSw" style="max-width:1200px;margin:0 auto;padding:10px 16px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--muted)">
   <span id="acctCap">Accounts shown in TS Tracker, Day-wise ARR, Flagging and NPS Tracker:</span>
   <button class="mgchip acsw" data-s="hits" aria-pressed="true">HITS</button><button class="mgchip acsw" data-s="revenue" aria-pressed="false">Moved from Revenue</button>
@@ -3782,6 +3782,124 @@ setInterval(load, 15 * 60 * 1000);
   $('bvDl').addEventListener('click', csv);
   window.addEventListener('hashchange', function () { if (location.hash === '#bucket') show(); });
   if (location.hash === '#bucket') show();
+})();
+</script>
+<div id="pkPane" hidden>
+<style>
+#pkPane{max-width:1240px;margin:14px auto 40px;padding:0 4px}
+#pkPane[hidden]{display:none}
+#pkPane *{box-sizing:border-box}
+#pkPane h2{margin:0;font:600 22px/1.2 system-ui,sans-serif}
+#pkPane .sub{color:var(--muted);font-size:13px;margin-top:4px;line-height:1.5}
+#pkPane .top{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin:6px 0 14px}
+#pkPane .ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font:500 13px system-ui,sans-serif}
+#pkPane select,#pkPane input[type=search]{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 10px;font:500 13px system-ui,sans-serif}
+#pkPane .btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px;font:500 13px system-ui,sans-serif;cursor:pointer}
+#pkPane .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+#pkPane .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+#pkPane .card b{display:block;font:600 20px system-ui,sans-serif;margin-top:2px}
+#pkPane .card span{color:var(--muted);font-size:12px}
+#pkPane table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;font:14px/1.35 system-ui,sans-serif}
+#pkPane th{background:#f3f1ec;text-align:left;font-weight:600;padding:9px 12px;font-size:12px;color:#4b4741;white-space:nowrap}
+#pkPane td{padding:9px 12px;border-top:1px solid var(--line)}
+#pkPane th.n,#pkPane td.n{text-align:right;font-variant-numeric:tabular-nums}
+#pkPane th.srt{cursor:pointer;user-select:none}
+#pkPane th.srt:hover{background:#e6e1d6}
+#pkPane td.neg{color:#b3362b;font-weight:600}
+#pkPane .tag{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--muted);margin-left:6px;background:#fff}
+#pkPane .idt{display:block;color:var(--muted);font-size:11px}
+#pkPane .msg{padding:26px;text-align:center;color:var(--muted)}
+</style>
+<div class="top"><div><h2>Peak accounts</h2><div class="sub" id="pkSub">Moved from Revenue accounts that once ran at a high daily spend: the peak, and where they are now.</div></div>
+<div class="ctl"><label>Peak spend/day at least <select id="pkMin"><option value="5000">₹5,000</option><option value="10000" selected>₹10,000</option><option value="15000">₹15,000</option><option value="20000">₹20,000</option><option value="30000">₹30,000</option><option value="50000">₹50,000</option></select></label><input type="search" id="pkQ" placeholder="Search seller, GL or GM"><button class="btn" id="pkDl">Download (CSV)</button></div></div>
+<div class="cards" id="pkCards"></div>
+<div id="pkTbl" style="overflow-x:auto"><div class="msg">Loading…</div></div>
+<div class="sub" style="margin-top:10px" id="pkNote"></div>
+</div>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var pane = $('pkPane'), tab = $('tabPk');
+  if (!pane || !tab) return;
+  var D = null, PK = null, busy = false, sk = 'pk', sd = -1;
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var fmt = function (n) { return Math.round(n).toLocaleString('en-IN'); };
+  var pn = function (v) { return v == null ? '–' : (v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + '%'; };
+  function monYr(d) { return d ? MON[Number(d.slice(5, 7)) - 1] + ' ' + d.slice(0, 4) : '–'; }
+  function dayTxt(d) { return d ? Number(d.slice(8, 10)) + ' ' + monYr(d) : ''; }
+  function rows() {
+    var peak = {};
+    ((PK && PK.rows) || []).forEach(function (r) { peak[r.i] = r; });
+    var g = new Date(new Date(D.generated_at).getTime() + 19800000);
+    var iso = function (ms) { return new Date(ms).toISOString().slice(0, 10); };
+    var ydIso = iso(g.getTime() - 86400000), d2Iso = iso(g.getTime() - 2 * 86400000);
+    var min = Number($('pkMin').value) || 0, q = String($('pkQ').value || '').toLowerCase();
+    var out = [];
+    D.rows.forEach(function (r) {
+      if (r.src !== 'revenue') return;
+      var p = peak[r.i] || { pk: 0, pd: null }, pk = p.pk, pd = p.pd, ys = r.ys || 0, ys2 = r.ys2 || 0;
+      if (ys > pk) { pk = ys; pd = ydIso; }
+      if (ys2 > pk) { pk = ys2; pd = d2Iso; }
+      if (pk < min) return;
+      var hay = ((r.n || '') + ' ' + (r.gl || '') + ' ' + (r.gm || '') + ' ' + r.i).toLowerCase();
+      if (q && hay.indexOf(q) < 0) return;
+      out.push({ i: r.i, n: r.n || r.i, gl: r.gl || '', gm: r.gm || '', hc: r.hc ? 1 : 0, pk: pk, pd: pd, ys: ys, ts: r.tsp || 0, bud: r.b || 0, pct: pk > 0 ? ys / pk * 100 : 0, p1: r.p1, p2: r.p2 });
+    });
+    return out;
+  }
+  function sv(r, k) {
+    if (k === 'n' || k === 'gl' || k === 'gm') return String(r[k]).toLowerCase();
+    var v = r[k === 'mo' ? 'pd' : k];
+    return v == null ? -1e12 : v;
+  }
+  function cmp(a, b) { var x = sv(a, sk), y = sv(b, sk); return x < y ? -sd : x > y ? sd : 0; }
+  function th(l, k, num) { return '<th class="' + (num ? 'n ' : '') + 'srt" data-sk="' + k + '" title="Click to sort">' + l + (sk === k ? (sd < 0 ? ' ▼' : ' ▲') : '') + '</th>'; }
+  function render() {
+    if (!D) return;
+    if (!PK) { $('pkTbl').innerHTML = '<div class="msg">The peak spend data is not built yet. It fills in after the next full refresh (11:00 IST).</div>'; $('pkCards').innerHTML = ''; return; }
+    var R = rows().sort(cmp), sp = 0, sy = 0, st = 0, zero = 0;
+    R.forEach(function (r) { sp += r.pk; sy += r.ys; st += r.ts; if (r.ys < 1) zero++; });
+    var w1 = D.w1 == null ? '' : ' (wk ' + D.w1 + ')', w2 = D.w2 == null ? '' : ' (wk ' + D.w2 + ')';
+    var h = '<table><thead><tr>' + th('Seller', 'n', false) + th('GL', 'gl', false) + th('GM', 'gm', false) + th('Peak spend/day ₹', 'pk', true) + th('Peak month', 'mo', true) + th('Spend yesterday ₹', 'ys', true) + th('Spend today so far ₹', 'ts', true) + th('Budget today ₹', 'bud', true) + th('Yesterday as % of peak', 'pct', true) + th('P&amp;L W-1 %' + w1, 'p1', true) + th('P&amp;L W-2 %' + w2, 'p2', true) + '</tr></thead><tbody>';
+    R.forEach(function (r) {
+      h += '<tr><td>' + esc(r.n) + (r.hc ? '<span class="tag">Hypercare</span>' : '') + '<span class="idt">' + esc(r.i) + '</span></td><td>' + esc(r.gl) + '</td><td>' + esc(r.gm) + '</td><td class="n">' + fmt(r.pk) + '</td><td class="n" title="' + esc(dayTxt(r.pd)) + '">' + esc(monYr(r.pd)) + '</td><td class="n' + (r.ys < 1 ? ' neg' : '') + '">' + fmt(r.ys) + '</td><td class="n">' + fmt(r.ts) + '</td><td class="n">' + fmt(r.bud) + '</td><td class="n' + (r.pct < 30 ? ' neg' : '') + '">' + Math.round(r.pct) + '%</td><td class="n' + (r.p1 != null && r.p1 < 0 ? ' neg' : '') + '">' + pn(r.p1) + '</td><td class="n' + (r.p2 != null && r.p2 < 0 ? ' neg' : '') + '">' + pn(r.p2) + '</td></tr>';
+    });
+    h += '</tbody></table>';
+    $('pkTbl').innerHTML = R.length ? h : '<div class="msg">No accounts match.</div>';
+    $('pkCards').innerHTML = '<div class="card"><span>Accounts shown</span><b>' + R.length + '</b></div><div class="card"><span>Peak spend/day (sum)</span><b>₹' + fmt(sp) + '</b></div><div class="card"><span>Spend yesterday</span><b>₹' + fmt(sy) + '</b></div><div class="card"><span>Yesterday as % of peak</span><b>' + (sp > 0 ? Math.round(sy / sp * 100) : 0) + '%</b></div><div class="card"><span>Spend today so far</span><b>₹' + fmt(st) + '</b></div><div class="card"><span>Not spending yesterday</span><b>' + zero + '</b></div>';
+    $('pkNote').textContent = 'Peak spend/day = the highest single-day Meta spend (pre-tax, full days) the account has ever reached; Peak month is the month of that day. Yesterday, today so far, budget and P&L come from the same data as Bucket view (P&L = Meta net profit % of the last two completed ISO weeks). Peak data updated ' + (PK.generated_at ? new Date(PK.generated_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' IST' : '') + '; spend data updated ' + new Date(D.generated_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' IST.';
+  }
+  function load() {
+    busy = true; $('pkTbl').innerHTML = '<div class="msg">Loading…</div>';
+    var j = function (u, soft) { return fetch(u + '?x=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) { if (soft) return null; throw new Error('No data yet (' + r.status + ')'); } return r.json(); }).catch(function (e) { if (soft) return null; throw e; }); };
+    Promise.all([j('/data/scaleup.json', false), j('/data/scaleup_hc.json', true), j('/data/peak.json', true)]).then(function (a) { D = a[0]; D.rows = D.rows.concat((a[1] && a[1].rows) || []); PK = a[2]; busy = false; render(); }).catch(function (e) { busy = false; $('pkTbl').innerHTML = '<div class="msg">' + esc(e.message || e) + '</div>'; });
+  }
+  function csv() {
+    if (!D || !PK) return; var R = rows().sort(cmp), out = [['Seller', 'Seller ID', 'GL', 'GM', 'Peak spend per day', 'Peak month', 'Peak day', 'Spend yesterday', 'Spend today so far', 'Budget today', 'Yesterday % of peak', 'P&L W-1 %', 'P&L W-2 %']];
+    R.forEach(function (r) { out.push([r.n, r.i, r.gl, r.gm, r.pk, monYr(r.pd), r.pd || '', r.ys, r.ts, r.bud, Math.round(r.pct), r.p1 == null ? '' : r.p1, r.p2 == null ? '' : r.p2]); });
+    var s = out.map(function (r) { return r.map(function (c) { c = String(c == null ? '' : c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(','); }).join('\n');
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([s], { type: 'text/csv' })); a.download = 'peak_accounts.csv'; a.click();
+  }
+  function show() {
+    Array.prototype.forEach.call(document.querySelectorAll('[id$="Pane"]'), function (p) { if (p !== pane) p.hidden = true; });
+    Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) { b.setAttribute('aria-pressed', String(b === tab)); });
+    if ($('acctSw')) $('acctSw').style.display = 'none';
+    pane.hidden = false;
+    try { history.replaceState(null, '', '#peak'); } catch (e) {}
+    if (!D && !busy) load(); else render();
+  }
+  tab.addEventListener('click', show);
+  Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) { if (b !== tab) b.addEventListener('click', function () { pane.hidden = true; tab.setAttribute('aria-pressed', 'false'); }); });
+  $('pkTbl').addEventListener('click', function (e) {
+    var hh = e.target.closest('th.srt'); if (!hh) return;
+    var k2 = hh.getAttribute('data-sk'); if (sk === k2) sd = -sd; else { sk = k2; sd = (k2 === 'n' || k2 === 'gl' || k2 === 'gm') ? 1 : -1; } render();
+  });
+  $('pkMin').addEventListener('change', render);
+  $('pkQ').addEventListener('input', render);
+  $('pkDl').addEventListener('click', csv);
+  window.addEventListener('hashchange', function () { if (location.hash === '#peak') show(); });
+  if (location.hash === '#peak') show();
 })();
 </script>
 </body>
