@@ -1,5 +1,5 @@
 -- Macro view, daily: totals per IST day (last 60 days) for the account list (1k-5k HITS, or Moved from Revenue; api/refresh.js swaps the list).
--- sp / spm / arr: day-wise ARR table (sp = overall spend, spm = Meta spend, arr = arr_overall). orders / cancelled / val: orderitems with the Scaling Opportunity order filter.
+-- sp / spm / arr: day-wise ARR table (sp = overall spend, spm = Meta spend, arr = arr_overall). orders / cancelled / val: orderitems, orders as defined by card 19861 (distinct seller_group_id, excluding invalid, initiated and enqueued).
 -- budget: Meta campaign + ad set daily budgets, last hourly snapshot of each day per seller (same source as Scaling Opportunity), last 14 days only.
 WITH base AS (
   SELECT CAST(seller_id AS STRING) seller_id
@@ -19,16 +19,14 @@ arr AS (
 ),
 ord AS (
   SELECT DATE(oi.createdat, 'Asia/Kolkata') d,
-    COUNT(DISTINCT oi.order_id) orders,
-    COUNT(DISTINCT IF(oi.seller_last_status = 'cancel_initiated', oi.order_id, NULL)) cancelled,
+    COUNT(DISTINCT oi.seller_group_id) orders,
+    COUNT(DISTINCT IF(oi.seller_last_status = 'cancel_initiated', oi.seller_group_id, NULL)) cancelled,
     ROUND(SUM(oi.selling_price * oi.quantity)) val
   FROM `nushop.orderitems` oi
   WHERE oi.createdat >= TIMESTAMP(DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 61 DAY))
     AND DATE(oi.createdat, 'Asia/Kolkata') >= DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 59 DAY)
     AND CAST(oi.seller_id AS STRING) IN (SELECT seller_id FROM base)
     AND oi.seller_last_status NOT IN ('initiated', 'enqueued', 'invalid')
-    AND oi.awb_no != 'None'
-    AND oi.in_house_status != 'awb_expired'
   GROUP BY 1
 ),
 valid_ad_accounts AS (
