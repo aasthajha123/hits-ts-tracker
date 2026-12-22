@@ -133,7 +133,7 @@ details{color:var(--muted);font-size:12px}details p{margin:6px 0}
 </style>
 </head>
 <body>
-<div class="tabs" role="tablist"><button id="tabTS" aria-pressed="true">TS Tracker</button><button id="tabARR" aria-pressed="false">ARR vs Target</button><button id="tabMgmt" aria-pressed="false">Potential Management 5k</button><button id="tabNps" aria-pressed="false">NPS Tracker</button><button id="tabScale" aria-pressed="false">Scaling Opportunity</button><button id="tabStand" aria-pressed="false">Standup</button><button id="tabFlag" aria-pressed="false">Flagging</button><button id="tabUp" aria-pressed="false">Scaleup</button><button id="tabMacro" aria-pressed="false">Macro view</button><button id="tabBv" aria-pressed="false">Bucket view</button><button id="tabPk" aria-pressed="false">Peak accounts</button><button id="tabTraj" aria-pressed="false">Trajectory</button><button id="tabCoh" hidden style="display:none" aria-pressed="false">Hit cohorts</button></div>
+<div class="tabs" role="tablist"><button id="tabTS" aria-pressed="true">TS Tracker</button><button id="tabARR" aria-pressed="false">ARR vs Target</button><button id="tabMgmt" aria-pressed="false">Potential Management 5k</button><button id="tabNps" aria-pressed="false">NPS Tracker</button><button id="tabScale" aria-pressed="false">Scaling Opportunity</button><button id="tabStand" aria-pressed="false">Standup</button><button id="tabFlag" aria-pressed="false">Flagging</button><button id="tabUp" aria-pressed="false">Scaleup</button><button id="tabMacro" aria-pressed="false">Macro view</button><button id="tabBv" aria-pressed="false">Bucket view</button><button id="tabBw" aria-pressed="false">Budget</button><button id="tabPk" aria-pressed="false">Peak accounts</button><button id="tabTraj" aria-pressed="false">Trajectory</button><button id="tabCoh" hidden style="display:none" aria-pressed="false">Hit cohorts</button></div>
 <div id="acctSw" style="max-width:1200px;margin:0 auto;padding:10px 16px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--muted)">
   <span id="acctCap">Accounts shown in TS Tracker, Day-wise ARR, Flagging and NPS Tracker:</span>
   <button class="mgchip acsw" data-s="hits" aria-pressed="true">HITS</button><button class="mgchip acsw" data-s="revenue" aria-pressed="false">Moved from Revenue</button>
@@ -3811,6 +3811,144 @@ setInterval(load, 15 * 60 * 1000);
   $('bvDl').addEventListener('click', csv);
   window.addEventListener('hashchange', function () { if (location.hash === '#bucket') show(); });
   if (location.hash === '#bucket') show();
+})();
+</script>
+<div id="bwPane" hidden>
+<style>
+#bwPane{max-width:1240px;margin:14px auto 40px;padding:0 4px;--bw-bud:#2a78d6;--bw-sp:#eb6834}
+#bwPane[hidden]{display:none}
+#bwPane *{box-sizing:border-box}
+#bwPane h2{margin:0;font:600 22px/1.2 system-ui,sans-serif}
+#bwPane h3{margin:0 0 6px;font:600 15px system-ui,sans-serif}
+#bwPane .sub{color:var(--muted);font-size:13px;margin-top:4px;line-height:1.5}
+#bwPane .top{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin:6px 0 14px}
+#bwPane .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+#bwPane .seg button{border:0;background:#fff;padding:7px 14px;font:500 13px system-ui,sans-serif;cursor:pointer;color:var(--fg)}
+#bwPane .seg button[aria-pressed=true]{background:#1f2937;color:#fff}
+#bwPane .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-bottom:14px}
+#bwPane .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+#bwPane .card b{display:block;font:600 20px system-ui,sans-serif;margin-top:2px}
+#bwPane .card span{color:var(--muted);font-size:12px}
+#bwPane .charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:12px;margin-bottom:8px}
+#bwPane .box{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+#bwPane svg{display:block;width:100%;height:auto;font:11px system-ui,sans-serif}
+#bwPane svg text{fill:var(--muted)}
+#bwPane svg text.v{fill:var(--fg);font-weight:600}
+#bwPane .lg{display:flex;gap:16px;margin:4px 0 10px;font-size:12px;color:var(--fg)}
+#bwPane .lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+#bwPane .tip{position:absolute;pointer-events:none;background:#1f2937;color:#fff;border-radius:8px;padding:7px 10px;font-size:12px;line-height:1.5;white-space:nowrap;z-index:5}
+#bwPane table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;font:14px/1.35 system-ui,sans-serif}
+#bwPane th{background:#f3f1ec;font-weight:600;padding:9px 12px;font-size:12px;color:#4b4741;text-align:right;white-space:nowrap}
+#bwPane td{padding:9px 12px;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+#bwPane th:first-child,#bwPane td:first-child{text-align:left}
+#bwPane tr.tot td{font-weight:700;background:#f3f1ec}
+#bwPane .msg{padding:26px;text-align:center;color:var(--muted)}
+@media (max-width:520px){#bwPane .charts{grid-template-columns:1fr}}
+</style>
+<div class="top"><div><h2>Budget vs spend</h2><div class="sub" id="bwSub">Loading…</div></div>
+<div class="seg" id="bwSeg"><button data-s="all" aria-pressed="true">All</button><button data-s="standup" aria-pressed="false">1k-5k HITS</button><button data-s="revenue" aria-pressed="false">Moved from Revenue</button><button data-s="hc" aria-pressed="false">Hypercare</button></div></div>
+<div class="cards" id="bwCards"></div>
+<div class="lg"><span><i style="background:var(--bw-bud)"></i>Budget (7 PM)</span><span><i style="background:var(--bw-sp)"></i>Spend</span><span style="color:var(--muted)">% above each day = spend ÷ budget</span></div>
+<div class="charts"><div class="box"><h3 id="bwT0">Last week</h3><div id="bwC0"></div></div><div class="box"><h3 id="bwT1">Running week</h3><div id="bwC1"></div></div></div>
+<div id="bwTbl" style="overflow-x:auto"></div>
+<div class="sub" style="margin-top:10px" id="bwNote"></div>
+</div>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var pane = $('bwPane'), tab = $('tabBw');
+  if (!pane || !tab) return;
+  var D = null, seg = 'all', busy = false;
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  var fmt = function (n) { return Math.round(n).toLocaleString('en-IN'); };
+  var lk = function (n) { return n >= 100000 ? (n / 100000).toFixed(n >= 1000000 ? 1 : 2) + 'L' : n >= 1000 ? Math.round(n / 1000) + 'k' : String(Math.round(n)); };
+  var pct = function (s, b) { return b > 0 ? (s / b * 100).toFixed(1) + '%' : '–'; };
+  var iso = function (d) { return d.toISOString().slice(0, 10); };
+  var dm = function (d) { return d.getUTCDate() + ' ' + MON[d.getUTCMonth()]; };
+  function weeks() {
+    var g = new Date(new Date(D.generated_at).getTime() + 19800000), today = iso(g);
+    var t = new Date(today + 'T00:00:00Z'), mon = new Date(t.getTime() - ((t.getUTCDay() + 6) % 7) * 86400000);
+    var by = {};
+    D.rows.forEach(function (r) {
+      if (seg !== 'all' && r.bucket !== seg) return;
+      var x = by[r.d] = by[r.d] || { b: null, n: 0, a: 0, h: 0 };
+      if (r.budget != null) x.b = (x.b || 0) + r.budget;
+      x.n += r.nocap || 0; x.a += r.spend || 0; x.h = Math.max(x.h, r.maxh || 0);
+    });
+    return [-7, 0].map(function (off) {
+      var i, out = [];
+      for (i = 0; i < 7; i++) {
+        var d = new Date(mon.getTime() + (off + i) * 86400000), k = iso(d), x = by[k];
+        out.push({ day: DAY[i], date: d, k: k, has: !!x && k <= today, b: x && x.b != null ? x.b : 0, n: x ? x.n : 0, a: x ? x.a : 0, h: x ? x.h : 0, today: k === today });
+      }
+      return out;
+    });
+  }
+  function sum(list) { var s = { b: 0, n: 0, a: 0 }; list.forEach(function (x) { s.b += x.b; s.n += x.n; s.a += x.a; }); return s; }
+  // Both charts share one y scale so the two weeks can be compared by eye.
+  function chart(el, wk, max) {
+    var W = 560, H = 250, L = 40, B = 34, T = 20, pw = W - L - 6, ph = H - T - B, step = pw / 7, bw = Math.min(26, step / 2 - 6);
+    var y = function (v) { return T + ph - v / max * ph; };
+    var bar = function (x, v, c) { if (!(v > 0)) return ''; var h = Math.max(1, v / max * ph), r = Math.min(4, h, bw / 2), t = T + ph - h; return '<path d="M' + x + ' ' + (T + ph) + 'V' + (t + r) + 'Q' + x + ' ' + t + ' ' + (x + r) + ' ' + t + 'H' + (x + bw - r) + 'Q' + (x + bw) + ' ' + t + ' ' + (x + bw) + ' ' + (t + r) + 'V' + (T + ph) + 'Z" style="fill:var(' + c + ')"/>'; };
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Daily budget and spend">', i;
+    for (i = 0; i <= 4; i++) { var v = max * i / 4; s += '<line x1="' + L + '" x2="' + (W - 6) + '" y1="' + y(v) + '" y2="' + y(v) + '" style="stroke:var(--line)"/><text x="' + (L - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + lk(v) + '</text>'; }
+    wk.forEach(function (d, i) {
+      var cx = L + step * i + step / 2;
+      s += '<text x="' + cx + '" y="' + (H - 18) + '" text-anchor="middle">' + d.day + (d.today ? ' *' : '') + '</text><text x="' + cx + '" y="' + (H - 5) + '" text-anchor="middle">' + dm(d.date) + '</text>';
+      if (!d.has) return;
+      s += bar(cx - bw - 1, d.b, '--bw-bud') + bar(cx + 1, d.n, '--bw-sp');
+      if (d.b > 0) s += '<text class="v" x="' + cx + '" y="' + (y(Math.max(d.b, d.n)) - 6) + '" text-anchor="middle">' + Math.round(d.n / d.b * 100) + '%</text>';
+      s += '<rect data-i="' + i + '" x="' + (L + step * i) + '" y="' + T + '" width="' + step + '" height="' + ph + '" fill="transparent"/>';
+    });
+    el.innerHTML = s + '</svg><div class="tip" hidden></div>';
+    var tip = el.querySelector('.tip');
+    el.onmousemove = function (e) {
+      var r = e.target.closest('rect[data-i]'); if (!r) { tip.hidden = true; return; }
+      var d = wk[+r.getAttribute('data-i')], box = el.getBoundingClientRect();
+      tip.innerHTML = '<b>' + d.day + ' ' + dm(d.date) + (d.today ? ' (so far)' : '') + '</b><br>Budget ₹' + fmt(d.b) + '<br>Spend ₹' + fmt(d.n) + ' (' + pct(d.n, d.b) + ')<br>All campaigns ₹' + fmt(d.a);
+      tip.hidden = false;
+      tip.style.left = Math.max(0, Math.min(e.clientX - box.left + 12, box.width - tip.offsetWidth)) + 'px';
+      tip.style.top = Math.max(0, e.clientY - box.top - 20) + 'px';
+    };
+    el.onmouseleave = function () { tip.hidden = true; };
+  }
+  function render() {
+    if (!D) return;
+    var w = weeks(), prev = w[0], cur = w[1];
+    var max = 1; prev.concat(cur).forEach(function (d) { if (d.has) max = Math.max(max, d.b, d.n); });
+    var mag = Math.pow(10, Math.floor(Math.log10(max))), m = max * 1.08 / mag; max = (m <= 1.5 ? 1.5 : m <= 2 ? 2 : m <= 3 ? 3 : m <= 4 ? 4 : m <= 6 ? 6 : m <= 8 ? 8 : 10) * mag;
+    $('bwT0').textContent = 'Last week: ' + dm(prev[0].date) + ' – ' + dm(prev[6].date);
+    $('bwT1').textContent = 'Running week: ' + dm(cur[0].date) + ' – ' + dm(cur[6].date);
+    chart($('bwC0'), prev, max); chart($('bwC1'), cur, max);
+    var done = cur.filter(function (d) { return d.has && !d.today; }).length;
+    var P = sum(prev), C = sum(cur.slice(0, done)), S = sum(prev.slice(0, done)), span = done ? (done > 1 ? 'Mon–' + DAY[done - 1] : 'Mon') : '';
+    var card = function (t, x) { return '<div class="card"><span>' + t + '</span><b>' + pct(x.n, x.b) + '</b><span>spend ₹' + fmt(x.n) + ' of budget ₹' + fmt(x.b) + '</span></div>'; };
+    $('bwCards').innerHTML = card('Last week, Mon–Sun', P) + (done ? card('Running week, ' + span + ' (completed days)', C) + card('Last week, same days (' + span + ')', S) : '<div class="card"><span>Running week</span><b>–</b><span>no completed day yet</span></div>');
+    var h = '<table><thead><tr><th>Day</th><th>Last week budget ₹</th><th>Spend ₹</th><th>Spend/budget</th><th>All campaigns ₹</th><th>This week budget ₹</th><th>Spend ₹</th><th>Spend/budget</th><th>All campaigns ₹</th></tr></thead><tbody>';
+    var cells = function (d) { return d.has ? '<td>' + fmt(d.b) + '</td><td>' + fmt(d.n) + '</td><td>' + pct(d.n, d.b) + '</td><td>' + fmt(d.a) + '</td>' : '<td>–</td><td>–</td><td>–</td><td>–</td>'; };
+    var i; for (i = 0; i < 7; i++) h += '<tr><td>' + DAY[i] + (cur[i].today ? ' (today, so far)' : '') + '</td>' + cells(prev[i]) + cells(cur[i]) + '</tr>';
+    h += '<tr class="tot"><td>Total (completed days)</td><td>' + fmt(P.b) + '</td><td>' + fmt(P.n) + '</td><td>' + pct(P.n, P.b) + '</td><td>' + fmt(P.a) + '</td><td>' + fmt(C.b) + '</td><td>' + fmt(C.n) + '</td><td>' + pct(C.n, C.b) + '</td><td>' + fmt(C.a) + '</td></tr></tbody></table>';
+    $('bwTbl').innerHTML = h;
+    var td = cur.filter(function (d) { return d.today; })[0];
+    $('bwSub').textContent = 'Daily Meta budget and spend, Monday to Sunday, for the Bucket view accounts.' + (td ? ' * Today is still running (spend data up to ' + (td.h < 10 ? '0' : '') + td.h + ':59).' : '');
+    $('bwNote').textContent = 'Budget = each account\'s budget at 7 PM that day (today: the latest so far), lowest-cost (no cap) campaigns. Spend = Meta spend of those same campaigns, pre-tax; "All campaigns" includes capped ones. Accounts are grouped by their current bucket. Updated ' + new Date(D.generated_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' IST.';
+  }
+  function load() {
+    busy = true; $('bwTbl').innerHTML = '<div class="msg">Loading…</div>';
+    fetch('/data/budget.json?x=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('No data yet. It fills in after the next refresh.'); return r.json(); }).then(function (d) { D = d; busy = false; render(); }).catch(function (e) { busy = false; $('bwSub').textContent = ''; $('bwTbl').innerHTML = '<div class="msg">' + String(e.message || e) + '</div>'; });
+  }
+  function show() {
+    Array.prototype.forEach.call(document.querySelectorAll('[id$="Pane"]'), function (p) { if (p !== pane) p.hidden = true; });
+    Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) { b.setAttribute('aria-pressed', String(b === tab)); });
+    if ($('acctSw')) $('acctSw').style.display = 'none';
+    pane.hidden = false;
+    try { history.replaceState(null, '', '#budget'); } catch (e) {}
+    if (!D && !busy) load(); else render();
+  }
+  tab.addEventListener('click', show);
+  Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) { if (b !== tab) b.addEventListener('click', function () { pane.hidden = true; tab.setAttribute('aria-pressed', 'false'); }); });
+  $('bwSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; seg = b.getAttribute('data-s'); Array.prototype.forEach.call($('bwSeg').children, function (x) { x.setAttribute('aria-pressed', String(x === b)); }); render(); });
+  if (location.hash === '#budget') setTimeout(show, 0);
 })();
 </script>
 <div id="pkPane" hidden>
