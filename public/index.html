@@ -3926,7 +3926,7 @@ setInterval(load, 15 * 60 * 1000);
     $('bwCards').innerHTML = card('Last week, Mon–Sun', P) + (done ? card('Running week, ' + span + ' (completed days)', C) + card('Last week, same days (' + span + ')', S) : '<div class="card"><span>Running week</span><b>–</b><span>no completed day yet</span></div>');
     var h = '<table><thead><tr><th>Day</th><th>Last week budget ₹</th><th>Spend ₹</th><th>Spend/budget</th><th>All campaigns ₹</th><th>This week budget ₹</th><th>Spend ₹</th><th>Spend/budget</th><th>All campaigns ₹</th></tr></thead><tbody>';
     var cells = function (d) { return d.has ? '<td>' + fmt(d.b) + '</td><td>' + fmt(d.n) + '</td><td>' + pct(d.n, d.b) + '</td><td>' + fmt(d.a) + '</td>' : '<td>–</td><td>–</td><td>–</td><td>–</td>'; };
-    var i; for (i = 0; i < 7; i++) h += '<tr><td>' + DAY[i] + (cur[i].today ? ' (today, so far)' : '') + '</td>' + cells(prev[i]) + cells(cur[i]) + '</tr>';
+    var i; for (i = 0; i < 7; i++) h += '<tr><td>' + DAY[i] + (cur[i].today ? ' (this week: today, so far)' : '') + '</td>' + cells(prev[i]) + cells(cur[i]) + '</tr>';
     h += '<tr class="tot"><td>Total (completed days)</td><td>' + fmt(P.b) + '</td><td>' + fmt(P.n) + '</td><td>' + pct(P.n, P.b) + '</td><td>' + fmt(P.a) + '</td><td>' + fmt(C.b) + '</td><td>' + fmt(C.n) + '</td><td>' + pct(C.n, C.b) + '</td><td>' + fmt(C.a) + '</td></tr></tbody></table>';
     $('bwTbl').innerHTML = h;
     var td = cur.filter(function (d) { return d.today; })[0];
