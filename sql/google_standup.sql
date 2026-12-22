@@ -3,11 +3,17 @@
 -- golive = lifetime Google spend above Rs 10 (all history, pre-tax). Dashboard S/live = accounts spending over Rs 1 that day / golive accounts.
 -- live on a day = gone live and that day's ISO week is between the hit week and the earlier of hit2 week / first google_hit_data week.
 -- spender = live and Google spend > 0 that day. S/live = spenders / live. GL id = google_growth_lead (else growth_consultant / growth_lead); GM id = google_growth_manager (else growth_manager).
-WITH hs AS (
+WITH hs0 AS (
   SELECT CAST(seller_id AS STRING) seller_id, CAST(hit_year_week AS INT64) hit_wk, CAST(hit2_year_week AS INT64) hit2_wk, seller_name
   FROM `blitzscale-prod-project.csv_upload.hit_master_data`
   WHERE (team = 'HITS' OR hit2 = 1) AND good_seller IS NULL AND hit_year_week IS NOT NULL
   QUALIFY ROW_NUMBER() OVER (PARTITION BY seller_id ORDER BY CAST(hit_year_week AS INT64)) = 1
+),
+-- The Moved from Revenue accounts listed in sql/google_revenue.tsv are added to the universe (hit week 0, so no hit-week window applies to them).
+hs AS (
+  SELECT seller_id, hit_wk, hit2_wk, seller_name FROM hs0
+  UNION ALL
+  SELECT x.sid, 0, CAST(NULL AS INT64), x.sname FROM UNNEST([__XROWS__]) x WHERE x.sid NOT IN (SELECT seller_id FROM hs0)
 ),
 gh AS (
   SELECT CAST(seller_id AS STRING) seller_id, CAST(hit_week AS INT64) ghw
