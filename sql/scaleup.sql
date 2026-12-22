@@ -108,7 +108,7 @@ arr AS (
   GROUP BY 1
 ),
 -- th / h7 / f7 = Meta spend (hourly table) today through the last complete hour, the previous 7 full days through that same hour, and those 7 days in full; the Bucket view uses them to predict today's closing spend.
--- o1 / ot / om = unique orders (same filter as the Macro view) created yesterday, today so far, and yesterday up to the same hour as today's latest spend snapshot (hs).
+-- o1 / ot / om = orders as defined by card 19861 (distinct seller_group_id, excluding invalid, initiated and enqueued) created yesterday, today so far, and yesterday up to the same hour as today's latest spend snapshot (hs).
 -- S/GMV: Meta spend (pre-tax, fb_marketing_insights) divided by order GMV (nushop.orderitems, the same definition as the Management board / question 10773) over the last 3 and 7 complete days (today excluded). Breakeven S/GMV = analytics.fb_seller_breakeven.breakeven_0_perc; the 84.75 default (no cost data) and zeros are treated as missing.
 hp AS (
   SELECT CAST(h.seller_id AS STRING) seller_id,
@@ -123,14 +123,12 @@ hp AS (
 ),
 ordd AS (
   SELECT CAST(oi.seller_id AS STRING) seller_id,
-    COUNT(DISTINCT IF(DATE(oi.createdat, 'Asia/Kolkata') = DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY), oi.order_id, NULL)) o1,
-    COUNT(DISTINCT IF(DATE(oi.createdat, 'Asia/Kolkata') = CURRENT_DATE('Asia/Kolkata') AND EXTRACT(HOUR FROM DATETIME(oi.createdat, 'Asia/Kolkata')) <= hcut.c, oi.order_id, NULL)) ot,
-    COUNT(DISTINCT IF(DATE(oi.createdat, 'Asia/Kolkata') = DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY) AND EXTRACT(HOUR FROM DATETIME(oi.createdat, 'Asia/Kolkata')) <= hcut.c, oi.order_id, NULL)) om
+    COUNT(DISTINCT IF(DATE(oi.createdat, 'Asia/Kolkata') = DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY), oi.seller_group_id, NULL)) o1,
+    COUNT(DISTINCT IF(DATE(oi.createdat, 'Asia/Kolkata') = CURRENT_DATE('Asia/Kolkata') AND EXTRACT(HOUR FROM DATETIME(oi.createdat, 'Asia/Kolkata')) <= hcut.c, oi.seller_group_id, NULL)) ot,
+    COUNT(DISTINCT IF(DATE(oi.createdat, 'Asia/Kolkata') = DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 1 DAY) AND EXTRACT(HOUR FROM DATETIME(oi.createdat, 'Asia/Kolkata')) <= hcut.c, oi.seller_group_id, NULL)) om
   FROM `nushop.orderitems` oi JOIN ids ON ids.sid = CAST(oi.seller_id AS STRING) CROSS JOIN hcut
   WHERE oi.createdat >= TIMESTAMP(DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 2 DAY))
     AND oi.seller_last_status NOT IN ('initiated', 'enqueued', 'invalid')
-    AND oi.awb_no != 'None'
-    AND oi.in_house_status != 'awb_expired'
   GROUP BY 1
 ),
 gmvd AS (
