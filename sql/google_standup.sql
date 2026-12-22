@@ -10,10 +10,11 @@ WITH hs0 AS (
   QUALIFY ROW_NUMBER() OVER (PARTITION BY seller_id ORDER BY CAST(hit_year_week AS INT64)) = 1
 ),
 -- The Moved from Revenue accounts listed in sql/google_revenue.tsv are added to the universe (hit week 0, so no hit-week window applies to them).
+xr AS (SELECT sid, sname FROM UNNEST([__XROWS__])),
 hs AS (
   SELECT seller_id, hit_wk, hit2_wk, seller_name FROM hs0
   UNION ALL
-  SELECT x.sid, 0, CAST(NULL AS INT64), x.sname FROM UNNEST([__XROWS__]) x LEFT JOIN hs0 h0 ON h0.seller_id = x.sid WHERE h0.seller_id IS NULL
+  SELECT x.sid, 0, CAST(NULL AS INT64), x.sname FROM xr x LEFT JOIN hs0 h0 ON h0.seller_id = x.sid WHERE h0.seller_id IS NULL
 ),
 gh AS (
   SELECT CAST(seller_id AS STRING) seller_id, CAST(hit_week AS INT64) ghw
@@ -24,7 +25,7 @@ total_spend AS (
   SELECT CAST(seller_id AS STRING) seller_id, DATE(date) d, spend/1.18 spend
   FROM `nushop.marketing_spends`
   WHERE DATE(date) <= DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 2 DAY)
-    AND CAST(seller_id AS STRING) IN (SELECT seller_id FROM hs)
+    AND (CAST(seller_id AS STRING) IN (SELECT seller_id FROM hs0) OR CAST(seller_id AS STRING) IN (SELECT sid FROM xr))
     AND marketing_channel = 'google'
     AND (remarks IS NULL OR (remarks NOT IN ('December Cashback Calculation & Payout Summary','Spends not captured','Google Ads Promo Credit','Spend not Captured')
       AND remarks NOT LIKE 'Manual amount received%' AND remarks NOT LIKE 'Manual Amt received%' AND remarks NOT LIKE 'Manual amt received%'
