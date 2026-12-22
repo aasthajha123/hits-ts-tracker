@@ -515,7 +515,12 @@ export default async function handler(req, res) {
     let sugInfo = null;
     try {
       if (fast && !(req.query && req.query.google === '1')) throw new Error('skipped (fast run)'); // the 3 pm run passes google=1
-      const sugRaw = await runQuery(headers, sql('google_standup.sql'));
+      // Moved from Revenue accounts shown in their own section: sql/google_revenue.tsv (seller_id, name, google_gl, meta_gl, meta_gm).
+      const revG = {};
+      readFileSync(join(process.cwd(), 'sql', 'google_revenue.tsv'), 'utf8').split('\n').forEach((l) => { const p = l.replace(/\r$/, '').split('\t'); if (/^[0-9a-f]{24}$/.test((p[0] || '').trim()) && p[2]) revG[p[0].trim()] = { n: (p[1] || '').trim(), gl: p[2].trim(), mgl: (p[3] || '').trim(), mgm: (p[4] || '').trim() }; });
+      const sqlStr = (s) => "'" + String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
+      const xRows = Object.keys(revG).map((id) => 'STRUCT(' + sqlStr(id) + ' AS sid, ' + sqlStr(revG[id].n) + ' AS sname)').join(', ');
+      const sugRaw = await runQuery(headers, sql('google_standup.sql').replace('__XROWS__', () => xRows));
       const mgrMap = await managerNames(headers, [...new Set(sugRaw.flatMap((a) => [a.gl_id, a.gm_id, a.mgl_id, a.mgm_id]))]);
       const sugAcc = fixGm(sugRaw.map((a) => ({ ...a, gl: mgrMap[a.gl_id] || 'Unassigned', gm: mgrMap[a.gm_id] || 'Unassigned', mgl: mgrMap[a.mgl_id] || 'Unassigned', mgm: mgrMap[a.mgm_id] || 'Unassigned' })), 'gl');
       sugAcc.forEach((a) => { const g = GM_OVERRIDE[String(a.mgl || '').toLowerCase()]; if (g) a.mgm = g; }); // the Harsh Pratapsingh pin also applies to the Meta GM
@@ -525,11 +530,23 @@ export default async function handler(req, res) {
       let gListed = 0;
       const gUnlisted = [];
       sugAcc.forEach((a) => { const m = gMap[a.seller_id]; if (m) { a.gl = m.gl; a.gm = m.gm; gListed++; } else gUnlisted.push(a.seller_id); });
+      // One spelling per Google GL, so the same person does not show twice.
+      const G_NAME = { utpal: 'Utpal Mishra', sangam: 'Sangam Chandra', 'sai prasad': 'Sai Prasad Shet', 'saiprasad shet': 'Sai Prasad Shet', 'sai prasad shet': 'Sai Prasad Shet', rishabh: 'Rishabh Jaiswal', himank: 'Himank Dhamaniya', 'himank dhamaniya': 'Himank Dhamaniya', eva: 'Eva Ambust', aisurya: 'Aisurya Priyadarshini', dhruv: 'Dhruv Garg', anish: 'Anish Dutta', nishant: 'Nishant Kumar', tejas: 'Tejas Mathurkar' };
+      const gName = (s) => G_NAME[String(s || '').trim().toLowerCase()] || String(s || '').trim();
+      // Enterprise GLs sit under Adarsh in their own section; the listed Moved from Revenue accounts sit in theirs.
+      const ENT_GL = ['Anish Dutta', 'Nishant Kumar', 'Tejas Mathurkar'];
+      sugAcc.forEach((a) => {
+        const rv = revG[a.seller_id];
+        a.sg = '';
+        if (rv) { a.sg = 'rev'; a.gl = rv.gl; a.gm = 'Rajat Raghav'; a.mgl = rv.mgl || a.mgl; a.mgm = rv.mgm || a.mgm; if (rv.n) a.name = rv.n; }
+        a.gl = gName(a.gl);
+        if (!rv && ENT_GL.includes(a.gl)) { a.sg = 'ent'; a.gm = 'Adarsh Pandey'; }
+      });
       const sugMap = {};
       const n1 = (v) => Number(v) || 0;
       sugAcc.forEach((a) => {
-        const k = a.gl + '||' + a.gm + '||' + a.mgl + '||' + a.mgm;
-        const o = sugMap[k] || (sugMap[k] = { gl: a.gl, gm: a.gm, mgl: a.mgl, mgm: a.mgm, sellers: 0, golive: 0, y_live: 0, y_sp: 0, t_live: 0, t_sp: 0, ysp: 0, s35: 0, paused: 0 });
+        const k = a.sg + '||' + a.gl + '||' + a.gm + '||' + a.mgl + '||' + a.mgm;
+        const o = sugMap[k] || (sugMap[k] = { sg: a.sg, gl: a.gl, gm: a.gm, mgl: a.mgl, mgm: a.mgm, sellers: 0, golive: 0, y_live: 0, y_sp: 0, t_live: 0, t_sp: 0, ysp: 0, s35: 0, paused: 0 });
         o.sellers++;
         o.ysp += n1(a.y_amt);
         o.s35 += n1(a.mg7) >= 3500 ? 1 : 0;
@@ -541,7 +558,7 @@ export default async function handler(req, res) {
         o.t_sp += n1(a.t_spend);
       });
       const sugRows = Object.values(sugMap);
-      const sugAccounts = sugAcc.map((a) => ({ i: a.seller_id, n: a.name, gl: a.gl, gm: a.gm, mgl: a.mgl, mgm: a.mgm, g: n1(a.golive), yl: n1(a.y_live), ys: n1(a.y_spend), tl: n1(a.t_live), ts: n1(a.t_spend), ya: Math.round(n1(a.y_amt) * 100) / 100, ta: Math.round(n1(a.t_amt) * 100) / 100, ls: Math.round(n1(a.life_amt)), s7: Math.round(n1(a.mg7)), p: n1(a.paused) }));
+      const sugAccounts = sugAcc.map((a) => ({ sg: a.sg, i: a.seller_id, n: a.name, gl: a.gl, gm: a.gm, mgl: a.mgl, mgm: a.mgm, g: n1(a.golive), yl: n1(a.y_live), ys: n1(a.y_spend), tl: n1(a.t_live), ts: n1(a.t_spend), ya: Math.round(n1(a.y_amt) * 100) / 100, ta: Math.round(n1(a.t_amt) * 100) / 100, ls: Math.round(n1(a.life_amt)), s7: Math.round(n1(a.mg7)), p: n1(a.paused) }));
       await put('ts-tracker/standupg.json', JSON.stringify({ generated_at: new Date().toISOString(), rows: sugRows, accounts: sugAccounts }), {
         access: 'public',
         contentType: 'application/json',
@@ -549,7 +566,7 @@ export default async function handler(req, res) {
         allowOverwrite: true,
         cacheControlMaxAge: 60,
       });
-      sugInfo = { rows: sugRows.length, sellers: sugAcc.length, google_map: { listed: gListed, not_listed: gUnlisted.length, not_listed_ids: gUnlisted.slice(0, 40) } };
+      sugInfo = { rows: sugRows.length, sellers: sugAcc.length, enterprise: sugAcc.filter((a) => a.sg === 'ent').length, revenue_moved: sugAcc.filter((a) => a.sg === 'rev').length, google_map: { listed: gListed, not_listed: gUnlisted.length, not_listed_ids: gUnlisted.slice(0, 40) } };
     } catch (gErr) {
       console.error(gErr);
       sugInfo = { error: String(gErr.message || gErr) };
