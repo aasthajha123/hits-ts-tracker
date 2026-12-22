@@ -13,7 +13,7 @@ WITH hs0 AS (
 hs AS (
   SELECT seller_id, hit_wk, hit2_wk, seller_name FROM hs0
   UNION ALL
-  SELECT x.sid, 0, CAST(NULL AS INT64), x.sname FROM UNNEST([__XROWS__]) x WHERE x.sid NOT IN (SELECT seller_id FROM hs0)
+  SELECT x.sid, 0, CAST(NULL AS INT64), x.sname FROM UNNEST([__XROWS__]) x LEFT JOIN hs0 h0 ON h0.seller_id = x.sid WHERE h0.seller_id IS NULL
 ),
 gh AS (
   SELECT CAST(seller_id AS STRING) seller_id, CAST(hit_week AS INT64) ghw
