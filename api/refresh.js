@@ -531,7 +531,7 @@ export default async function handler(req, res) {
       const gUnlisted = [];
       sugAcc.forEach((a) => { const m = gMap[a.seller_id]; if (m) { a.gl = m.gl; a.gm = m.gm; gListed++; } else gUnlisted.push(a.seller_id); });
       // One spelling per Google GL, so the same person does not show twice.
-      const G_NAME = { utpal: 'Utpal Mishra', sangam: 'Sangam Chandra', 'sai prasad': 'Sai Prasad Shet', 'saiprasad shet': 'Sai Prasad Shet', 'sai prasad shet': 'Sai Prasad Shet', rishabh: 'Rishabh Jaiswal', himank: 'Himank Dhamaniya', 'himank dhamaniya': 'Himank Dhamaniya', eva: 'Eva Ambust', aisurya: 'Aisurya Priyadarshini', dhruv: 'Dhruv Garg', anish: 'Anish Dutta', nishant: 'Nishant Kumar', tejas: 'Tejas Mathurkar' };
+      const G_NAME = { ishu: 'Ishu Kumar', 'ishu kumar': 'Ishu Kumar', utpal: 'Utpal Mishra', sangam: 'Sangam Chandra', 'sai prasad': 'Sai Prasad Shet', 'saiprasad shet': 'Sai Prasad Shet', 'sai prasad shet': 'Sai Prasad Shet', rishabh: 'Rishabh Jaiswal', himank: 'Himank Dhamaniya', 'himank dhamaniya': 'Himank Dhamaniya', eva: 'Eva Ambust', aisurya: 'Aisurya Priyadarshini', dhruv: 'Dhruv Garg', anish: 'Anish Dutta', nishant: 'Nishant Kumar', tejas: 'Tejas Mathurkar' };
       const gName = (s) => G_NAME[String(s || '').trim().toLowerCase()] || String(s || '').trim();
       // Enterprise GLs sit under Adarsh in their own section; the listed Moved from Revenue accounts sit in theirs.
       const ENT_GL = ['Anish Dutta', 'Nishant Kumar', 'Tejas Mathurkar'];
