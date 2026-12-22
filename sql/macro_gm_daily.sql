@@ -1,5 +1,5 @@
 -- Macro view, GM view (daily): per GM and GC, per IST day for the last 14 days, for the account list (1k-5k HITS, or Moved from Revenue; api/refresh.js swaps the list).
--- sp / arr: day-wise ARR table (sp = overall spend, arr = arr_overall). orders: orderitems with the Scaling Opportunity order filter.
+-- sp / arr: day-wise ARR table (sp = overall spend, arr = arr_overall). orders: orderitems, orders as defined by card 19861 (distinct seller_group_id, excluding invalid, initiated and enqueued).
 -- budget: Meta campaign + ad set daily budgets, last hourly snapshot of each day per seller (same source as macro_daily.sql).
 -- assigned = accounts mapped to that GM + GC. api/refresh.js applies the GM override on gc, then adds the GCs up per GM.
 WITH base AS (
@@ -29,14 +29,12 @@ arr AS (
   GROUP BY 1, 2
 ),
 ord AS (
-  SELECT CAST(oi.seller_id AS STRING) seller_id, DATE(oi.createdat, 'Asia/Kolkata') d, COUNT(DISTINCT oi.order_id) orders
+  SELECT CAST(oi.seller_id AS STRING) seller_id, DATE(oi.createdat, 'Asia/Kolkata') d, COUNT(DISTINCT oi.seller_group_id) orders
   FROM `nushop.orderitems` oi
   WHERE oi.createdat >= TIMESTAMP(DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 15 DAY))
     AND DATE(oi.createdat, 'Asia/Kolkata') >= DATE_SUB(CURRENT_DATE('Asia/Kolkata'), INTERVAL 13 DAY)
     AND CAST(oi.seller_id AS STRING) IN (SELECT seller_id FROM base)
     AND oi.seller_last_status NOT IN ('initiated', 'enqueued', 'invalid')
-    AND oi.awb_no != 'None'
-    AND oi.in_house_status != 'awb_expired'
   GROUP BY 1, 2
 ),
 valid_ad_accounts AS (
