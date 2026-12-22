@@ -147,6 +147,62 @@ gmvd AS (
 bev AS (
   SELECT CAST(seller_id AS STRING) seller_id, IF(breakeven_0_perc > 0 AND breakeven_0_perc < 84, breakeven_0_perc, NULL) b0
   FROM `analytics.fb_seller_breakeven`
+),
+-- sb_y / sb_t / sb_w = hourly "hour:spend:budget" for yesterday, today and 7 days ago, LOWEST_COST_WITHOUT_CAP campaigns only, up to the cutoff (current hour - 2) on the page. Same sources and joins as the team's spend/budget query.
+sbp AS (
+  SELECT CURRENT_DATE('Asia/Kolkata') td, EXTRACT(HOUR FROM CURRENT_DATETIME('Asia/Kolkata')) - 2 ch
+),
+sb_hist AS (
+  SELECT CAST(m.seller_id AS STRING) sid, DATE(m.spend_date) d, CAST(m.spend_hour AS INT64) h, COALESCE(SUM(m.normal_spend), 0) sp, COALESCE(SUM(m.normal_budget), 0) bu
+  FROM `analytics.seller_fb_hourly_metrics` m JOIN ids ON ids.sid = CAST(m.seller_id AS STRING) CROSS JOIN sbp
+  WHERE DATE(m.spend_date) IN (DATE_SUB(sbp.td, INTERVAL 1 DAY), DATE_SUB(sbp.td, INTERVAL 7 DAY))
+  GROUP BY 1, 2, 3
+),
+sb_sp AS (
+  SELECT CAST(seller_id AS STRING) sid, campaign_id, CAST(LEFT(hourly_stats_aggregated_by_audience_time_zone, 2) AS INT64) h, SUM(spend) sp
+  FROM `fb_marketings.hourly_fb_marketing_spends` JOIN ids ON ids.sid = CAST(seller_id AS STRING) CROSS JOIN sbp
+  WHERE DATE(spend_date) = sbp.td
+  GROUP BY 1, 2, 3
+),
+sb_acc AS (
+  SELECT facebook_ad_account_id FROM fb_marketings.fb_marketing_insights CROSS JOIN sbp
+  WHERE DATE(spend_date) BETWEEN DATE_SUB(sbp.td, INTERVAL 30 DAY) AND sbp.td
+  GROUP BY 1 HAVING SUM(spend) > 10
+),
+sb_b1 AS (
+  SELECT CAST(seller_id AS STRING) sid, TIMESTAMP_ADD(scheduled_hour, INTERVAL 330 MINUTE) sh, campaign_id, SUM(daily_budget) / 100 budget, MIN(bid_strategy) bid
+  FROM fb_marketings.fb_campaign_budgets JOIN ids ON ids.sid = CAST(seller_id AS STRING) CROSS JOIN sbp
+  WHERE DATE(scheduled_hour, 'Asia/Kolkata') = sbp.td AND EXTRACT(MINUTE FROM TIMESTAMP_ADD(scheduled_hour, INTERVAL 330 MINUTE)) = 0
+    AND facebook_ad_account_id IN (SELECT facebook_ad_account_id FROM sb_acc)
+  GROUP BY 1, 2, 3
+),
+sb_b2 AS (
+  SELECT CAST(seller_id AS STRING) sid, TIMESTAMP_ADD(scheduled_hour, INTERVAL 330 MINUTE) sh, campaign_id, SUM(daily_budget) / 100 budget, MIN(bid_strategy) bid
+  FROM fb_marketings.fb_campaign_adsets_budget JOIN ids ON ids.sid = CAST(seller_id AS STRING) CROSS JOIN sbp
+  WHERE DATE(scheduled_hour, 'Asia/Kolkata') = sbp.td AND EXTRACT(MINUTE FROM TIMESTAMP_ADD(scheduled_hour, INTERVAL 330 MINUTE)) = 0
+    AND facebook_ad_account_id IN (SELECT facebook_ad_account_id FROM sb_acc)
+  GROUP BY 1, 2, 3
+),
+sb_bud AS (
+  SELECT b1.sid, EXTRACT(HOUR FROM b1.sh) h, b1.campaign_id, COALESCE(b1.bid, b2.bid) bid, COALESCE(SUM(b1.budget), 0) + COALESCE(SUM(b2.budget), 0) budget
+  FROM sb_b1 b1 LEFT JOIN sb_b2 b2 ON b1.sid = b2.sid AND b1.sh = b2.sh AND b1.campaign_id = b2.campaign_id
+  GROUP BY 1, 2, 3, 4
+),
+sb_today AS (
+  SELECT COALESCE(s.sid, b.sid) sid, sbp.td d, COALESCE(s.h, b.h) h,
+    COALESCE(SUM(IF(b.bid = 'LOWEST_COST_WITHOUT_CAP', s.sp, NULL)), 0) sp, COALESCE(SUM(IF(b.bid = 'LOWEST_COST_WITHOUT_CAP', b.budget, NULL)), 0) bu
+  FROM sb_sp s FULL OUTER JOIN sb_bud b ON s.sid = b.sid AND s.campaign_id = b.campaign_id AND s.h = b.h
+  CROSS JOIN sbp
+  GROUP BY 1, 2, 3
+),
+sbq AS (
+  SELECT a.sid,
+    STRING_AGG(IF(a.d = DATE_SUB(sbp.td, INTERVAL 1 DAY), FORMAT('%d:%d:%d', a.h, CAST(ROUND(a.sp) AS INT64), CAST(ROUND(a.bu) AS INT64)), NULL), ';') sb_y,
+    STRING_AGG(IF(a.d = sbp.td, FORMAT('%d:%d:%d', a.h, CAST(ROUND(a.sp) AS INT64), CAST(ROUND(a.bu) AS INT64)), NULL), ';') sb_t,
+    STRING_AGG(IF(a.d = DATE_SUB(sbp.td, INTERVAL 7 DAY), FORMAT('%d:%d:%d', a.h, CAST(ROUND(a.sp) AS INT64), CAST(ROUND(a.bu) AS INT64)), NULL), ';') sb_w
+  FROM (SELECT * FROM sb_hist UNION ALL SELECT * FROM sb_today) a CROSS JOIN sbp
+  WHERE a.sp > 0 OR a.bu > 0
+  GROUP BY 1
 )
 SELECT b.seller_id, TRIM(s.display_name) name, b.gl, b.gm, b.src,
   ROUND(p.p1, 1) p1, ROUND(p.p2, 1) p2,
@@ -161,11 +217,13 @@ SELECT b.seller_id, TRIM(s.display_name) name, b.gl, b.gm, b.src,
   CAST(ROUND(IFNULL(sm.sp_same, 0)) AS INT64) ysm,
   ROUND(100 * SAFE_DIVIDE(y.sp3, g.g3), 1) s3, ROUND(100 * SAFE_DIVIDE(y.sp7, g.g7), 1) s7, ROUND(bv.b0, 1) be,
   hc.c hs, FORMAT_DATETIME('%H:%M', bs.h) btime,
+  sbp.ch sbh, sbq.sb_y, sbq.sb_t, sbq.sb_w,
   EXTRACT(ISOWEEK FROM wk.m1) w1, EXTRACT(ISOWEEK FROM wk.m2) w2
 FROM base b
 CROSS JOIN wk
 CROSS JOIN hcut hc
 CROSS JOIN bsnap bs
+CROSS JOIN sbp
 LEFT JOIN nushop.sellers s ON s._id = b.seller_id
 LEFT JOIN pnl p ON p.seller_id = b.seller_id
 LEFT JOIN bnow bn ON bn.seller_id = b.seller_id
@@ -177,3 +235,4 @@ LEFT JOIN hp ON hp.seller_id = b.seller_id
 LEFT JOIN ordd od ON od.seller_id = b.seller_id
 LEFT JOIN gmvd g ON g.seller_id = b.seller_id
 LEFT JOIN bev bv ON bv.seller_id = b.seller_id
+LEFT JOIN sbq ON sbq.sid = b.seller_id
