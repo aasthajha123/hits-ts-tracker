@@ -273,6 +273,11 @@ async function bucketRefresh(headers) {
       const hcRows = upRaw.filter((r) => r.src === 'revenue' && r.gm === 'Anshika Satpathy').concat(fixGm(upRaw.filter((r) => r.src === 'standup'), 'gl').filter((r) => r.gm === 'Anshika Satpathy')).map((r) => Object.assign(mapUp(r), { hc: 1 }));
       await put('ts-tracker/scaleup_hc.json', JSON.stringify({ generated_at: new Date().toISOString(), hs: upRaw.length ? nn(upRaw[0].hs) : null, sbh: upRaw.length ? nn(upRaw[0].sbh) : null, rows: hcRows }), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
       await put('ts-tracker/scaleup.json', JSON.stringify({ generated_at: new Date().toISOString(), w1: upRaw.length ? Number(upRaw[0].w1) : null, w2: upRaw.length ? Number(upRaw[0].w2) : null, hs: upRaw.length ? nn(upRaw[0].hs) : null, sbh: upRaw.length ? nn(upRaw[0].sbh) : null, bt: upRaw.length ? (upRaw[0].btime || null) : null, rows: upRows }), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
+      // Budget tab: daily budget and spend for last week and the running week (sql/budget_week.sql).
+      try {
+        const bw = await runQuery(headers, sql('budget_week.sql').replace('__ROWS__', rvRows2));
+        await put('ts-tracker/budget.json', JSON.stringify({ generated_at: new Date().toISOString(), rows: bw.map((r) => ({ d: r.d, bucket: r.bucket, budget: nn(r.budget), spend: nn(r.spend), nocap: nn(r.nocap), maxh: nn(r.maxh) })) }), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
+      } catch (bwErr) { console.error(bwErr); }
       upInfo = { revenue: upRev.length, standup: upStd.length, with_pnl1: upRows.filter((r) => r.p1 != null).length, with_budget: upRows.filter((r) => r.b != null).length };
     } catch (uErr2) { console.error(uErr2); upInfo = { error: String(uErr2.message || uErr2).replace(/\s+/g, ' ').slice(0, 900) }; }
   return upInfo;
