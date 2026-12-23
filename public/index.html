@@ -3848,7 +3848,7 @@ setInterval(load, 15 * 60 * 1000);
 <div class="top"><div><h2>Budget vs spend</h2><div class="sub" id="bwSub">Loading…</div></div>
 <div class="seg" id="bwSeg"><button data-s="all" aria-pressed="true">All</button><button data-s="standup" aria-pressed="false">1k-5k HITS</button><button data-s="revenue" aria-pressed="false">Moved from Revenue</button><button data-s="hc" aria-pressed="false">Hypercare</button></div></div>
 <div class="cards" id="bwCards"></div>
-<div class="lg"><span><i style="background:var(--bw-bud)"></i>Budget (7 PM)</span><span><i style="background:var(--bw-sp)"></i>Spend</span><span style="color:var(--muted)">% above each day = spend ÷ budget</span></div>
+<div class="lg"><span><i style="background:var(--bw-bud)"></i>Budget (7 PM, accounts that spent)</span><span><i style="background:var(--bw-sp)"></i>Spend</span><span style="color:var(--muted)">% above each day = spend ÷ budget</span></div>
 <div class="charts"><div class="box"><h3 id="bwT0">Last week</h3><div id="bwC0"></div></div><div class="box"><h3 id="bwT1">Running week</h3><div id="bwC1"></div></div></div>
 <div id="bwTbl" style="overflow-x:auto"></div>
 <div class="sub" style="margin-top:10px" id="bwNote"></div>
@@ -3931,7 +3931,7 @@ setInterval(load, 15 * 60 * 1000);
     $('bwTbl').innerHTML = h;
     var td = cur.filter(function (d) { return d.today; })[0];
     $('bwSub').textContent = 'Daily Meta budget and spend, Monday to Sunday, for the Bucket view accounts.' + (td ? ' * Today is still running (spend data up to ' + (td.h < 10 ? '0' : '') + td.h + ':59).' : '');
-    $('bwNote').textContent = 'Budget = each account\'s budget at 7 PM that day (today: the latest so far), lowest-cost (no cap) campaigns. Spend = Meta spend of those same campaigns, pre-tax; "All campaigns" includes capped ones. Accounts are grouped by their current bucket. Updated ' + new Date(D.generated_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' IST.';
+    $('bwNote').textContent = 'Budget = budget at 7 PM that day (today: the latest so far) of the accounts that spent that day, lowest-cost (no cap) campaigns. Budgets switched on at accounts with no spend are left out; today an account counts once it has spent. Spend = Meta spend of those same campaigns, pre-tax; "All campaigns" includes capped ones. Accounts are grouped by their current bucket. Updated ' + new Date(D.generated_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' IST.';
   }
   function load() {
     busy = true; $('bwTbl').innerHTML = '<div class="msg">Loading…</div>';
