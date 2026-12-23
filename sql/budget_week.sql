@@ -1,4 +1,5 @@
 -- Budget tab: daily budget and Meta spend, Monday of last week to today, for the Bucket view sellers, by bucket.
+-- Only accounts that spent that day (any campaign) count towards the budget.
 -- budget = each account's latest budget snapshot up to 19:00 IST that day (same campaigns as Bucket view: lowest-cost, no cap). Today uses the latest snapshot so far.
 -- nocap = spend of those campaigns (comparable with budget); spend = spend of all campaigns. maxh = latest hour with spend.
 WITH nowt AS (
@@ -81,8 +82,13 @@ sa AS (
   SELECT sp.d, bk.bucket, SUM(sp.spend) spend, SUM(IF(sp.nocap, sp.spend, 0)) nocap, MAX(IF(sp.spend > 0, sp.hh, 0)) maxh
   FROM sp JOIN bk ON bk.seller_id = sp.seller_id GROUP BY 1, 2
 ),
+act AS (
+  SELECT seller_id, d FROM sp GROUP BY 1, 2 HAVING SUM(spend) > 0
+),
 bt AS (
-  SELECT pick.d, bk.bucket, SUM(pick.budget) budget, COUNT(*) sellers FROM pick JOIN bk ON bk.seller_id = pick.seller_id GROUP BY 1, 2
+  SELECT pick.d, bk.bucket, SUM(pick.budget) budget, COUNT(*) sellers
+  FROM pick JOIN act ON act.seller_id = pick.seller_id AND act.d = pick.d JOIN bk ON bk.seller_id = pick.seller_id
+  GROUP BY 1, 2
 ),
 keys AS (SELECT d, bucket FROM cal CROSS JOIN UNNEST(['standup', 'revenue', 'hc']) bucket)
 SELECT CAST(k.d AS STRING) d, k.bucket, CAST(ROUND(bt.budget) AS INT64) budget, IFNULL(bt.sellers, 0) sellers,
