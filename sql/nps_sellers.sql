@@ -6,13 +6,21 @@ WITH base AS (
   FROM `blitzscale-prod-project.csv_upload.hit_master_data`
   WHERE UPPER(team) = 'HITS' AND good_seller IS NULL
 ),
-roster AS (
+roster0 AS (
   SELECT seller_id, poc_id,
     REGEXP_REPLACE(TRIM(poc_name), r'\s+', ' ') gl,
-    IF(LOWER(REGEXP_REPLACE(TRIM(poc_name), r'\s+', ' ')) = 'harsh pratapsingh', 'Vatsal Sharma', IF(TRIM(gm_name) IN ('-', ''), 'Unassigned', REGEXP_REPLACE(TRIM(gm_name), r'\s+', ' '))) gm
+    (IF(TRIM(gm_name) IN ('-', ''), 'Unassigned', REGEXP_REPLACE(TRIM(gm_name), r'\s+', ' '))) gm
   FROM `poc_nps.roster`
   WHERE poc_role = 'gc' AND CAST(seller_id AS STRING) IN (SELECT seller_id FROM base)
   QUALIFY ROW_NUMBER() OVER (PARTITION BY seller_id ORDER BY uploaded_at DESC) = 1
+),
+tm AS (
+  SELECT t.seller_id, REGEXP_REPLACE(TRIM(CONCAT(u.first_name, ' ', IFNULL(u.last_name, ''))), r'\s+', ' ') gm
+  FROM `blitzscale-prod-project.analytics.current_seller_manager_mapping` t JOIN nushop.users u ON u._id = t.growth_manager_id
+),
+roster AS (
+  SELECT r.* REPLACE (IFNULL(tm.gm, r.gm) AS gm)
+  FROM roster0 r LEFT JOIN tm ON tm.seller_id = CAST(r.seller_id AS STRING)
 ),
 good_days AS (
   SELECT day FROM `poc_nps.seller_days` WHERE poc_role = 'gc' GROUP BY day HAVING COUNT(*) >= 1000

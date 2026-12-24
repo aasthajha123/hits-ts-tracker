@@ -66,7 +66,7 @@ cal AS (
 bk AS (
   SELECT seller_id, ANY_VALUE(IF(gm = 'Anshika Satpathy', 'hc', IF(src = 'revenue', 'revenue', 'standup'))) bucket,
     ANY_VALUE(IFNULL(NULLIF(TRIM(gl), ''), 'Unassigned')) gl,
-    ANY_VALUE(IF(src = 'standup' AND LOWER(gl) = 'harsh pratapsingh', 'Vatsal Sharma', IFNULL(NULLIF(TRIM(REGEXP_REPLACE(gm, r'\s+', ' ')), ''), 'Unassigned'))) gm
+    ANY_VALUE(IFNULL(NULLIF(TRIM(REGEXP_REPLACE(gm, r'\s+', ' ')), ''), 'Unassigned')) gm
   FROM base GROUP BY 1
 ),
 pick AS (
