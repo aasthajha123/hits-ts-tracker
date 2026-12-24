@@ -65,6 +65,7 @@ cal AS (
 ),
 bk AS (
   SELECT seller_id, ANY_VALUE(IF(gm = 'Anshika Satpathy', 'hc', IF(src = 'revenue', 'revenue', 'standup'))) bucket,
+    ANY_VALUE(IFNULL(NULLIF(TRIM(gl), ''), 'Unassigned')) gl,
     ANY_VALUE(IF(src = 'standup' AND LOWER(gl) = 'harsh pratapsingh', 'Vatsal Sharma', IFNULL(NULLIF(TRIM(REGEXP_REPLACE(gm, r'\s+', ' ')), ''), 'Unassigned'))) gm
   FROM base GROUP BY 1
 ),
@@ -80,22 +81,21 @@ sp AS (
   LEFT JOIN nc ON nc.campaign_id = CAST(h.campaign_id AS STRING)
   WHERE h.spend_date >= TIMESTAMP(DATE_SUB(DATE_TRUNC(CURRENT_DATE('Asia/Kolkata'), ISOWEEK), INTERVAL 8 DAY))
 ),
-sa AS (
-  SELECT sp.d, bk.bucket, bk.gm, SUM(sp.spend) spend, SUM(IF(sp.nocap, sp.spend, 0)) nocap, MAX(IF(sp.spend > 0, sp.hh, 0)) maxh
-  FROM sp JOIN bk ON bk.seller_id = sp.seller_id GROUP BY 1, 2, 3
+sd AS (
+  SELECT sp.seller_id, sp.d, SUM(sp.spend) spend, SUM(IF(sp.nocap, sp.spend, 0)) nocap, MAX(IF(sp.spend > 0, sp.hh, 0)) maxh
+  FROM sp JOIN cal c ON c.d = sp.d GROUP BY 1, 2
 ),
-act AS (
-  SELECT seller_id, d FROM sp GROUP BY 1, 2 HAVING SUM(spend) > 0
-),
-bt AS (
-  SELECT pick.d, bk.bucket, bk.gm, SUM(pick.budget) budget, COUNT(*) sellers
-  FROM pick JOIN act ON act.seller_id = pick.seller_id AND act.d = pick.d JOIN bk ON bk.seller_id = pick.seller_id
-  GROUP BY 1, 2, 3
-),
-keys AS (SELECT cal.d, g.bucket, g.gm FROM cal CROSS JOIN (SELECT DISTINCT bucket, gm FROM bk) g)
-SELECT CAST(k.d AS STRING) d, k.bucket, k.gm, CAST(ROUND(bt.budget) AS INT64) budget, IFNULL(bt.sellers, 0) sellers,
-  CAST(ROUND(IFNULL(sa.spend, 0)) AS INT64) spend, CAST(ROUND(IFNULL(sa.nocap, 0)) AS INT64) nocap, sa.maxh
-FROM keys k
-LEFT JOIN bt ON bt.d = k.d AND bt.bucket = k.bucket AND bt.gm = k.gm
-LEFT JOIN sa ON sa.d = k.d AND sa.bucket = k.bucket AND sa.gm = k.gm
-ORDER BY 1, 2, 3
+nm AS (
+  SELECT CAST(s._id AS STRING) seller_id, ANY_VALUE(TRIM(s.display_name)) name
+  FROM nushop.sellers s JOIN ids ON ids.sid = CAST(s._id AS STRING) GROUP BY 1
+)
+-- One row per seller. days = "date:budget:spend:nocap:maxh;...". Budget is given only for days the account spent.
+-- The refresh adds these up by bucket and GM for the totals.
+SELECT bk.seller_id, ANY_VALUE(nm.name) name, ANY_VALUE(bk.bucket) bucket, ANY_VALUE(bk.gm) gm, ANY_VALUE(bk.gl) gl,
+  STRING_AGG(CONCAT(CAST(sd.d AS STRING), ':', IF(sd.spend > 0, IFNULL(CAST(CAST(ROUND(pick.budget) AS INT64) AS STRING), ''), ''), ':',
+    CAST(CAST(ROUND(sd.spend) AS INT64) AS STRING), ':', CAST(CAST(ROUND(sd.nocap) AS INT64) AS STRING), ':', CAST(IFNULL(sd.maxh, 0) AS STRING)), ';' ORDER BY sd.d) days
+FROM sd
+JOIN bk ON bk.seller_id = sd.seller_id
+LEFT JOIN pick ON pick.seller_id = sd.seller_id AND pick.d = sd.d
+LEFT JOIN nm ON nm.seller_id = sd.seller_id
+GROUP BY bk.seller_id
