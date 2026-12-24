@@ -3908,7 +3908,7 @@ setInterval(load, 15 * 60 * 1000);
     el.onmousemove = function (e) {
       var r = e.target.closest('rect[data-i]'); if (!r) { tip.hidden = true; return; }
       var d = wk[+r.getAttribute('data-i')], box = el.getBoundingClientRect();
-      tip.innerHTML = '<b>' + d.day + ' ' + dm(d.date) + (d.today ? ' (so far)' : '') + '</b><br>Budget ₹' + fmt(d.b) + '<br>Spend ₹' + fmt(d.n) + ' (' + pct(d.n, d.b) + ')<br>All campaigns ₹' + fmt(d.a);
+      tip.innerHTML = '<b>' + d.day + ' ' + dm(d.date) + (d.today ? ' (so far)' : '') + '</b><br>Budget ₹' + fmt(d.b) + '<br>Spend ₹' + fmt(d.n) + ' (' + pct(d.n, d.b) + ')<br>Total spend ₹' + fmt(d.a);
       tip.hidden = false;
       tip.style.left = Math.max(0, Math.min(e.clientX - box.left + 12, box.width - tip.offsetWidth)) + 'px';
       tip.style.top = Math.max(0, e.clientY - box.top - 20) + 'px';
@@ -3927,7 +3927,7 @@ setInterval(load, 15 * 60 * 1000);
     var P = sum(prev), C = sum(cur.slice(0, done)), S = sum(prev.slice(0, done)), span = done ? (done > 1 ? 'Mon–' + DAY[done - 1] : 'Mon') : '';
     var card = function (t, x) { return '<div class="card"><span>' + t + '</span><b>' + pct(x.n, x.b) + '</b><span>spend ₹' + fmt(x.n) + ' of budget ₹' + fmt(x.b) + '</span></div>'; };
     $('bwCards').innerHTML = card('Last week, Mon–Sun', P) + (done ? card('Running week, ' + span + ' (completed days)', C) + card('Last week, same days (' + span + ')', S) : '<div class="card"><span>Running week</span><b>–</b><span>no completed day yet</span></div>');
-    var h = '<table><thead><tr><th>Day</th><th>Last week budget ₹</th><th>Spend ₹</th><th>Spend/budget</th><th>All campaigns ₹</th><th>This week budget ₹</th><th>Spend ₹</th><th>Spend/budget</th><th>All campaigns ₹</th></tr></thead><tbody>';
+    var h = '<table><thead><tr><th>Day</th><th>Last week budget ₹</th><th>Spend ₹</th><th>Spend/budget</th><th>Total spend ₹</th><th>This week budget ₹</th><th>Spend ₹</th><th>Spend/budget</th><th>Total spend ₹</th></tr></thead><tbody>';
     var cells = function (d) { return d.has ? '<td>' + fmt(d.b) + '</td><td>' + fmt(d.n) + '</td><td>' + pct(d.n, d.b) + '</td><td>' + fmt(d.a) + '</td>' : '<td>–</td><td>–</td><td>–</td><td>–</td>'; };
     var i; for (i = 0; i < 7; i++) h += '<tr><td>' + DAY[i] + (cur[i].today ? ' (this week: today, so far)' : '') + '</td>' + cells(prev[i]) + cells(cur[i]) + '</tr>';
     h += '<tr class="tot"><td>Total (completed days)</td><td>' + fmt(P.b) + '</td><td>' + fmt(P.n) + '</td><td>' + pct(P.n, P.b) + '</td><td>' + fmt(P.a) + '</td><td>' + fmt(C.b) + '</td><td>' + fmt(C.n) + '</td><td>' + pct(C.n, C.b) + '</td><td>' + fmt(C.a) + '</td></tr></tbody></table>';
@@ -3935,7 +3935,7 @@ setInterval(load, 15 * 60 * 1000);
     gmTable(w);
     var td = cur.filter(function (d) { return d.today; })[0];
     $('bwSub').textContent = 'Daily Meta budget and spend, Monday to Sunday, for the Bucket view accounts.' + (td ? ' * Today is still running (spend data up to ' + (td.h < 10 ? '0' : '') + td.h + ':59).' : '');
-    $('bwNote').textContent = 'Budget = budget at 7 PM that day (today: the latest so far) of the accounts that spent that day, lowest-cost (no cap) campaigns. Budgets switched on at accounts with no spend are left out; today an account counts once it has spent. Spend = Meta spend of those same campaigns, pre-tax; "All campaigns" includes capped ones. Accounts are grouped by their current bucket. Updated ' + new Date(D.generated_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' IST.';
+    $('bwNote').textContent = 'Budget = budget at 7 PM that day (today: the latest so far) of the accounts that spent that day, lowest-cost (no cap) campaigns. Budgets switched on at accounts with no spend are left out; today an account counts once it has spent. Spend = Meta spend of those same campaigns, pre-tax; "Total spend" is all campaigns, including capped ones. Accounts are grouped by their current bucket. Updated ' + new Date(D.generated_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' IST.';
   }
   // GM table: one period at a time, follows the bucket filter above. Names differing only in case are one GM.
   var per = 'y', sk = 'b', sd = -1;
@@ -3957,7 +3957,7 @@ setInterval(load, 15 * 60 * 1000);
     L.sort(function (p, q) { return sk === 'g' ? sd * p.g.localeCompare(q.g) : sd * (p[sk] - q[sk]); });
     var T = sum(L);
     var th = function (k, t) { return '<th data-k="' + k + '" style="cursor:pointer">' + t + (sk === k ? (sd < 0 ? ' ▼' : ' ▲') : '') + '</th>'; };
-    var h = '<table><thead><tr>' + th('g', 'GM') + th('b', 'Budget ₹') + th('n', 'Spend ₹') + th('p', 'Spend/budget') + th('a', 'All campaigns ₹') + '</tr></thead><tbody>';
+    var h = '<table><thead><tr>' + th('g', 'GM') + th('b', 'Budget ₹') + th('n', 'Spend ₹') + th('p', 'Spend/budget') + th('a', 'Total spend ₹') + '</tr></thead><tbody>';
     L.forEach(function (x) { h += '<tr><td>' + esc(x.g) + '</td><td>' + fmt(x.b) + '</td><td>' + fmt(x.n) + '</td><td>' + pct(x.n, x.b) + '</td><td>' + fmt(x.a) + '</td></tr>'; });
     h += '<tr class="tot"><td>Total</td><td>' + fmt(T.b) + '</td><td>' + fmt(T.n) + '</td><td>' + pct(T.n, T.b) + '</td><td>' + fmt(T.a) + '</td></tr></tbody></table>';
     $('bwPer').innerHTML = opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === per ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('');
