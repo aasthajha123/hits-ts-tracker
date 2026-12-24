@@ -3851,6 +3851,8 @@ setInterval(load, 15 * 60 * 1000);
 <div class="lg"><span><i style="background:var(--bw-bud)"></i>Budget (7 PM, accounts that spent)</span><span><i style="background:var(--bw-sp)"></i>Spend</span><span style="color:var(--muted)">% above each day = spend ÷ budget</span></div>
 <div class="charts"><div class="box"><h3 id="bwT0">Last week</h3><div id="bwC0"></div></div><div class="box"><h3 id="bwT1">Running week</h3><div id="bwC1"></div></div></div>
 <div id="bwTbl" style="overflow-x:auto"></div>
+<div class="top" style="margin-top:22px"><div><h3>GM wise</h3><div class="sub">Click a column to sort. Follows the bucket filter at the top.</div></div><select id="bwPer" aria-label="Period" style="padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;font:500 13px system-ui,sans-serif;color:var(--fg)"></select></div>
+<div id="bwGm" style="overflow-x:auto"></div>
 <div class="sub" style="margin-top:10px" id="bwNote"></div>
 </div>
 <script>
@@ -3861,6 +3863,7 @@ setInterval(load, 15 * 60 * 1000);
   var D = null, seg = 'all', busy = false;
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   var fmt = function (n) { return Math.round(n).toLocaleString('en-IN'); };
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var lk = function (n) { return n >= 100000 ? (n / 100000).toFixed(n >= 1000000 ? 1 : 2) + 'L' : n >= 1000 ? Math.round(n / 1000) + 'k' : String(Math.round(n)); };
   var pct = function (s, b) { return b > 0 ? (s / b * 100).toFixed(1) + '%' : '–'; };
   var iso = function (d) { return d.toISOString().slice(0, 10); };
@@ -3929,9 +3932,37 @@ setInterval(load, 15 * 60 * 1000);
     var i; for (i = 0; i < 7; i++) h += '<tr><td>' + DAY[i] + (cur[i].today ? ' (this week: today, so far)' : '') + '</td>' + cells(prev[i]) + cells(cur[i]) + '</tr>';
     h += '<tr class="tot"><td>Total (completed days)</td><td>' + fmt(P.b) + '</td><td>' + fmt(P.n) + '</td><td>' + pct(P.n, P.b) + '</td><td>' + fmt(P.a) + '</td><td>' + fmt(C.b) + '</td><td>' + fmt(C.n) + '</td><td>' + pct(C.n, C.b) + '</td><td>' + fmt(C.a) + '</td></tr></tbody></table>';
     $('bwTbl').innerHTML = h;
+    gmTable(w);
     var td = cur.filter(function (d) { return d.today; })[0];
     $('bwSub').textContent = 'Daily Meta budget and spend, Monday to Sunday, for the Bucket view accounts.' + (td ? ' * Today is still running (spend data up to ' + (td.h < 10 ? '0' : '') + td.h + ':59).' : '');
     $('bwNote').textContent = 'Budget = budget at 7 PM that day (today: the latest so far) of the accounts that spent that day, lowest-cost (no cap) campaigns. Budgets switched on at accounts with no spend are left out; today an account counts once it has spent. Spend = Meta spend of those same campaigns, pre-tax; "All campaigns" includes capped ones. Accounts are grouped by their current bucket. Updated ' + new Date(D.generated_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' IST.';
+  }
+  // GM table: one period at a time, follows the bucket filter above. Names differing only in case are one GM.
+  var per = 'y', sk = 'b', sd = -1;
+  function gmTable(w) {
+    var cur = w[1], prev = w[0], all = prev.concat(cur).filter(function (d) { return d.has; });
+    var td = cur.filter(function (d) { return d.today; })[0], done = cur.filter(function (d) { return d.has && !d.today; });
+    var yk = td ? iso(new Date(td.date.getTime() - 86400000)) : '';
+    var opts = [['y', 'Yesterday'], ['t', 'Today (so far)'], ['cw', 'Running week, completed days'], ['lw', 'Last week, Mon–Sun']];
+    all.forEach(function (d) { opts.push([d.k, d.day + ' ' + dm(d.date)]); });
+    var keys = per === 'y' ? [yk] : per === 't' ? (td ? [td.k] : []) : per === 'cw' ? done.map(function (d) { return d.k; }) : per === 'lw' ? prev.map(function (d) { return d.k; }) : [per];
+    var by = {};
+    D.rows.forEach(function (r) {
+      if (keys.indexOf(r.d) < 0 || (seg !== 'all' && r.bucket !== seg)) return;
+      var name = r.gm || 'Unassigned', id = name.toLowerCase();
+      var x = by[id] = by[id] || { g: name, b: 0, n: 0, a: 0 };
+      x.b += r.budget || 0; x.n += r.nocap || 0; x.a += r.spend || 0;
+    });
+    var L = Object.keys(by).map(function (k) { var x = by[k]; x.p = x.b > 0 ? x.n / x.b : -1; return x; }).filter(function (x) { return x.b || x.a; });
+    L.sort(function (p, q) { return sk === 'g' ? sd * p.g.localeCompare(q.g) : sd * (p[sk] - q[sk]); });
+    var T = sum(L);
+    var th = function (k, t) { return '<th data-k="' + k + '" style="cursor:pointer">' + t + (sk === k ? (sd < 0 ? ' ▼' : ' ▲') : '') + '</th>'; };
+    var h = '<table><thead><tr>' + th('g', 'GM') + th('b', 'Budget ₹') + th('n', 'Spend ₹') + th('p', 'Spend/budget') + th('a', 'All campaigns ₹') + '</tr></thead><tbody>';
+    L.forEach(function (x) { h += '<tr><td>' + esc(x.g) + '</td><td>' + fmt(x.b) + '</td><td>' + fmt(x.n) + '</td><td>' + pct(x.n, x.b) + '</td><td>' + fmt(x.a) + '</td></tr>'; });
+    h += '<tr class="tot"><td>Total</td><td>' + fmt(T.b) + '</td><td>' + fmt(T.n) + '</td><td>' + pct(T.n, T.b) + '</td><td>' + fmt(T.a) + '</td></tr></tbody></table>';
+    $('bwPer').innerHTML = opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === per ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('');
+    var has = D.rows.some(function (r) { return r.gm; });
+    $('bwGm').innerHTML = has ? (L.length ? h : '<div class="msg">No data for this period.</div>') : '<div class="msg">GM figures fill in after the next refresh.</div>';
   }
   function load() {
     busy = true; $('bwTbl').innerHTML = '<div class="msg">Loading…</div>';
@@ -3948,6 +3979,8 @@ setInterval(load, 15 * 60 * 1000);
   tab.addEventListener('click', show);
   Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) { if (b !== tab) b.addEventListener('click', function () { pane.hidden = true; tab.setAttribute('aria-pressed', 'false'); }); });
   $('bwSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; seg = b.getAttribute('data-s'); Array.prototype.forEach.call($('bwSeg').children, function (x) { x.setAttribute('aria-pressed', String(x === b)); }); render(); });
+  $('bwPer').addEventListener('change', function () { per = this.value; render(); });
+  $('bwGm').addEventListener('click', function (e) { var t = e.target.closest('th[data-k]'); if (!t) return; var k = t.getAttribute('data-k'); sd = sk === k ? -sd : (k === 'g' ? 1 : -1); sk = k; render(); });
   if (location.hash === '#budget') setTimeout(show, 0);
 })();
 </script>
