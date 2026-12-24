@@ -3853,6 +3853,8 @@ setInterval(load, 15 * 60 * 1000);
 <div id="bwTbl" style="overflow-x:auto"></div>
 <div class="top" style="margin-top:22px"><div><h3>GM wise</h3><div class="sub">Click a column to sort. Follows the bucket filter at the top.</div></div><select id="bwPer" aria-label="Period" style="padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;font:500 13px system-ui,sans-serif;color:var(--fg)"></select></div>
 <div id="bwGm" style="overflow-x:auto"></div>
+<div class="top" style="margin-top:22px"><div><h3>Seller level</h3><div class="sub">Sellers of one GM, for the period chosen above. The page address updates, so a GM can bookmark their own view.</div></div><div style="display:flex;gap:8px"><select id="bwSg" aria-label="GM" style="padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;font:500 13px system-ui,sans-serif;color:var(--fg)"></select><button id="bwCsv" hidden style="padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;font:500 13px system-ui,sans-serif;color:var(--fg);cursor:pointer">Download CSV</button></div></div>
+<div id="bwSl" style="overflow-x:auto"></div>
 <div class="sub" style="margin-top:10px" id="bwNote"></div>
 </div>
 <script>
@@ -3958,12 +3960,59 @@ setInterval(load, 15 * 60 * 1000);
     var T = sum(L);
     var th = function (k, t) { return '<th data-k="' + k + '" style="cursor:pointer">' + t + (sk === k ? (sd < 0 ? ' ▼' : ' ▲') : '') + '</th>'; };
     var h = '<table><thead><tr>' + th('g', 'GM') + th('b', 'Budget ₹') + th('n', 'Spend ₹') + th('p', 'Spend/budget') + th('a', 'Total spend ₹') + '</tr></thead><tbody>';
-    L.forEach(function (x) { h += '<tr><td>' + esc(x.g) + '</td><td>' + fmt(x.b) + '</td><td>' + fmt(x.n) + '</td><td>' + pct(x.n, x.b) + '</td><td>' + fmt(x.a) + '</td></tr>'; });
+    L.forEach(function (x) { h += '<tr data-g="' + esc(x.g.toLowerCase()) + '" style="cursor:pointer" title="Show sellers"><td>' + esc(x.g) + ' ›</td><td>' + fmt(x.b) + '</td><td>' + fmt(x.n) + '</td><td>' + pct(x.n, x.b) + '</td><td>' + fmt(x.a) + '</td></tr>'; });
     h += '<tr class="tot"><td>Total</td><td>' + fmt(T.b) + '</td><td>' + fmt(T.n) + '</td><td>' + pct(T.n, T.b) + '</td><td>' + fmt(T.a) + '</td></tr></tbody></table>';
     $('bwPer').innerHTML = opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === per ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('');
     var has = D.rows.some(function (r) { return r.gm; });
+    sellerTable(keys);
     $('bwGm').innerHTML = has ? (L.length ? h : '<div class="msg">No data for this period.</div>') : '<div class="msg">GM figures fill in after the next refresh.</div>';
   }
+  // Seller level for one GM, same period and bucket filter as the GM table. Loaded only when a GM is picked.
+  var S = null, sg = '', ssk = 'b', ssd = -1, sbusy = false, sList = [];
+  if (location.hash.indexOf('#budget/') === 0) { try { sg = decodeURIComponent(location.hash.slice(8)).toLowerCase(); } catch (e) {} }
+  function sellerTable(keys) {
+    var names = {};
+    D.rows.forEach(function (r) { var n = r.gm || 'Unassigned'; names[n.toLowerCase()] = n; });
+    $('bwSg').innerHTML = '<option value="">Choose a GM</option>' + Object.keys(names).sort().map(function (k) { return '<option value="' + esc(k) + '"' + (k === sg ? ' selected' : '') + '>' + esc(names[k]) + '</option>'; }).join('');
+    $('bwCsv').hidden = true; sList = [];
+    if (!sg) { $('bwSl').innerHTML = '<div class="msg">Choose a GM here, or click a GM in the table above.</div>'; return; }
+    if (!S || S.generated_at !== D.generated_at) {
+      $('bwSl').innerHTML = '<div class="msg">Loading sellers…</div>';
+      if (sbusy) return;
+      sbusy = true;
+      fetch('/data/budget_sellers.json?x=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(); return r.json(); }).then(function (d) { sbusy = false; S = d; S.generated_at = D.generated_at; render(); }).catch(function () { sbusy = false; $('bwSl').innerHTML = '<div class="msg">Seller figures fill in after the next refresh.</div>'; });
+      return;
+    }
+    var L = [];
+    S.sellers.forEach(function (s) {
+      if ((s.g || 'Unassigned').toLowerCase() !== sg || (seg !== 'all' && s.b !== seg)) return;
+      var x = { n: s.n || s.i, i: s.i, l: s.l || 'Unassigned', b: 0, sp: 0, a: 0 };
+      String(s.d || '').split(';').forEach(function (part) {
+        var v = part.split(':'); if (keys.indexOf(v[0]) < 0) return;
+        x.b += +v[1] || 0; x.sp += +v[3] || 0; x.a += +v[2] || 0;
+      });
+      if (!x.b && !x.a) return;
+      x.p = x.b > 0 ? x.sp / x.b : -1; L.push(x);
+    });
+    L.sort(function (p, q) { return ssk === 'n' || ssk === 'l' ? ssd * String(p[ssk]).localeCompare(String(q[ssk])) : ssd * (p[ssk] - q[ssk]); });
+    var T = { b: 0, sp: 0, a: 0 }; L.forEach(function (x) { T.b += x.b; T.sp += x.sp; T.a += x.a; });
+    sList = L;
+    var th = function (k, t) { return '<th data-k="' + k + '" style="cursor:pointer' + (k === 'l' ? ';text-align:left' : '') + '">' + t + (ssk === k ? (ssd < 0 ? ' ▼' : ' ▲') : '') + '</th>'; };
+    var h = '<table><thead><tr>' + th('n', 'Seller') + th('l', 'GL') + th('b', 'Budget ₹') + th('sp', 'Spend ₹') + th('p', 'Spend/budget') + th('a', 'Total spend ₹') + '</tr></thead><tbody>';
+    L.forEach(function (x) { h += '<tr><td>' + esc(x.n) + '</td><td style="text-align:left">' + esc(x.l) + '</td><td>' + fmt(x.b) + '</td><td>' + fmt(x.sp) + '</td><td>' + pct(x.sp, x.b) + '</td><td>' + fmt(x.a) + '</td></tr>'; });
+    h += '<tr class="tot"><td>Total (' + L.length + ' sellers)</td><td></td><td>' + fmt(T.b) + '</td><td>' + fmt(T.sp) + '</td><td>' + pct(T.sp, T.b) + '</td><td>' + fmt(T.a) + '</td></tr></tbody></table>';
+    $('bwSl').innerHTML = L.length ? h : '<div class="msg">No spend for this GM in this period.</div>';
+    $('bwCsv').hidden = !L.length;
+  }
+  function csv() {
+    var q = function (v) { v = String(v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+    var per_ = $('bwPer').options[$('bwPer').selectedIndex].text;
+    var out = [['Period', 'Seller ID', 'Seller', 'GL', 'Budget', 'Spend', 'Total spend'].map(q).join(',')];
+    sList.forEach(function (x) { out.push([per_, x.i, x.n, x.l, x.b, x.sp, x.a].map(q).join(',')); });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + out.join('\n')], { type: 'text/csv' }));
+    a.download = 'budget_sellers_' + sg.replace(/\W+/g, '_') + '.csv'; document.body.appendChild(a); a.click(); a.remove();
+  }
+  function pickGm(k) { sg = k; try { history.replaceState(null, '', k ? '#budget/' + encodeURIComponent(k) : '#budget'); } catch (e) {} render(); }
   function load() {
     busy = true; $('bwTbl').innerHTML = '<div class="msg">Loading…</div>';
     fetch('/data/budget.json?x=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('No data yet. It fills in after the next refresh.'); return r.json(); }).then(function (d) { D = d; busy = false; render(); }).catch(function (e) { busy = false; $('bwSub').textContent = ''; $('bwTbl').innerHTML = '<div class="msg">' + String(e.message || e) + '</div>'; });
@@ -3973,15 +4022,19 @@ setInterval(load, 15 * 60 * 1000);
     Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) { b.setAttribute('aria-pressed', String(b === tab)); });
     if ($('acctSw')) $('acctSw').style.display = 'none';
     pane.hidden = false;
-    try { history.replaceState(null, '', '#budget'); } catch (e) {}
+    try { history.replaceState(null, '', sg ? '#budget/' + encodeURIComponent(sg) : '#budget'); } catch (e) {}
     if (!D && !busy) load(); else render();
   }
   tab.addEventListener('click', show);
   Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function (b) { if (b !== tab) b.addEventListener('click', function () { pane.hidden = true; tab.setAttribute('aria-pressed', 'false'); }); });
   $('bwSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; seg = b.getAttribute('data-s'); Array.prototype.forEach.call($('bwSeg').children, function (x) { x.setAttribute('aria-pressed', String(x === b)); }); render(); });
+  $('bwGm').addEventListener('click', function (e) { var t = e.target.closest('tr[data-g]'); if (!t) return; pickGm(t.getAttribute('data-g')); $('bwSg').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  $('bwSg').addEventListener('change', function () { pickGm(this.value); });
+  $('bwCsv').addEventListener('click', csv);
+  $('bwSl').addEventListener('click', function (e) { var t = e.target.closest('th[data-k]'); if (!t) return; var k = t.getAttribute('data-k'); ssd = ssk === k ? -ssd : (k === 'n' || k === 'l' ? 1 : -1); ssk = k; render(); });
   $('bwPer').addEventListener('change', function () { per = this.value; render(); });
   $('bwGm').addEventListener('click', function (e) { var t = e.target.closest('th[data-k]'); if (!t) return; var k = t.getAttribute('data-k'); sd = sk === k ? -sd : (k === 'g' ? 1 : -1); sk = k; render(); });
-  if (location.hash === '#budget') setTimeout(show, 0);
+  if (location.hash === '#budget' || location.hash.indexOf('#budget/') === 0) setTimeout(show, 0);
 })();
 </script>
 <div id="pkPane" hidden>
