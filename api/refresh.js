@@ -276,7 +276,24 @@ async function bucketRefresh(headers) {
       // Budget tab: daily budget and spend for last week and the running week (sql/budget_week.sql).
       try {
         const bw = await runQuery(headers, sql('budget_week.sql').replace('__ROWS__', rvRows2));
-        await put('ts-tracker/budget.json', JSON.stringify({ generated_at: new Date().toISOString(), rows: bw.map((r) => ({ d: r.d, bucket: r.bucket, gm: r.gm, budget: nn(r.budget), spend: nn(r.spend), nocap: nn(r.nocap), maxh: nn(r.maxh) })) }), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
+        // bw is one row per seller; the totals by day, bucket and GM are added up here.
+        const agg = new Map(), sellers = [];
+        for (const r of bw) {
+          sellers.push({ i: r.seller_id, n: r.name, b: r.bucket, g: r.gm, l: r.gl, d: r.days });
+          for (const part of String(r.days || '').split(';')) {
+            if (!part) continue;
+            const [d, budget, spend, nocap, maxh] = part.split(':');
+            const key = d + '|' + r.bucket + '|' + r.gm;
+            if (!agg.has(key)) agg.set(key, { d, bucket: r.bucket, gm: r.gm, budget: null, spend: 0, nocap: 0, maxh: 0 });
+            const x = agg.get(key);
+            if (budget !== '') x.budget = (x.budget || 0) + Number(budget);
+            x.spend += Number(spend); x.nocap += Number(nocap); x.maxh = Math.max(x.maxh, Number(maxh));
+          }
+        }
+        const stamp = new Date().toISOString();
+        const rows = [...agg.values()].sort((p, q) => p.d.localeCompare(q.d));
+        await put('ts-tracker/budget_sellers.json', JSON.stringify({ generated_at: stamp, sellers }), { access: 'public', contentType: 'application/json' });
+        await put('ts-tracker/budget.json', JSON.stringify({ generated_at: stamp, rows }), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
       } catch (bwErr) { console.error(bwErr); }
       upInfo = { revenue: upRev.length, standup: upStd.length, with_pnl1: upRows.filter((r) => r.p1 != null).length, with_budget: upRows.filter((r) => r.b != null).length };
     } catch (uErr2) { console.error(uErr2); upInfo = { error: String(uErr2.message || uErr2).replace(/\s+/g, ' ').slice(0, 900) }; }
