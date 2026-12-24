@@ -276,7 +276,7 @@ async function bucketRefresh(headers) {
       // Budget tab: daily budget and spend for last week and the running week (sql/budget_week.sql).
       try {
         const bw = await runQuery(headers, sql('budget_week.sql').replace('__ROWS__', rvRows2));
-        await put('ts-tracker/budget.json', JSON.stringify({ generated_at: new Date().toISOString(), rows: bw.map((r) => ({ d: r.d, bucket: r.bucket, budget: nn(r.budget), spend: nn(r.spend), nocap: nn(r.nocap), maxh: nn(r.maxh) })) }), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
+        await put('ts-tracker/budget.json', JSON.stringify({ generated_at: new Date().toISOString(), rows: bw.map((r) => ({ d: r.d, bucket: r.bucket, gm: r.gm, budget: nn(r.budget), spend: nn(r.spend), nocap: nn(r.nocap), maxh: nn(r.maxh) })) }), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
       } catch (bwErr) { console.error(bwErr); }
       upInfo = { revenue: upRev.length, standup: upStd.length, with_pnl1: upRows.filter((r) => r.p1 != null).length, with_budget: upRows.filter((r) => r.b != null).length };
     } catch (uErr2) { console.error(uErr2); upInfo = { error: String(uErr2.message || uErr2).replace(/\s+/g, ' ').slice(0, 900) }; }
