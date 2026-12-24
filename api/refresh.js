@@ -18,7 +18,16 @@ const METABASE_API_KEY = process.env.METABASE_API_KEY;
 const MB_PASSWORD = process.env.Metabase_password || process.env.METABASE_PASSWORD;
 const METABASE_DB_ID = Number(process.env.METABASE_DB_ID || 23);
 
-const sqlRaw = (name) => readFileSync(join(process.cwd(), 'sql', name), 'utf8');
+// GM comes from analytics.current_seller_manager_mapping (growth_manager) on every tab. Wherever a query reads nushop.seller_managers,
+// the growth_manager rows are swapped for the table's; sellers the table has no GM for keep their seller_managers row. GL is unchanged (the table has none).
+const GM_MAP = '`blitzscale-prod-project.analytics.current_seller_manager_mapping`';
+const SELLER_MANAGERS = "(SELECT seller_id, manager_type, manager_id FROM nushop.seller_managers WHERE manager_type != 'growth_manager' OR seller_id NOT IN (SELECT seller_id FROM " + GM_MAP + " WHERE growth_manager_id IS NOT NULL AND seller_id IS NOT NULL) UNION ALL SELECT seller_id, 'growth_manager', growth_manager_id FROM " + GM_MAP + " WHERE growth_manager_id IS NOT NULL AND seller_id IS NOT NULL)";
+const sqlRaw = (name) => {
+  const t = readFileSync(join(process.cwd(), 'sql', name), 'utf8');
+  return name.endsWith('.sql') ? t.replace(/\b(FROM|JOIN)\s+`?nushop\.seller_managers`?/g, (m, k) => k + ' ' + SELLER_MANAGERS) : t;
+};
+// GM from the mapping table for the Moved from Revenue sellers (their list carries its own GM, which the table replaces).
+let TABLE_GM = new Map();
 // Who counts as HITS (1k-5k): hit_master_data team = HITS and no good-seller tag, plus the accounts in sql/hits_extra.tsv (HITS in practice, not tagged so in the master data), minus every account in sql/revenue_sellers.tsv (moved from Revenue, which has its own dashboards).
 // Accounts whose growth manager is Maloo Pratibha belong to Moved from Revenue: every refresh finds them (sql/pratibha.sql) and adds them to the list in sql/revenue_sellers.tsv.
 // Moved-from-Revenue accounts paused for 15+ days go under GM Anshika Satpathy (hypercare) for as long as they stay paused: sql/paused15.sql finds them every refresh and revText() swaps their GM (GL kept).
@@ -28,14 +37,19 @@ const revText = () => {
   const base = sqlRaw('revenue_sellers.tsv');
   const have = new Set(base.split('\n').map((l) => l.split('\t')[0].trim()));
   const txt = base.replace(/\s*$/, '\n') + DYN_REV.filter((x) => !have.has(x[0])).map((x) => x.join('\t')).join('\n') + '\n';
-  if (!PAUSED_HC.size) return txt;
-  return txt.split('\n').map((l) => { const c = l.replace(/\r$/, '').split('\t'); return (c.length >= 4 && PAUSED_HC.has((c[0] || '').trim())) ? c.slice(0, 3).concat(['Anshika Satpathy'], c.slice(4)).join('\t') : l; }).join('\n');
+  if (!PAUSED_HC.size && !TABLE_GM.size) return txt;
+  return txt.split('\n').map((l) => { const c = l.replace(/\r$/, '').split('\t'); const id = (c[0] || '').trim(), gm = TABLE_GM.get(id) || (PAUSED_HC.has(id) ? 'Anshika Satpathy' : null); return (c.length >= 4 && gm) ? c.slice(0, 3).concat([gm], c.slice(4)).join('\t') : l; }).join('\n');
 };
 async function loadDynamicRevenue(headers) {
   try {
     const rows = await runQuery(headers, sqlRaw('pratibha.sql'));
     DYN_REV = rows.filter((x) => /^[0-9a-f]{24}$/.test(String(x.seller_id))).map((x) => [x.seller_id, String(x.name || x.seller_id).replace(/[\t\r\n]+/g, ' ').trim(), x.gl, x.gm]);
   } catch (e) { console.error(e); DYN_REV = []; }
+  TABLE_GM = new Map();
+  try {
+    const q = 'SELECT t.seller_id, REGEXP_REPLACE(TRIM(CONCAT(u.first_name, \' \', IFNULL(u.last_name, \'\'))), r\'\\s+\', \' \') gm FROM ' + GM_MAP + ' t JOIN nushop.users u ON u._id = t.growth_manager_id WHERE t.seller_id IN (' + idLit(idsIn('revenue_sellers.tsv')) + ')';
+    TABLE_GM = new Map((await runQuery(headers, q)).filter((x) => x.gm).map((x) => [String(x.seller_id), x.gm]));
+  } catch (e) { console.error(e); TABLE_GM = new Map(); }
   PAUSED_HC = new Set();
   try {
     const pr = await runQuery(headers, sqlRaw('paused15.sql').replace('__IDS__', idLit(idsIn('revenue_sellers.tsv'))));
@@ -129,8 +143,8 @@ async function runQuery(headers, query, db = METABASE_DB_ID) {
   return body.data.rows.map((row) => Object.fromEntries(cols.map((c, i) => [c, row[i]])));
 }
 
-// Manual GM overrides: GL (lower case) -> GM. Applied to every dashboard section except NPS.
-const GM_OVERRIDE = { 'harsh pratapsingh': 'Vatsal Sharma' };
+// Manual GM overrides: GL (lower case) -> GM.
+const GM_OVERRIDE = {}; // the GM now comes from the mapping table; add GL (lower case) -> GM here only to pin one against it
 const fixGm = (rows, glKey = 'gc') => { for (const r of rows) { const g = GM_OVERRIDE[String(r[glKey] || '').toLowerCase()]; if (g) r.gm = g; } return rows; };
 
 // TS day rule for the manual TS: Monday = the top 10% of each GL's accounts by W-1 S/GMV (highest first); Tuesday = profitable accounts that are potentials (W-1 spend >= 28,000); Wednesday = the other profitable accounts; Thursday/Friday = everything else.
@@ -560,7 +574,7 @@ export default async function handler(req, res) {
       sugAcc.forEach((a) => {
         const rv = revG[a.seller_id];
         a.sg = '';
-        if (rv) { a.sg = 'rev'; a.gl = rv.gl; a.gm = 'Rajat Raghav'; a.mgl = rv.mgl || a.mgl; a.mgm = rv.mgm || a.mgm; if (rv.n) a.name = rv.n; }
+        if (rv) { a.sg = 'rev'; a.gl = rv.gl; a.gm = 'Rajat Raghav'; a.mgl = rv.mgl || a.mgl; if (a.mgm === 'Unassigned') a.mgm = rv.mgm || a.mgm; if (rv.n) a.name = rv.n; }
         a.gl = gName(a.gl);
         if (!rv && ENT_GL.includes(a.gl)) { a.sg = 'ent'; a.gm = 'Adarsh Pandey'; }
       });
