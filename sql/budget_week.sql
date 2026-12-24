@@ -1,4 +1,4 @@
--- Budget tab: daily budget and Meta spend, Monday of last week to today, for the Bucket view sellers, by bucket.
+-- Budget tab: daily budget and Meta spend, Monday of last week to today, for the Bucket view sellers, by bucket and GM.
 -- Only accounts that spent that day (any campaign) count towards the budget.
 -- budget = each account's latest budget snapshot up to 19:00 IST that day (same campaigns as Bucket view: lowest-cost, no cap). Today uses the latest snapshot so far.
 -- nocap = spend of those campaigns (comparable with budget); spend = spend of all campaigns. maxh = latest hour with spend.
@@ -64,7 +64,9 @@ cal AS (
   FROM UNNEST(GENERATE_DATE_ARRAY(DATE_SUB(DATE_TRUNC(CURRENT_DATE('Asia/Kolkata'), ISOWEEK), INTERVAL 7 DAY), CURRENT_DATE('Asia/Kolkata'))) dd
 ),
 bk AS (
-  SELECT seller_id, ANY_VALUE(IF(gm = 'Anshika Satpathy', 'hc', IF(src = 'revenue', 'revenue', 'standup'))) bucket FROM base GROUP BY 1
+  SELECT seller_id, ANY_VALUE(IF(gm = 'Anshika Satpathy', 'hc', IF(src = 'revenue', 'revenue', 'standup'))) bucket,
+    ANY_VALUE(IF(src = 'standup' AND LOWER(gl) = 'harsh pratapsingh', 'Vatsal Sharma', IFNULL(NULLIF(TRIM(REGEXP_REPLACE(gm, r'\s+', ' ')), ''), 'Unassigned'))) gm
+  FROM base GROUP BY 1
 ),
 pick AS (
   SELECT c.d, b.seller_id, b.budget FROM bud b CROSS JOIN cal c
@@ -79,21 +81,21 @@ sp AS (
   WHERE h.spend_date >= TIMESTAMP(DATE_SUB(DATE_TRUNC(CURRENT_DATE('Asia/Kolkata'), ISOWEEK), INTERVAL 8 DAY))
 ),
 sa AS (
-  SELECT sp.d, bk.bucket, SUM(sp.spend) spend, SUM(IF(sp.nocap, sp.spend, 0)) nocap, MAX(IF(sp.spend > 0, sp.hh, 0)) maxh
-  FROM sp JOIN bk ON bk.seller_id = sp.seller_id GROUP BY 1, 2
+  SELECT sp.d, bk.bucket, bk.gm, SUM(sp.spend) spend, SUM(IF(sp.nocap, sp.spend, 0)) nocap, MAX(IF(sp.spend > 0, sp.hh, 0)) maxh
+  FROM sp JOIN bk ON bk.seller_id = sp.seller_id GROUP BY 1, 2, 3
 ),
 act AS (
   SELECT seller_id, d FROM sp GROUP BY 1, 2 HAVING SUM(spend) > 0
 ),
 bt AS (
-  SELECT pick.d, bk.bucket, SUM(pick.budget) budget, COUNT(*) sellers
+  SELECT pick.d, bk.bucket, bk.gm, SUM(pick.budget) budget, COUNT(*) sellers
   FROM pick JOIN act ON act.seller_id = pick.seller_id AND act.d = pick.d JOIN bk ON bk.seller_id = pick.seller_id
-  GROUP BY 1, 2
+  GROUP BY 1, 2, 3
 ),
-keys AS (SELECT d, bucket FROM cal CROSS JOIN UNNEST(['standup', 'revenue', 'hc']) bucket)
-SELECT CAST(k.d AS STRING) d, k.bucket, CAST(ROUND(bt.budget) AS INT64) budget, IFNULL(bt.sellers, 0) sellers,
+keys AS (SELECT cal.d, g.bucket, g.gm FROM cal CROSS JOIN (SELECT DISTINCT bucket, gm FROM bk) g)
+SELECT CAST(k.d AS STRING) d, k.bucket, k.gm, CAST(ROUND(bt.budget) AS INT64) budget, IFNULL(bt.sellers, 0) sellers,
   CAST(ROUND(IFNULL(sa.spend, 0)) AS INT64) spend, CAST(ROUND(IFNULL(sa.nocap, 0)) AS INT64) nocap, sa.maxh
 FROM keys k
-LEFT JOIN bt ON bt.d = k.d AND bt.bucket = k.bucket
-LEFT JOIN sa ON sa.d = k.d AND sa.bucket = k.bucket
-ORDER BY 1, 2
+LEFT JOIN bt ON bt.d = k.d AND bt.bucket = k.bucket AND bt.gm = k.gm
+LEFT JOIN sa ON sa.d = k.d AND sa.bucket = k.bucket AND sa.gm = k.gm
+ORDER BY 1, 2, 3
