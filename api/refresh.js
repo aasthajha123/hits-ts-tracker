@@ -612,8 +612,16 @@ export default async function handler(req, res) {
     try {
       if (fast && !(req.query && req.query.macro === '1')) throw new Error('skipped (fast run)');
       const mac = await macroBuild((f) => runQuery(headers, sql(f)));
+      // Visibility sub-section: the Moved from Revenue list is read from card 19838's own SQL, so it is not copied into the repo. Own try/catch, so Macro view still publishes.
+      try {
+        const cr = await fetch(METABASE_URL + '/api/card/19838', { headers });
+        const ids = [...new Set(JSON.stringify((await cr.json()).dataset_query || {}).match(/\b[0-9a-f]{24}\b/g) || [])];
+        if (ids.length < 100) throw new Error('card 19838 returned ' + ids.length + ' seller ids');
+        mac.visibility = await runQuery(headers, sql('macro_visibility.sql').replace('__IDS__', ids.map((i) => "'" + i + "'").join(', ')));
+        mac.visibilityListed = ids.length;
+      } catch (vErr) { console.error(vErr); mac.visibility = null; mac.visibilityError = String(vErr.message || vErr).slice(0, 200); }
       await put('ts-tracker/macro.json', JSON.stringify(mac));
-      macroInfo = { daily: mac.daily.length, weekly: mac.weekly.length, gm: mac.gmDaily ? mac.gmDaily.length : 'failed' };
+      macroInfo = { daily: mac.daily.length, weekly: mac.weekly.length, gm: mac.gmDaily ? mac.gmDaily.length : 'failed', visibility: mac.visibility ? mac.visibility.length : mac.visibilityError };
     } catch (mErr) {
       console.error(mErr);
       macroInfo = { error: String(mErr.message || mErr).slice(0, 300) };
