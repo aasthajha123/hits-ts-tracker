@@ -5,7 +5,7 @@ WITH rev AS (
 ),
 hm AS (
   SELECT CAST(seller_id AS STRING) seller_id,
-    LOGICAL_OR(UPPER(team) = 'HITS' AND good_seller IS NULL) is_hits,
+    LOGICAL_OR((UPPER(team) = 'HITS' AND good_seller IS NULL) OR CAST(seller_id AS STRING) IN (__EXTRA__)) is_hits,
     MIN(CONCAT(CAST(hit_year AS STRING), '-', LPAD(CAST(hit_month AS STRING), 2, '0'))) cm
   FROM `blitzscale-prod-project.csv_upload.hit_master_data`
   GROUP BY 1

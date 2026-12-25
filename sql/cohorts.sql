@@ -9,7 +9,10 @@ WITH sellers_cohort AS (
     MIN(CONCAT(CAST(hit_year AS STRING), LPAD(CAST(hit_month AS STRING), 2, '0'))) AS hit_year_month,
     IF(LOGICAL_OR(team = 'HITS'), 'HITS', NULL) AS team
   FROM csv_upload.hit_master_data
-  WHERE (team = 'HITS' OR hit2 = 1)
+  WHERE CAST(seller_id AS STRING) IN (
+    SELECT CAST(seller_id AS STRING) FROM `blitzscale-prod-project.csv_upload.hit_master_data`
+    WHERE UPPER(team) = 'HITS' AND good_seller IS NULL
+  )
     AND (good_seller IS NULL OR CAST(good_seller AS STRING) != '1')
   GROUP BY seller_id
 ),
