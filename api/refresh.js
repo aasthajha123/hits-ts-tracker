@@ -29,22 +29,30 @@ const sqlRaw = (name) => {
 // GM from the mapping table for the Moved from Revenue sellers (their list carries its own GM, which the table replaces).
 let TABLE_GM = new Map();
 // Who counts as HITS (1k-5k): hit_master_data team = HITS and no good-seller tag, plus the accounts in sql/hits_extra.tsv (HITS in practice, not tagged so in the master data), minus every account in sql/revenue_sellers.tsv (moved from Revenue, which has its own dashboards).
-// Accounts whose growth manager is Maloo Pratibha belong to Moved from Revenue: every refresh finds them (sql/pratibha.sql) and adds them to the list in sql/revenue_sellers.tsv.
+// The seller set on every tab (set by the user, 25 Dec 2026): 1k-5k HITS as above, plus Moved from Revenue = exactly the seller list inside Metabase card 19838.
+// sql/revenue_sellers.tsv now only supplies GL / GM for sellers on that list; rows not on the card are ignored. Google Standup's Enterprise section is the one exception.
 // Moved-from-Revenue accounts paused for 15+ days go under GM Anshika Satpathy (hypercare) for as long as they stay paused: sql/paused15.sql finds them every refresh and revText() swaps their GM (GL kept).
 let DYN_REV = [];
+let CARD_IDS = new Set();
 let PAUSED_HC = new Set();
 const revText = () => {
-  const base = sqlRaw('revenue_sellers.tsv');
-  const have = new Set(base.split('\n').map((l) => l.split('\t')[0].trim()));
-  const txt = base.replace(/\s*$/, '\n') + DYN_REV.filter((x) => !have.has(x[0])).map((x) => x.join('\t')).join('\n') + '\n';
+  const base = sqlRaw('revenue_sellers.tsv').split('\n').map((l) => l.replace(/\r$/, '')).filter((l) => CARD_IDS.has(l.split('\t')[0].trim()));
+  const have = new Set(base.map((l) => l.split('\t')[0].trim()));
+  const txt = base.concat(DYN_REV.filter((x) => !have.has(x[0])).map((x) => x.join('\t'))).join('\n') + '\n';
   if (!PAUSED_HC.size && !TABLE_GM.size) return txt;
-  return txt.split('\n').map((l) => { const c = l.replace(/\r$/, '').split('\t'); const id = (c[0] || '').trim(), gm = TABLE_GM.get(id) || (PAUSED_HC.has(id) ? 'Anshika Satpathy' : null); return (c.length >= 4 && gm) ? c.slice(0, 3).concat([gm], c.slice(4)).join('\t') : l; }).join('\n');
+  return txt.split('\n').map((l) => { const c = l.split('\t'); const id = (c[0] || '').trim(), gm = TABLE_GM.get(id) || (PAUSED_HC.has(id) ? 'Anshika Satpathy' : null); return (c.length >= 4 && gm) ? c.slice(0, 3).concat([gm], c.slice(4)).join('\t') : l; }).join('\n');
 };
+// Stops the whole run if the card cannot be read, so tabs are never published with a different seller set.
 async function loadDynamicRevenue(headers) {
-  try {
-    const rows = await runQuery(headers, sqlRaw('pratibha.sql'));
-    DYN_REV = rows.filter((x) => /^[0-9a-f]{24}$/.test(String(x.seller_id))).map((x) => [x.seller_id, String(x.name || x.seller_id).replace(/[\t\r\n]+/g, ' ').trim(), x.gl, x.gm]);
-  } catch (e) { console.error(e); DYN_REV = []; }
+  const cr = await fetch(METABASE_URL + '/api/card/19838', { headers });
+  if (!cr.ok) throw new Error('card 19838 could not be read: HTTP ' + cr.status);
+  const ids = [...new Set(JSON.stringify((await cr.json()).dataset_query || {}).match(/\b[0-9a-f]{24}\b/g) || [])];
+  if (ids.length < 100) throw new Error('card 19838 returned only ' + ids.length + ' seller ids');
+  CARD_IDS = new Set(ids);
+  const nm = "REGEXP_REPLACE(TRIM(CONCAT(u.first_name, ' ', IFNULL(u.last_name, ''))), r'\\s+', ' ')";
+  const rows = await runQuery(headers, "SELECT c.sid seller_id, ANY_VALUE(su.billing_address_company_name) name, ANY_VALUE(IF(sm.manager_type = 'growth_consultant', " + nm + ", NULL)) gl, ANY_VALUE(IF(sm.manager_type = 'growth_manager', " + nm + ", NULL)) gm FROM (SELECT sid FROM UNNEST([" + idLit(ids) + "]) sid) c LEFT JOIN nushop.users su ON su._id = c.sid LEFT JOIN " + SELLER_MANAGERS + " sm ON sm.seller_id = c.sid AND sm.manager_type IN ('growth_manager', 'growth_consultant') LEFT JOIN nushop.users u ON u._id = sm.manager_id GROUP BY 1");
+  const clean = (v, d) => String(v || d).replace(/[\t\r\n]+/g, ' ').trim();
+  DYN_REV = rows.map((x) => [String(x.seller_id), clean(x.name, x.seller_id), clean(x.gl, 'Unassigned'), clean(x.gm, 'Unassigned')]);
   TABLE_GM = new Map();
   try {
     const q = 'SELECT t.seller_id, REGEXP_REPLACE(TRIM(CONCAT(u.first_name, \' \', IFNULL(u.last_name, \'\'))), r\'\\s+\', \' \') gm FROM ' + GM_MAP + ' t JOIN nushop.users u ON u._id = t.growth_manager_id WHERE t.seller_id IN (' + idLit(idsIn('revenue_sellers.tsv')) + ')';
@@ -572,12 +580,16 @@ export default async function handler(req, res) {
       // Enterprise GLs sit under Adarsh in their own section; the listed Moved from Revenue accounts sit in theirs.
       const ENT_GL = ['Anish Dutta', 'Nishant Kumar', 'Tejas Mathurkar'];
       sugAcc.forEach((a) => {
-        const rv = revG[a.seller_id];
+        const rv = CARD_IDS.has(a.seller_id) ? revG[a.seller_id] : null;
         a.sg = '';
         if (rv) { a.sg = 'rev'; a.gl = rv.gl; a.gm = 'Rajat Raghav'; a.mgl = rv.mgl || a.mgl; if (a.mgm === 'Unassigned') a.mgm = rv.mgm || a.mgm; if (rv.n) a.name = rv.n; }
         a.gl = gName(a.gl);
         if (!rv && ENT_GL.includes(a.gl)) { a.sg = 'ent'; a.gm = 'Adarsh Pandey'; }
       });
+      // Only the agreed seller set (1k-5k HITS and the card 19838 list); the Enterprise section is kept as it is.
+      const hitsSet = new Set((await runQuery(headers, sql('universe_hits.sql'))).map((x) => String(x.seller_id)));
+      const sugKept = sugAcc.filter((a) => a.sg === 'ent' || CARD_IDS.has(a.seller_id) || hitsSet.has(a.seller_id));
+      sugAcc.length = 0; sugKept.forEach((a) => sugAcc.push(a));
       const sugMap = {};
       const n1 = (v) => Number(v) || 0;
       sugAcc.forEach((a) => {
@@ -614,10 +626,8 @@ export default async function handler(req, res) {
       const mac = await macroBuild((f) => runQuery(headers, sql(f)));
       // Visibility sub-section: the Moved from Revenue list is read from card 19838's own SQL, so it is not copied into the repo. Own try/catch, so Macro view still publishes.
       try {
-        const cr = await fetch(METABASE_URL + '/api/card/19838', { headers });
-        const ids = [...new Set(JSON.stringify((await cr.json()).dataset_query || {}).match(/\b[0-9a-f]{24}\b/g) || [])];
-        if (ids.length < 100) throw new Error('card 19838 returned ' + ids.length + ' seller ids');
-        mac.visibility = await runQuery(headers, sql('macro_visibility.sql').replace('__IDS__', ids.map((i) => "'" + i + "'").join(', ')));
+        const ids = idsIn('revenue_sellers.tsv'); // the card 19838 list
+        mac.visibility = await runQuery(headers, sql('macro_visibility.sql').replace('__IDS__', ids.map((i) => "'" + i + "'").join(', ')).replace('__EXTRA__', idLit(idsIn('hits_extra.tsv'))));
         mac.visibilityListed = ids.length;
       } catch (vErr) { console.error(vErr); mac.visibility = null; mac.visibilityError = String(vErr.message || vErr).slice(0, 200); }
       await put('ts-tracker/macro.json', JSON.stringify(mac));
