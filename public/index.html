@@ -4305,7 +4305,7 @@ setInterval(load, 15 * 60 * 1000);
         if (r.kind === 'day') { day_[r.b][r.k] = o; size[r.b] = o.sellers; } else { (coh[r.k] = coh[r.k] || {})[r.b] = o; }
       });
       V = { day: day_, cohort: coh, dates: Object.keys(day_.HITS).filter(function (d) { return day_.REV[d]; }).sort() };
-      $('vsSub').textContent = num(size.HITS) + ' accounts in 1k-5k HITS (team HITS, no good-seller tag) and ' + num(size.REV) + ' Moved from Revenue (card 19838 list). An account in both is counted once, under Moved from Revenue. Completed days up to ' + day(V.dates[V.dates.length - 1]) + '.';
+      $('vsSub').textContent = num(size.HITS) + ' accounts in 1k-5k HITS (team HITS with no good-seller tag, plus Bihari Basket and Gracyshade) and ' + num(size.REV) + ' Moved from Revenue (card 19838 list). An account in both is counted once, under Moved from Revenue. Completed days up to ' + day(V.dates[V.dates.length - 1]) + '.';
       render();
     }).catch(function () { busy = false; $('vsSub').textContent = 'Visibility figures are not available yet.'; });
   }
