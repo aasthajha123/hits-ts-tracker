@@ -2409,7 +2409,18 @@ setInterval(load, 15 * 60 * 1000);
     </div>
   </div>
 </div>
+<style>
+#mxPane .mxtabs{display:flex;gap:6px;margin:0 0 16px}
+#mxPane.vis > *:not(.mxtop):not(.mxtabs):not(#mxVis){display:none !important}
+#mxPane.vis #mxGmSel,#mxPane.vis #mxSeg,#mxPane.vis #mxAsof{display:none}
+#mxPane:not(.vis) > #mxVis{display:none}
+#mxPane #mxVis .sec{margin-top:26px}
+#mxPane #mxVis .tw{overflow:auto;max-height:520px}
+#mxPane #mxVis td.max{background:rgba(10,172,35,.18);color:#4ad665;font-weight:700}
+#mxPane #mxVis .card{cursor:default}
+</style>
 <div id="mxPane" hidden>
+  <div class="mxtabs" role="group" aria-label="Macro view section"><button class="chip" data-mxv="o" aria-pressed="true">Overview</button><button class="chip" data-mxv="v" aria-pressed="false">Visibility</button></div>
   <div class="mxtop">
     <div>
       <h2>Macro view</h2>
@@ -2472,6 +2483,12 @@ setInterval(load, 15 * 60 * 1000);
     </div>
   </div>
   <div class="mxnote" id="mxNote"></div>
+  <div class="sec" id="mxVis" style="margin-top:0">
+    <div class="mxsub" id="vsSub">Loading…</div>
+    <div class="sec" style="margin-top:14px"><div class="sech"><div><h3>Order trend, last 7 days</h3><div class="mxsub">Orders placed per day</div></div></div><div class="grid" id="vsOk"></div><div class="panel" style="margin-top:12px"><div id="vsOc"></div></div><div class="panel tw" style="margin-top:12px" id="vsOt"></div></div>
+    <div class="sec"><div class="sech"><div><h3>ARR trend</h3><div class="mxsub">Daily ARR in $</div></div><div class="mxseg" role="group" aria-label="ARR period"><button class="chip" data-vn="7" aria-pressed="true">Last 7 days</button><button class="chip" data-vn="14" aria-pressed="false">Last 14 days</button></div></div><div class="grid" id="vsAk"></div><div class="panel" style="margin-top:12px"><div id="vsAc"></div></div><div class="panel tw" style="margin-top:12px" id="vsAt"></div></div>
+    <div class="sec"><div class="sech"><div><h3>Which hit cohort brings the most</h3><div class="mxsub">By first hit month, last 7 days. Orders are the 7-day total; ARR is the daily average. Highest in each column is highlighted.</div></div></div><div class="grid" id="vsCk"></div><div class="panel tw" style="margin-top:12px" id="vsCt"></div></div>
+  </div>
 </div>
 <script>
 (function () {
@@ -4222,6 +4239,89 @@ setInterval(load, 15 * 60 * 1000);
   $('pkDl').addEventListener('click', csv);
   window.addEventListener('hashchange', function () { if (location.hash === '#peak') show(); });
   if (location.hash === '#peak') show();
+})();
+</script>
+<script>
+(function () {
+  var V = null, n = 7, busy = false;
+  var $ = function (id) { return document.getElementById(id); };
+  var NAMES = { HITS: '1k-5k HITS', REV: 'Moved from Revenue', ALL: 'Both combined' }, COL = { HITS: '#338ced', REV: '#e76624', ALL: '#9887ef' }, KEYS = ['HITS', 'REV', 'ALL'];
+  var num = function (v) { return Math.round(v).toLocaleString('en-IN'); };
+  var usd = function (v) { return '$' + Math.round(v).toLocaleString('en-US'); };
+  var short = function (v) { return v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 1e3 ? Math.round(v / 1e3) + 'k' : String(Math.round(v)); };
+  var day = function (d) { return new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }); };
+  var month = function (m) { return /^\d{4}-\d{2}$/.test(m) ? new Date(m + '-01T00:00:00').toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : m; };
+  var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
+  function chart(el, dates, series, fmt) {
+    var w = Math.max(320, el.clientWidth || 900), h = 240, l = 56, r = 12, t = 10, b = 26;
+    var max = 0; series.forEach(function (s) { s.v.forEach(function (v) { if (v > max) max = v; }); }); max = max * 1.08 || 1;
+    var x = function (i) { return l + (w - l - r) * (dates.length > 1 ? i / (dates.length - 1) : .5); }, y = function (v) { return t + (h - t - b) * (1 - v / max); };
+    var g = '';
+    for (var k = 0; k <= 4; k++) { var v = max * k / 4; g += '<line x1="' + l + '" x2="' + (w - r) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#2a2e36"/><text x="' + (l - 8) + '" y="' + (y(v) + 4) + '" text-anchor="end" fill="#9a9fa9" font-size="11">' + short(v) + '</text>'; }
+    dates.forEach(function (d, i) { if (dates.length <= 8 || i % 2 === 1) g += '<text x="' + x(i) + '" y="' + (h - 6) + '" text-anchor="' + (i === 0 ? 'start' : i === dates.length - 1 ? 'end' : 'middle') + '" fill="#9a9fa9" font-size="11">' + day(d) + '</text>'; });
+    series.forEach(function (s) {
+      g += '<polyline fill="none" stroke="' + s.c + '" stroke-width="2" points="' + s.v.map(function (v, i) { return x(i) + ',' + y(v); }).join(' ') + '"/>';
+      s.v.forEach(function (v, i) { g += '<circle cx="' + x(i) + '" cy="' + y(v) + '" r="4" fill="' + s.c + '" stroke="#171a1f" stroke-width="2"><title>' + s.n + ', ' + day(dates[i]) + ': ' + fmt(v) + '</title></circle>'; });
+    });
+    el.innerHTML = '<div class="leg">' + series.map(function (s) { return '<span><i style="background:' + s.c + '"></i>' + s.n + '</span>'; }).join('') + '</div><svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="Daily trend">' + g + '</svg>';
+  }
+  function block(field, days, fmt, kpi, box, tbl, avgLabel) {
+    var all = V.dates, cur = all.slice(-days), prev = all.slice(-2 * days, -days), full = prev.length === days;
+    var val = function (k, d) { return k === 'ALL' ? V.day.HITS[d][field] + V.day.REV[d][field] : V.day[k][d][field]; };
+    var avg = function (k, ds) { return ds.reduce(function (a, d) { return a + val(k, d); }, 0) / ds.length; };
+    $(kpi).innerHTML = KEYS.map(function (k) {
+      var a = avg(k, cur), ch = '';
+      if (full) { var p = avg(k, prev), c = p ? (a - p) / p * 100 : 0; ch = '<div class="prev">previous ' + days + ' days ' + fmt(p) + '</div><span class="dl ' + (c > 0 ? 'up' : c < 0 ? 'dn' : 'eq') + '">' + (c > 0 ? '▲ +' : c < 0 ? '▼ ' : '') + c.toFixed(1) + '%</span>'; }
+      else { var f = val(k, cur[0]), c2 = f ? (val(k, cur[cur.length - 1]) - f) / f * 100 : 0; ch = '<div class="prev">' + day(cur[0]) + ' to ' + day(cur[cur.length - 1]) + '</div><span class="dl ' + (c2 > 0 ? 'up' : c2 < 0 ? 'dn' : 'eq') + '">' + (c2 > 0 ? '▲ +' : c2 < 0 ? '▼ ' : '') + c2.toFixed(1) + '%</span>'; }
+      return '<div class="card"><div class="lbl"><span>' + NAMES[k] + '</span></div><div class="big">' + fmt(a) + '</div><div class="prev">' + avgLabel + '</div>' + ch + '</div>';
+    }).join('');
+    chart($(box), cur, KEYS.map(function (k) { return { n: NAMES[k], c: COL[k], v: cur.map(function (d) { return val(k, d); }) }; }), fmt);
+    $(tbl).innerHTML = '<table><thead><tr><th>Day</th>' + KEYS.map(function (k) { return '<th>' + NAMES[k] + '</th>'; }).join('') + '</tr></thead><tbody>' + cur.slice().reverse().map(function (d) { return '<tr><td>' + day(d) + '</td>' + KEYS.map(function (k) { return '<td>' + fmt(val(k, d)) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
+  }
+  function cohorts() {
+    var C = V.cohort, keys = Object.keys(C).sort().reverse();
+    var get = function (m, k, f) { var o = C[m]; if (k === 'ALL') return ((o.HITS || {})[f] || 0) + ((o.REV || {})[f] || 0); return (o[k] || {})[f] || 0; };
+    var best = {}; KEYS.forEach(function (k) { ['orders', 'arr'].forEach(function (f) { var top = null; keys.forEach(function (m) { if (/^\d/.test(m) && (top === null || get(m, k, f) > get(top, k, f))) top = m; }); best[k + f] = top; }); });
+    $('vsCk').innerHTML = KEYS.map(function (k) { var o = best[k + 'orders'], a = best[k + 'arr']; return '<div class="card"><div class="lbl"><span>' + NAMES[k] + '</span></div><div class="prev" style="margin-top:8px">Most ARR</div><div class="big">' + month(a) + '</div><div class="prev">' + usd(get(a, k, 'arr')) + '</div><div class="prev" style="margin-top:8px">Most orders</div><div class="big">' + month(o) + '</div><div class="prev">' + num(get(o, k, 'orders')) + ' orders in 7 days</div></div>'; }).join('');
+    var h = '<table><thead><tr><th>Hit month</th>' + KEYS.map(function (k) { var s = k === 'ALL' ? 'Both' : k === 'REV' ? 'Revenue' : '1k-5k'; return '<th>' + s + ' sellers</th><th>' + s + ' orders</th><th>' + s + ' ARR</th>'; }).join('') + '</tr></thead><tbody>';
+    var T = {};
+    keys.forEach(function (m) { h += '<tr><td>' + month(m) + '</td>' + KEYS.map(function (k) { var s = get(m, k, 'sellers'), o = get(m, k, 'orders'), a = get(m, k, 'arr'); T[k] = T[k] || [0, 0, 0]; T[k][0] += s; T[k][1] += o; T[k][2] += a; return '<td>' + (s ? num(s) : '–') + '</td><td' + (best[k + 'orders'] === m ? ' class="max"' : '') + '>' + (s ? num(o) : '–') + '</td><td' + (best[k + 'arr'] === m ? ' class="max"' : '') + '>' + (s ? usd(a) : '–') + '</td>'; }).join('') + '</tr>'; });
+    $('vsCt').innerHTML = h + '<tr class="hl"><td>Total</td>' + KEYS.map(function (k) { return '<td>' + num(T[k][0]) + '</td><td>' + num(T[k][1]) + '</td><td>' + usd(T[k][2]) + '</td>'; }).join('') + '</tr></tbody></table>';
+  }
+  function render() {
+    if (!V || !$('mxPane').classList.contains('vis')) return;
+    block('orders', 7, num, 'vsOk', 'vsOc', 'vsOt', 'orders a day, 7-day average');
+    block('arr', n, usd, 'vsAk', 'vsAc', 'vsAt', 'daily ARR, ' + n + '-day average');
+    cohorts();
+  }
+  function load() {
+    if (busy) return; busy = true;
+    fetch('/data/macro.json?x=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(); return r.json(); }).then(function (m) {
+      busy = false;
+      if (!m.visibility || !m.visibility.length) { $('vsSub').textContent = 'Visibility figures are not available yet.'; return; }
+      var day_ = { HITS: {}, REV: {} }, coh = {}, size = {};
+      m.visibility.forEach(function (r) {
+        var o = { sellers: +r.sellers, orders: +r.orders, arr: +r.arr };
+        if (r.kind === 'day') { day_[r.b][r.k] = o; size[r.b] = o.sellers; } else { (coh[r.k] = coh[r.k] || {})[r.b] = o; }
+      });
+      V = { day: day_, cohort: coh, dates: Object.keys(day_.HITS).filter(function (d) { return day_.REV[d]; }).sort() };
+      $('vsSub').textContent = num(size.HITS) + ' accounts in 1k-5k HITS (team HITS, no good-seller tag) and ' + num(size.REV) + ' Moved from Revenue (card 19838 list). An account in both is counted once, under Moved from Revenue. Completed days up to ' + day(V.dates[V.dates.length - 1]) + '.';
+      render();
+    }).catch(function () { busy = false; $('vsSub').textContent = 'Visibility figures are not available yet.'; });
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest ? e.target.closest('#mxPane [data-mxv]') : null;
+    if (t) {
+      var vis = t.getAttribute('data-mxv') === 'v';
+      $('mxPane').classList.toggle('vis', vis);
+      document.querySelectorAll('#mxPane [data-mxv]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === t)); });
+      if (vis) { if (V) render(); else load(); }
+      return;
+    }
+    var p = e.target.closest ? e.target.closest('#mxPane [data-vn]') : null;
+    if (p) { n = +p.getAttribute('data-vn'); document.querySelectorAll('#mxPane [data-vn]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === p)); }); render(); }
+  });
+  window.addEventListener('resize', render);
 })();
 </script>
 </body>
