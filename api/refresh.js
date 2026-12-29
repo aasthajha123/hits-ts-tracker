@@ -725,6 +725,7 @@ export default async function handler(req, res) {
     }
     // HIT1 seller ARR cohorts (Metabase card 11020 logic): own try/catch, runs on database 6.
     let cohInfo = null;
+    let pfIds = [];
     try {
       if (fast) throw new Error('skipped (fast run)');
       const cRows = await runQuery(headers, sql('cohorts.sql'), Number(process.env.METABASE_MGMT_DB_ID || 6));
@@ -740,6 +741,7 @@ export default async function handler(req, res) {
         allowOverwrite: true,
         cacheControlMaxAge: 60,
       });
+      pfIds = pfIds.concat(cohorts.sellers.map((x) => x.i));
       cohInfo = { cohorts: cohorts.cohorts.length, sellers: cohorts.sellers.length, latest: cohorts.latest };
     } catch (cErr) {
       console.error(cErr);
@@ -764,10 +766,32 @@ export default async function handler(req, res) {
         allowOverwrite: true,
         cacheControlMaxAge: 60,
       });
+      pfIds = pfIds.concat(rcs.sellers.map((x) => x.i));
       rcInfo = { cohorts: rcs.cohorts.length, sellers: rcs.sellers.length, latest: rcs.latest };
     } catch (rcErr) {
       console.error(rcErr);
       rcInfo = { error: String(rcErr.message || rcErr) };
+    }
+    // Profitability by hit month (My view tab): weekly profit code per seller with the rules of Metabase card 12081, on the FB PnL SQL of card 11794. Own try/catch, full runs only.
+    let pfInfo = null;
+    try {
+      if (fast) throw new Error('skipped (fast run)');
+      if (!cohInfo || cohInfo.error || !rcInfo || rcInfo.error) throw new Error('skipped (a cohort list did not load)');
+      const cr = await fetch(METABASE_URL + '/api/card/11794', { headers });
+      if (!cr.ok) throw new Error('card 11794 failed (' + cr.status + ')');
+      const dq = (await cr.json()).dataset_query || {};
+      const nat = dq.native || (dq.stages && dq.stages[0] && dq.stages[0].native);
+      const cardSql = typeof nat === 'string' ? nat : nat && nat.query;
+      if (!cardSql) throw new Error('card 11794 has no SQL');
+      const clean = cardSql.replace(/\[\[[\s\S]*?\]\]/g, '').replace(/;\s*$/, '');
+      const q = sqlRaw('profit_cohort.sql').split('__CARD__').join(clean).split('__IDS__').join(idLit([...new Set(pfIds)]));
+      const pRows = await runQuery(headers, q, Number(process.env.METABASE_MGMT_DB_ID || 6));
+      if (!pRows.length) throw new Error('no rows');
+      await putJson('ts-tracker/profit_cohort.json', { generated_at: new Date().toISOString(), sellers: Object.fromEntries(pRows.map((x) => [x.seller_id, x.wk])) });
+      pfInfo = { sellers: pRows.length };
+    } catch (pfErr) {
+      console.error(pfErr);
+      pfInfo = { error: String(pfErr.message || pfErr) };
     }
     // NPS tracker (Seller Pulse, Metabase question 18504): own try/catch, runs on the database that holds poc_nps.
     let npsInfo = null;
@@ -800,7 +824,7 @@ export default async function handler(req, res) {
       console.error(nErr);
       npsInfo = { error: String(nErr.message || nErr) };
     }
-    emitLine({ summary: { ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, revcohort: rcInfo, peak: pkInfo, scaling: scInfo, flagging: flInfo, standup: suInfo, standup_r: surInfo, lastspend: lsInfo, scaleup: upInfo, nov: novInfo, retention: retInfo, standupg: sugInfo, macro: macroInfo, cohort_arr: carrInfo, diwali: dpInfo, diwali2: dpInfo2, nps: npsInfo, url: blob.url } });
+    emitLine({ summary: { ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, revcohort: rcInfo, profit_cohort: pfInfo, peak: pkInfo, scaling: scInfo, flagging: flInfo, standup: suInfo, standup_r: surInfo, lastspend: lsInfo, scaleup: upInfo, nov: novInfo, retention: retInfo, standupg: sugInfo, macro: macroInfo, cohort_arr: carrInfo, diwali: dpInfo, diwali2: dpInfo2, nps: npsInfo, url: blob.url } });
     return res.end();
   } catch (err) {
     console.error(err);
