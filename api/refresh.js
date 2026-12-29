@@ -787,7 +787,7 @@ export default async function handler(req, res) {
       const q = sqlRaw('profit_cohort.sql').split('__CARD__').join(clean).split('__IDS__').join(idLit([...new Set(pfIds)]));
       const pRows = await runQuery(headers, q, Number(process.env.METABASE_MGMT_DB_ID || 6));
       if (!pRows.length) throw new Error('no rows');
-      await putJson('ts-tracker/profit_cohort.json', { generated_at: new Date().toISOString(), sellers: Object.fromEntries(pRows.map((x) => [x.seller_id, x.wk])) });
+      await put('ts-tracker/profit_cohort.json', JSON.stringify({ generated_at: new Date().toISOString(), sellers: Object.fromEntries(pRows.map((x) => [x.seller_id, x.wk])) }));
       pfInfo = { sellers: pRows.length };
     } catch (pfErr) {
       console.error(pfErr);
