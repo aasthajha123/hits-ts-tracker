@@ -116,10 +116,10 @@
       }).join('');
       var step = (p[3] - p[0]) / 3, ch = p[3] - p[0];
       function signed(v) { return Math.abs(v) < 500 ? 'hold' : (v > 0 ? '+' : '−') + money(Math.abs(v)); }
-      return '<tr class="' + cls + '"><td>' + name + '</td><td>' + l.length + '</td><td>' + money(actual(g, BASE)) + '</td><td>' + money(p[0]) + '</td>' + cells + '<td>' + signed(ch) + '</td><td>' + signed(step) + '</td></tr>';
+      return '<tr class="' + cls + '"><td>' + name + '</td><td>' + l.length + '</td><td>' + money(actual(g, '202611')) + '</td><td>' + money(actual(g, BASE)) + '</td><td>' + money(p[0]) + '</td>' + cells + '<td>' + signed(ch) + '</td><td>' + signed(step) + '</td></tr>';
     }
     var dec = D.cur === BASE ? 'Dec ’26 so far' : 'Dec ’26';
-    $('acAll').innerHTML = '<table><thead><tr><th>Group</th><th>Sellers</th><th>Actual ' + dec + '</th><th>Start, Dec ’26</th><th>Jan ’27</th><th>Feb ’27</th><th>Mar ’27</th><th>Change to Mar</th><th>Per month</th></tr></thead><tbody>' +
+    $('acAll').innerHTML = '<table><thead><tr><th>Group</th><th>Sellers</th><th>Nov ’26 avg</th><th>Actual ' + dec + '</th><th>Start, Dec ’26</th><th>Jan ’27</th><th>Feb ’27</th><th>Mar ’27</th><th>Change to Mar</th><th>Per month</th></tr></thead><tbody>' +
       GROUPS.map(function (g) { return row(g[1], g[0], inG(g[0]), plan(g[0]), ''); }).join('') + row('All four', 'all', D.sellers, planAll(), 'tot') + '</tbody></table>';
     $('acNote').textContent = 'Hits team goes from $1.24M to $1.50M and Revenue returned from $1.13M to $0.90M in equal monthly steps. Hypercare and New hits are held at their December figure. Each seller is in one group only.' + (src > 1 ? ' The plan is for total ARR, so switch back to Total ARR to compare with it.' : '');
   }
