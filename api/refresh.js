@@ -4,6 +4,7 @@
 // Metabase login: either METABASE_API_KEY, or METABASE_USERNAME + METABASE_PASSWORD.
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { buildCompare, bucketOf } from '../lib/arr_compare.js';
 import { createHash, createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 
 // Storage without Vercel Blob. put() streams the file back to the caller; head() finds a cache file that was committed to the repo and bundled with this function (sql/cache/).
@@ -281,8 +282,10 @@ async function refreshRevenue(headers, fast, macroOn) {
 
 // Bucket view: the Scaleup data (spend, budget, orders, P&L per seller). Also runs on its own with tier=bucket, so the hourly Bucket view refresh does not rebuild every other tab.
 let AC_HC = null; // Anshika's hypercare ids from the latest Bucket view step (HITS team and Moved from Revenue), for the ARR cohort page
+let AC_GM = new Map(); // seller id -> GM from the same step
 async function bucketRefresh(headers) {
     AC_HC = null;
+    AC_GM = new Map();
     let upInfo = null;
     try {
       const rv2 = revText().split('\n').map((l) => l.replace(/\r$/, '').split('\t')).filter((a) => /^[0-9a-f]{24}$/.test((a[0] || '').trim()));
@@ -296,6 +299,7 @@ async function bucketRefresh(headers) {
       const upRows = upRev.concat(upStd).map(mapUp);
       const hcRows = upRaw.filter((r) => r.src === 'revenue' && r.gm === 'Anshika Satpathy').concat(fixGm(upRaw.filter((r) => r.src === 'standup'), 'gl').filter((r) => r.gm === 'Anshika Satpathy')).map((r) => Object.assign(mapUp(r), { hc: 1 }));
       AC_HC = new Set(hcRows.map((r) => String(r.i)));
+      upRows.concat(hcRows).forEach((r) => AC_GM.set(String(r.i), r.gm || 'Unassigned'));
       await put('ts-tracker/scaleup_hc.json', JSON.stringify({ generated_at: new Date().toISOString(), hs: upRaw.length ? nn(upRaw[0].hs) : null, sbh: upRaw.length ? nn(upRaw[0].sbh) : null, rows: hcRows }), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
       await put('ts-tracker/scaleup.json', JSON.stringify({ generated_at: new Date().toISOString(), w1: upRaw.length ? Number(upRaw[0].w1) : null, w2: upRaw.length ? Number(upRaw[0].w2) : null, hs: upRaw.length ? nn(upRaw[0].hs) : null, sbh: upRaw.length ? nn(upRaw[0].sbh) : null, bt: upRaw.length ? (upRaw[0].btime || null) : null, rows: upRows }), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
       // Budget tab: daily budget and spend for last week and the running week (sql/budget_week.sql).
@@ -794,7 +798,7 @@ export default async function handler(req, res) {
       acInfo = { error: String(acErr.message || acErr).slice(0, 300) };
     }
     // Profitability by hit month (My view tab): weekly profit code per seller with the rules of Metabase card 12081, on the FB PnL SQL of card 11794. Own try/catch, full runs only.
-    let pfInfo = null;
+    let pfInfo = null, pfRows = null;
     try {
       if (fast) throw new Error('skipped (fast run)');
       if (!cohInfo || cohInfo.error || !rcInfo || rcInfo.error) throw new Error('skipped (a cohort list did not load)');
@@ -809,6 +813,7 @@ export default async function handler(req, res) {
       const pRows = await runQuery(headers, q, Number(process.env.METABASE_MGMT_DB_ID || 6));
       if (!pRows.length) throw new Error('no rows');
       await put('ts-tracker/profit_cohort.json', JSON.stringify({ generated_at: new Date().toISOString(), sellers: Object.fromEntries(pRows.map((x) => [x.seller_id, x.wk])) }));
+      pfRows = pRows;
       pfInfo = { sellers: pRows.length };
     } catch (pfErr) {
       console.error(pfErr);
@@ -845,7 +850,24 @@ export default async function handler(req, res) {
       console.error(nErr);
       npsInfo = { error: String(nErr.message || nErr) };
     }
-    emitLine({ summary: { ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, revcohort: rcInfo, arr_cohort: acInfo, profit_cohort: pfInfo, peak: pkInfo, scaling: scInfo, flagging: flInfo, standup: suInfo, standup_r: surInfo, lastspend: lsInfo, scaleup: upInfo, nov: novInfo, retention: retInfo, standupg: sugInfo, macro: macroInfo, cohort_arr: carrInfo, diwali: dpInfo, diwali2: dpInfo2, nps: npsInfo, url: blob.url } });
+    // ARR cohort page, 18 vs 30 December and the Diwali comparison: totals only (lib/arr_compare.js). Runs last, own try/catch, full runs only, database 23.
+    let cmpInfo = null;
+    try {
+      if (fast) throw new Error('skipped (fast run)');
+      if (!acInfo || acInfo.error || !pfRows) throw new Error('skipped (ARR cohort or profitability did not load)');
+      const structs = [...acMeta].map(([id, m]) => "STRUCT('" + id + "' AS sid, '" + bucketOf(m) + "' AS g, '" + m[1].replace(/[^0-9]/g, '') + "' AS k)").join(',');
+      const [decRows, dwRows] = await Promise.all([
+        runQuery(headers, sqlRaw('arr_dec.sql').replace('FROM UNNEST([__IDS__])', () => 'FROM UNNEST([' + idLit([...acMeta.keys()]) + '])'), 23),
+        runQuery(headers, sqlRaw('arr_diwali.sql').replace('FROM UNNEST([__ROWS__])', () => 'FROM UNNEST([' + structs + '])'), 23),
+      ]);
+      const cmp = buildCompare({ meta: acMeta, gm: AC_GM, dec: decRows, codes: Object.fromEntries(pfRows.map((x) => [x.seller_id, x.wk])), diwali: dwRows });
+      await put('arr-cohort/data/arr_compare.json', JSON.stringify(cmp));
+      cmpInfo = { rows: cmp.dec.rows.length, day: cmp.dec.day };
+    } catch (cmpErr) {
+      console.error(cmpErr);
+      cmpInfo = { error: String(cmpErr.message || cmpErr).slice(0, 300) };
+    }
+    emitLine({ summary: { ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, revcohort: rcInfo, arr_cohort: acInfo, arr_compare: cmpInfo, profit_cohort: pfInfo, peak: pkInfo, scaling: scInfo, flagging: flInfo, standup: suInfo, standup_r: surInfo, lastspend: lsInfo, scaleup: upInfo, nov: novInfo, retention: retInfo, standupg: sugInfo, macro: macroInfo, cohort_arr: carrInfo, diwali: dpInfo, diwali2: dpInfo2, nps: npsInfo, url: blob.url } });
     return res.end();
   } catch (err) {
     console.error(err);

@@ -39,6 +39,19 @@
 #acPane .up{color:#2f5fb3;font-weight:600}
 #acPane .dn{color:#b03a3a;font-weight:600}
 #acPane svg{display:block;width:100%;overflow:visible}
+#acPane h2{margin:30px 0 0;font-size:20px}
+#acPane .minis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px;margin-top:14px}
+#acPane #acT1{grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))}
+#acPane #acDecB,#acPane #acDecG{max-height:none}
+#acPane .minis .panel{margin-top:0;min-width:0}
+#acPane .kv{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;margin:8px 0 6px;font-variant-numeric:tabular-nums}
+#acPane .kv span{color:var(--mu)}
+#acPane .kv b.up,#acPane .kv b.dn{font-weight:700}
+#acPane .key{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin:0 5px 0 12px}
+#acPane .key.dash{border-top-style:dashed}
+#acPane tr.sec td{font-weight:700;border-top:2px solid var(--line)}
+#acPane td small{display:block;color:var(--mu);font-size:11px}
+#acPane th.grp{text-align:center;border-left:1px solid var(--line)}
 </style>
 <div class="top">
   <div><h1>ARR cohort</h1><div class="sub" id="acAsof">Loading…</div></div>
@@ -46,7 +59,12 @@
 </div>
 <div class="cards" id="acCards"></div>
 <div class="panel"><h3>Plan to March ’27</h3><div class="tw" id="acAll"></div><div class="sub" id="acNote"></div></div>
-<div class="panel"><h3 id="acChT"></h3><div class="sub" id="acChS"></div><div id="acCh"></div></div>
+<div class="panel">
+  <div class="top" style="margin:0"><div><h3 id="acChT"></h3><div class="sub" id="acChS"></div></div><div class="chips" id="acMode"><button class="chip" data-m="total" aria-pressed="true">Group total</button><button class="chip" data-m="cohort" aria-pressed="false">By hit cohort</button></div></div>
+  <div class="chips" id="acGrp" style="margin-top:10px"></div>
+  <div class="chips" id="acPick" style="margin-top:8px"></div>
+  <div id="acCh"></div>
+</div>
 <div class="panel">
   <div class="top" style="margin:0"><div><h3>ARR by hit cohort</h3><div class="sub">Click a cohort to see its sellers.</div></div>
     <div class="chips"><span class="chips" id="acView"><button class="chip" data-v="month" aria-pressed="true">By month</button><button class="chip" data-v="age" aria-pressed="false">Months since hit</button></span><span class="chips" id="acAgg"><button class="chip" data-a="sum" aria-pressed="true">Sum</button><button class="chip" data-a="avg" aria-pressed="false">Avg per seller</button></span><button class="chip" id="acOld" aria-pressed="false">Show every old month</button><button class="chip" id="acDl1">Download</button></div></div>
@@ -57,19 +75,35 @@
   <div class="chips" id="acF" style="margin-top:10px"></div>
   <div class="tw" id="acSell"></div>
 </div>
-<div class="panel"><h3>How to read this</h3><div class="sub">ARR is in US dollars, per seller per day, from the same source as Metabase card 7636. A month is the average of its days; the running month uses days up to yesterday, so it is a run rate and will move. Cohort is the seller's first hit month in the hits master data. Months before the hit month are in grey italics. Average per seller divides by every seller in the cohort, including sellers with no ARR that month. Sellers are the 1k-5k HITS and Moved from Revenue set only, split into the four groups above.</div></div>
+<h2>1. Trajectory vs targets</h2>
+<div class="sub">Total ARR. <span class="key" style="border-color:#4a63c8;margin-left:0"></span>Actual <span class="key dash" style="border-color:#c2620c"></span>Target</div>
+<div class="minis" id="acT1"></div>
+<h2>2. 18 Dec vs 30 Dec: ARR and profitability</h2>
+<div class="panel" style="margin-top:12px">
+  <div class="top" style="margin:0"><div class="sub" id="acDecS"></div><div class="chips" id="acWin"><button class="chip" data-w="m" aria-pressed="true">Month to date</button><button class="chip" data-w="w" aria-pressed="false">Last 7 days</button></div></div>
+  <div class="tw" id="acDecB"></div>
+  <h3 style="margin-top:20px">By GM</h3><div class="sub">1k–10k, Revenue returned and New hits together. Anshika is shown separately and is not in the total.</div>
+  <div class="tw" id="acDecG"></div>
+  <div class="sub" id="acDecN" style="margin-top:10px"></div>
+</div>
+<h2>3. After Diwali: this year vs 2025, against target</h2>
+<div class="sub">Weekly average ARR, where 100 = the level before Diwali. <span class="key" style="border-color:#8a90a6;margin-left:0"></span>Diwali 2025 <span class="key" style="border-color:#4a63c8"></span>Diwali 2026 <span class="key dash" style="border-color:#c2620c"></span>Target</div>
+<div class="minis" id="acD1"></div>
+<div class="panel"><h3>Target vs the 2025 path</h3><div class="sub">2025 path = this December’s ARR, grown the way the same bucket grew after Diwali 2025. Delta = target minus 2025 path.</div><div class="tw" id="acD2"></div><div class="sub" id="acD3" style="margin-top:10px"></div></div>
+<div class="panel" style="margin-top:30px"><h3>How to read this</h3><div class="sub">ARR is in US dollars, per seller per day, from the same source as Metabase card 7636. A month is the average of its days; the running month uses days up to yesterday, so it is a run rate and will move. Cohort is the seller's first hit month in the hits master data. Months before the hit month are in grey italics. Average per seller divides by every seller in the cohort, including sellers with no ARR that month. Sellers are the 1k-5k HITS and Moved from Revenue set only, split into the four groups above.</div></div>
 </div>
 <script>
 (function () {
   var $ = function (i) { return document.getElementById(i); };
-    var GROUPS = [['hits', 'Hits team', 'Team is HITS, good seller blank, hit before 1 Dec ’26, without Anshika’s accounts'],
+    var GROUPS = [['hits', '1k–10k (Hits team)', 'Team is HITS, good seller blank, hit before 1 Dec ’26, without Anshika’s accounts'],
     ['rev', 'Revenue returned', 'Your 495-account list, without Anshika’s hypercare accounts'],
     ['hc', 'Hypercare', 'Anshika’s accounts from the Hits team and the 495 list'],
     ['new', 'New hits', 'Hits from 1 Dec ’26 onwards']];
-  // The plan: start and end of each straight-line path from Dec ’26 to Mar ’27, in dollars. null = hold the December figure.
+  // The plan by month, Dec ’26 to Mar ’27, in dollars. null = hold the December figure.
+  // { add: x } = the December figure plus x from Jan ’27 on.
   var NEW_FROM = '202612', BASE = '202612', PLAN_M = ['202612', '202701', '202702', '202703'];
-  var PLAN = { hits: [1240000, 1500000], rev: [1130000, 900000], hc: null, 'new': null };
-  var D = null, loading = false, src = 1, grp = 'hits', view = 'month', agg = 'sum', old = false, coh = '';
+  var PLAN = { hits: [1240000, 1500000, 1500000, 1500000], rev: [1130000, 1300000, 1300000, 1300000], hc: null, 'new': { add: 500000 } };
+  var D = null, loading = false, src = 1, grp = 'hits', view = 'month', agg = 'sum', old = false, coh = '', mode = 'total', off = {}, win = 'm', C2 = null, c2Err = false;
   var MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function mon(k) { return k ? MN[+k.slice(4) - 1] + ' ’' + k.slice(2, 4) : '–'; }
@@ -78,7 +112,7 @@
   function key(i) { return String(Math.floor(i / 12)) + ('0' + (i % 12 + 1)).slice(-2); }
   function val(s, m) { var x = s.v[m]; return x ? x[src - 1] : 0; }
   function sum(list, m) { var t = 0; list.forEach(function (s) { t += val(s, m); }); return t; }
-  function inG(g) { return D.sellers.filter(function (s) { return s.g === g; }); }
+  function inG(g) { return g === 'all' ? D.sellers : D.sellers.filter(function (s) { return s.g === g; }); }
   function build(a) {
     var cur = a.upto.slice(0, 4) + a.upto.slice(5, 7), end = idx(cur), months = [];
     for (var i = end - 11; i <= end; i++) months.push(key(i));
@@ -92,18 +126,19 @@
   function last() { return D.months.slice(-6); }
   function head(m) { return mon(m) + (m === D.cur ? ' so far' : ''); }
   function has(m) { return D.months.indexOf(m) >= 0; }
-  // Plan by month for a group: a straight line for the two agreed paths; held groups stay at their December figure.
+  // Plan by month for a group.
   function plan(g) {
-    var p = PLAN[g], base = sum(inG(g), BASE);
-    return PLAN_M.map(function (m, i) { return p ? p[0] + (p[1] - p[0]) * i / (PLAN_M.length - 1) : base; });
+    if (g === 'all') return planAll();
+    var p = PLAN[g], base = inG(g).reduce(function (t, s) { return t + (s.v[BASE] ? s.v[BASE][0] : 0); }, 0); // always total ARR
+    return PLAN_M.map(function (m, i) { return !p ? base : p.add ? base + (i ? p.add : 0) : p[i]; });
   }
-  function actual(g, m) { return has(m) ? sum(g === 'all' ? D.sellers : inG(g), m) : null; }
+  function actual(g, m) { return has(m) ? sum(inG(g), m) : null; }
   function planAll() { var t = [0, 0, 0, 0]; GROUPS.forEach(function (g) { plan(g[0]).forEach(function (v, i) { t[i] += v; }); }); return t; }
   function cards() {
     var c = D.cur;
-    $('acCards').innerHTML = GROUPS.map(function (g) {
+    $('acCards').innerHTML = [['all', 'All four', 'Every seller in the four groups']].concat(GROUPS).map(function (g) {
       var l = inG(g[0]), p = plan(g[0]), end = p[p.length - 1], d = p[0] ? (end - p[0]) / p[0] * 100 : 0;
-      var line = PLAN[g[0]] ? '<span class="' + (d >= 0 ? 'up' : 'dn') + '">' + (d >= 0 ? '▲ ' : '▼ ') + Math.abs(Math.round(d)) + '%</span> to ' + money(end) + ' by Mar ’27' : 'Held at ' + money(end) + ' to Mar ’27';
+      var line = g[0] === 'all' || PLAN[g[0]] ? '<span class="' + (d >= 0 ? 'up' : 'dn') + '">' + (d >= 0 ? '▲ ' : '▼ ') + Math.abs(Math.round(d)) + '%</span> to ' + money(end) + ' by Mar ’27' : 'Held at ' + money(end) + ' to Mar ’27';
       return '<button class="card" data-g="' + g[0] + '" aria-pressed="' + (grp === g[0]) + '"><b>' + g[1] + '</b><div class="sub">' + g[2] + '</div><div class="big">' + money(sum(l, c)) + '</div><div class="sub">' + l.length + ' sellers · ' + head(c) + '</div><div class="sub">' + line + '</div></button>';
     }).join('');
   }
@@ -114,32 +149,142 @@
         var a = actual(g, m), note = a == null ? '' : '<div class="' + (a >= p[i] ? 'up' : 'dn') + '">actual ' + money(a) + '</div>';
         return '<td>' + money(p[i]) + note + '</td>';
       }).join('');
-      var step = (p[3] - p[0]) / 3, ch = p[3] - p[0];
+      var step = p[1] - p[0], ch = p[3] - p[0];
       function signed(v) { return Math.abs(v) < 500 ? 'hold' : (v > 0 ? '+' : '−') + money(Math.abs(v)); }
       return '<tr class="' + cls + '"><td>' + name + '</td><td>' + l.length + '</td><td>' + money(actual(g, '202611')) + '</td><td>' + money(actual(g, BASE)) + '</td><td>' + money(p[0]) + '</td>' + cells + '<td>' + signed(ch) + '</td><td>' + signed(step) + '</td></tr>';
     }
     var dec = D.cur === BASE ? 'Dec ’26 so far' : 'Dec ’26';
-    $('acAll').innerHTML = '<table><thead><tr><th>Group</th><th>Sellers</th><th>Nov ’26 avg</th><th>Actual ' + dec + '</th><th>Start, Dec ’26</th><th>Jan ’27</th><th>Feb ’27</th><th>Mar ’27</th><th>Change to Mar</th><th>Per month</th></tr></thead><tbody>' +
+    $('acAll').innerHTML = '<table><thead><tr><th>Group</th><th>Sellers</th><th>Nov ’26 avg</th><th>Actual ' + dec + '</th><th>Start, Dec ’26</th><th>Jan ’27</th><th>Feb ’27</th><th>Mar ’27</th><th>Change to Mar</th><th>Step in Jan</th></tr></thead><tbody>' +
       GROUPS.map(function (g) { return row(g[1], g[0], inG(g[0]), plan(g[0]), ''); }).join('') + row('All four', 'all', D.sellers, planAll(), 'tot') + '</tbody></table>';
-    $('acNote').textContent = 'Hits team goes from $1.24M to $1.50M and Revenue returned from $1.13M to $0.90M in equal monthly steps. Hypercare and New hits are held at their December figure. Each seller is in one group only.' + (src > 1 ? ' The plan is for total ARR, so switch back to Total ARR to compare with it.' : '');
+    $('acNote').textContent = 'From January, held through March: 1k–10k goes from $1.24M to $1.50M, Revenue returned from $1.13M to $1.30M, and New hits adds $500K to its December figure. Hypercare is held at its December figure. Each seller is in one group only.' + (src > 1 ? ' The plan is for total ARR, so switch back to Total ARR to compare with it.' : '');
   }
-  function gName() { return GROUPS.filter(function (g) { return g[0] === grp; })[0][1]; }
-  function chart() {
-    var p = plan(grp), past = D.months.filter(function (m) { return m < BASE; }).slice(-3);
-    var pts = past.map(function (m) { return { m: m, a: actual(grp, m), p: null }; }).concat(PLAN_M.map(function (m, i) { return { m: m, a: actual(grp, m), p: p[i] }; }));
-    var max = Math.max.apply(null, pts.map(function (q) { return Math.max(q.a || 0, q.p || 0); }).concat([1])), W = 1100, H = 250, top = 34, n = pts.length, step = W / n;
+  function gName() { return grp === 'all' ? 'All four' : GROUPS.filter(function (g) { return g[0] === grp; })[0][1]; }
+  // Actual (solid) and target (dashed) for one group.
+  function trajSvg(g, W, H, fs) {
+    var p = plan(g), past = D.months.filter(function (m) { return m < BASE; }).slice(-3);
+    var pts = past.map(function (m) { return { m: m, a: actual(g, m), p: null }; }).concat(PLAN_M.map(function (m, i) { return { m: m, a: actual(g, m), p: p[i] }; }));
+    var max = Math.max.apply(null, pts.map(function (q) { return Math.max(q.a || 0, q.p || 0); }).concat([1])), top = 34, n = pts.length, step = W / n;
     function X(i) { return step * (i + 0.5); }
     function Y(v) { return H - (H - top) * v / max; }
     function line(key, attrs) { var d = ''; pts.forEach(function (q, i) { if (q[key] != null) d += (d ? ' L' : 'M') + X(i) + ' ' + Y(q[key]); }); return '<path d="' + d + '" fill="none" ' + attrs + '/>'; }
-    $('acChT').textContent = gName() + ': trajectory to Mar ’27';
-    $('acChS').textContent = 'Solid line: actual ARR. Dashed line: the plan.' + (D.cur === BASE ? ' December is still running.' : '');
-    $('acCh').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + (H + 26) + '" role="img" aria-label="ARR trajectory">' + line('a', 'stroke="#4a63c8" stroke-width="2.5"') + line('p', 'stroke="#c2620c" stroke-width="2.5" stroke-dasharray="7 5"') + pts.map(function (q, i) {
-      var out = '<text x="' + X(i) + '" y="' + (H + 20) + '" text-anchor="middle" font-size="12" fill="#5d6480">' + mon(q.m) + '</text>';
-      var hiP = q.p != null && (q.a == null || q.p >= q.a);
-      if (q.p != null) out += '<circle cx="' + X(i) + '" cy="' + Y(q.p) + '" r="4.5" fill="#c2620c"><title>Plan ' + mon(q.m) + ': ' + money(q.p) + '</title></circle><text x="' + X(i) + '" y="' + (Y(q.p) + (hiP ? -10 : 18)) + '" text-anchor="middle" font-size="12" fill="#8a4608">' + money(q.p) + '</text>';
-      if (q.a != null) out += '<circle cx="' + X(i) + '" cy="' + Y(q.a) + '" r="4.5" fill="#4a63c8"><title>Actual ' + mon(q.m) + ': ' + money(q.a) + '</title></circle><text x="' + X(i) + '" y="' + (Y(q.a) + (q.p != null && hiP ? 18 : -10)) + '" text-anchor="middle" font-size="12" fill="#2c3f91">' + money(q.a) + '</text>';
+    return '<svg viewBox="0 0 ' + W + ' ' + (H + 26) + '" role="img" aria-label="ARR trajectory">' + line('a', 'stroke="#4a63c8" stroke-width="2.5"') + line('p', 'stroke="#c2620c" stroke-width="2.5" stroke-dasharray="7 5"') + pts.map(function (q, i) {
+      var out = '<text x="' + X(i) + '" y="' + (H + 20) + '" text-anchor="middle" font-size="' + fs + '" fill="#5d6480">' + mon(q.m) + '</text>';
+      var same = q.p != null && q.a != null && Math.abs(q.p - q.a) < 500, hiP = q.p != null && (q.a == null || q.p >= q.a);
+      if (q.p != null) out += '<circle cx="' + X(i) + '" cy="' + Y(q.p) + '" r="4.5" fill="#c2620c"><title>Target ' + mon(q.m) + ': ' + money(q.p) + '</title></circle>' + (same ? '' : '<text x="' + X(i) + '" y="' + (Y(q.p) + (hiP ? -10 : 18)) + '" text-anchor="middle" font-size="' + fs + '" fill="#8a4608">' + money(q.p) + '</text>');
+      if (q.a != null) out += '<circle cx="' + X(i) + '" cy="' + Y(q.a) + '" r="4.5" fill="#4a63c8"><title>Actual ' + mon(q.m) + ': ' + money(q.a) + '</title></circle><text x="' + X(i) + '" y="' + (Y(q.a) + (q.p != null && hiP && !same ? 18 : -10)) + '" text-anchor="middle" font-size="' + fs + '" fill="#2c3f91">' + money(q.a) + '</text>';
       return out;
     }).join('') + '</svg>';
+  }
+  // Older cohorts are lighter, newer ones darker; the two catch-all groups are grey.
+  function shade(k, i, n) {
+    if (k === 'none' || k === 'older') return k === 'none' ? '#b3b7c4' : '#7d8296';
+    var t = n > 1 ? i / (n - 1) : 1, c0 = [150, 175, 232], c1 = [27, 39, 110];
+    return 'rgb(' + c0.map(function (v, j) { return Math.round(v + (c1[j] - v) * t); }).join(',') + ')';
+  }
+  function chart() {
+    $('acGrp').innerHTML = [['all', 'All four']].concat(GROUPS).map(function (g) { return '<button class="chip" data-g="' + g[0] + '" aria-pressed="' + (grp === g[0]) + '">' + g[1] + '</button>'; }).join('');
+    $('acPick').style.display = mode === 'cohort' ? '' : 'none';
+    if (mode === 'total') {
+      $('acChT').textContent = gName() + ': trajectory to Mar ’27';
+      $('acChS').textContent = 'Solid line: actual ARR. Dashed line: the target.' + (D.cur === BASE ? ' December is still running.' : '');
+      $('acCh').innerHTML = trajSvg(grp, 1100, 250, 12);
+      return;
+    }
+    var C = cohortKeys(inG(grp)), real = C.keys.filter(function (k) { return k !== 'none' && k !== 'older'; });
+    var on = C.keys.filter(function (k) { return !off[k]; });
+    $('acPick').innerHTML = '<button class="chip" data-k="*" aria-pressed="' + (on.length === C.keys.length) + '">Select all</button><button class="chip" data-k="-" aria-pressed="false">Clear</button>' + C.keys.map(function (k) { return '<button class="chip" data-k="' + k + '" aria-pressed="' + !off[k] + '">' + cName(k) + '</button>'; }).join('');
+    $('acChT').textContent = gName() + ': trajectory by hit cohort';
+    $('acChS').textContent = on.length ? on.length + ' of ' + C.keys.length + ' cohorts selected, ' + money(on.reduce(function (t, k) { return t + sum(C.map[k], D.cur); }, 0)) + ' in ' + head(D.cur) + '. Each line is the total ARR of the sellers that hit in that month. Targets are set by group, so there is no target line here.' : 'Pick at least one cohort.';
+    if (!on.length) { $('acCh').innerHTML = ''; return; }
+    var W = 1100, H = 320, L = 52, R = 170, T = 14, ms = D.months, max = 1;
+    var lines = on.map(function (k) { var v = ms.map(function (m) { return sum(C.map[k], m); }); max = Math.max.apply(null, v.concat([max])); return { k: k, v: v, c: shade(k, real.indexOf(k), real.length) }; });
+    var X = function (i) { return L + (W - L - R) * i / (ms.length - 1); }, Y = function (v) { return H - (H - T) * v / max; };
+    var grid = [0, 0.25, 0.5, 0.75, 1].map(function (f) { return '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(max * f) + '" y2="' + Y(max * f) + '" stroke="#e2e6ee"/><text x="' + (L - 8) + '" y="' + (Y(max * f) + 4) + '" text-anchor="end" font-size="11" fill="#5d6480">' + money(max * f) + '</text>'; }).join('');
+    // End labels: keep at least 15px between them.
+    var lab = lines.map(function (l) { return { l: l, y: Y(l.v[ms.length - 1]) }; }).sort(function (a, b) { return a.y - b.y; });
+    lab.forEach(function (q, i) { if (i && q.y < lab[i - 1].y + 15) q.y = lab[i - 1].y + 15; });
+    for (var j = lab.length - 1, lim = H + 4; j >= 0; j--) { if (lab[j].y > lim) lab[j].y = lim; lim = lab[j].y - 15; }
+    $('acCh').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + (H + 26) + '" role="img" aria-label="ARR by hit cohort">' + grid + ms.map(function (m, i) { return '<text x="' + X(i) + '" y="' + (H + 20) + '" text-anchor="middle" font-size="11" fill="#5d6480">' + mon(m) + '</text>'; }).join('') + lines.map(function (l) {
+      return '<path d="' + l.v.map(function (v, i) { return (i ? 'L' : 'M') + X(i) + ' ' + Y(v); }).join(' ') + '" fill="none" stroke="' + l.c + '" stroke-width="2.2"/>' + l.v.map(function (v, i) { return '<circle cx="' + X(i) + '" cy="' + Y(v) + '" r="3.5" fill="' + l.c + '"><title>' + cName(l.k) + ', ' + head(ms[i]) + ': ' + money(v) + '</title></circle>'; }).join('');
+    }).join('') + lab.map(function (q) { var x = W - R; return '<path d="M' + (x + 5) + ' ' + Y(q.l.v[ms.length - 1]) + ' L' + (x + 20) + ' ' + q.y + '" stroke="' + q.l.c + '" fill="none"/><text x="' + (x + 24) + '" y="' + (q.y + 4) + '" font-size="12" fill="#171b2e">' + cName(q.l.k) + ' · ' + money(q.l.v[ms.length - 1]) + '</text>'; }).join('') + '</svg>';
+  }
+  // The new sections are always on total ARR, whatever the Total / Meta / Google switch says.
+  function onTotal(fn) { var keep = src; src = 1; try { fn(); } finally { src = keep; } }
+  function delta(v, txt) { return '<b class="' + (v >= 0 ? 'up' : 'dn') + '">' + txt + '</b>'; }
+  function sgn(v) { return (v < 0 ? '−' : '+') + money(Math.abs(v)); }
+  function targets() {
+    $('acT1').innerHTML = GROUPS.map(function (g) {
+      var p = plan(g[0]), i = Math.max(0, PLAN_M.indexOf(D.cur)), a = actual(g[0], PLAN_M[i]), gap = a - p[i], left = p[3] - a, set = PLAN[g[0]] && (i > 0 || !PLAN[g[0]].add);
+      return '<div class="panel"><h3>' + g[1] + '</h3><div class="kv"><div><span>' + head(PLAN_M[i]) + '</span> <b>' + money(a) + '</b></div>' + (set ? '<div><span>vs target ' + money(p[i]) + '</span> ' + delta(gap, sgn(gap)) + '</div>' : '') + '<div><span>Mar ’27 target</span> <b>' + money(p[3]) + '</b></div><div><span>Still to move</span> <b>' + (Math.abs(left) < 500 ? 'hold' : sgn(left)) + '</b></div></div>' + trajSvg(g[0], 520, 190, 13) + '</div>';
+    }).join('');
+  }
+  function add(rows) {
+    var o = { n: 0, m: [0, 0], w: [0, 0], p: [[0, 0, 0], [0, 0, 0]] };
+    rows.forEach(function (x) { o.n += x.n; [0, 1].forEach(function (i) { o.m[i] += x.m[i]; o.w[i] += x.w[i]; [0, 1, 2].forEach(function (j) { o.p[i][j] += x.p[i][j]; }); }); });
+    return o;
+  }
+  function wkName(w) { // ISO week yyyyww -> its Monday to Sunday
+    var y = +w.slice(0, 4), d = new Date(Date.UTC(y, 0, 4)); d.setUTCDate(4 - ((d.getUTCDay() + 6) % 7) + (+w.slice(4) - 1) * 7);
+    var e = new Date(+d + 6 * 864e5), f = function (q) { return q.getUTCDate() + ' ' + MN[q.getUTCMonth()]; };
+    return f(d) + ' – ' + f(e);
+  }
+  function december() {
+    var c = C2.dec, wk = c.weeks.map(wkName), R = c.rows, l1 = win === 'm' ? '1–18 Dec' : '12–18 Dec', l2 = win === 'm' ? '1–' + c.day + ' Dec' : (c.day - 6) + '–' + c.day + ' Dec';
+    var hd = '<thead><tr><th></th><th></th><th class="grp" colspan="3">Average ARR</th><th class="grp" colspan="3">BE + BH, % of running sellers</th><th class="grp" colspan="2">BH only</th></tr><tr>';
+    function run(q) { return q[0] + q[1] + q[2]; }
+    function pc(q, j) { var t = run(q); return t ? (j === 1 ? q[0] + q[1] : q[0]) / t * 100 : null; }
+    function f(v) { return v == null ? '–' : v.toFixed(1) + '%'; }
+    function row(name, o, cls) {
+      var v = o[win], d = v[1] - v[0], a = pc(o.p[0], 1), b = pc(o.p[1], 1);
+      function cell(i) { var q = o.p[i]; return '<td>' + f(pc(q, 1)) + (run(q) ? '<small>' + q[1] + ' BE + ' + q[0] + ' BH of ' + run(q) + '</small>' : '') + '</td>'; }
+      return '<tr class="' + (cls || '') + '"><td>' + esc(name) + '</td><td>' + o.n + '</td><td>' + money(v[0]) + '</td><td>' + money(v[1]) + '</td><td>' + (Math.round(d) ? delta(d, sgn(d) + (v[0] >= 1000 ? ' (' + (d < 0 ? '−' : '+') + Math.abs(d / v[0] * 100).toFixed(1) + '%)' : '')) : '–') + '</td>' + cell(0) + cell(1) + '<td>' + (a == null || b == null ? '–' : delta(b - a, (b < a ? '−' : '+') + Math.abs(b - a).toFixed(1) + ' pts')) + '</td><td>' + f(pc(o.p[0], 0)) + '</td><td>' + f(pc(o.p[1], 0)) + '</td></tr>';
+    }
+    function table(first, body) { return '<table>' + hd + '<th style="top:29px">' + first + '</th>' + ['Sellers', l1, l2, 'Change', wk[0], wk[1], 'Change', wk[0], wk[1]].map(function (h) { return '<th style="top:29px">' + h + '</th>'; }).join('') + '</tr></thead><tbody>' + body + '</tbody></table>'; }
+    var by = function (g) { return add(R.filter(function (x) { return x.g === g; })); }, noHc = R.filter(function (x) { return x.g !== 'hc'; });
+    $('acDecB').innerHTML = table('Bucket', GROUPS.filter(function (g) { return g[0] !== 'hc'; }).map(function (g) { return row(g[1], by(g[0])); }).join('') + row('Total without hypercare', add(noHc), 'tot') + row('Hypercare (Anshika)', by('hc'), 'sec') + row('All four', add(R), 'tot'));
+    var HG = 'Anshika Satpathy', gms = {};
+    R.forEach(function (x) { if (x.gm !== HG) (gms[x.gm] = gms[x.gm] || []).push(x); });
+    var names = Object.keys(gms).map(function (k) { return { k: k, o: add(gms[k]) }; }).sort(function (a, b) { return b.o.m[1] - a.o.m[1]; });
+    var nice = function (k) { return k.toLowerCase().replace(/(^|\s)\S/g, function (q) { return q.toUpperCase(); }); };
+    $('acDecG').innerHTML = table('GM', names.map(function (q) { return row(nice(q.k), q.o); }).join('') + row('Total without Anshika', add(names.map(function (q) { return q.o; })), 'tot') + row('Anshika Satpathy (hypercare)', add(R.filter(function (x) { return x.gm === HG; })), 'sec'));
+    $('acDecS').textContent = 'Left: ' + l1 + '. Right: ' + l2 + (c.day < 30 ? ' (30 Dec is still running, so it is not counted yet).' : '.') + ' Total ARR.';
+    $('acDecN').textContent = 'Profitability uses the rules of Metabase cards 12081 and 19838, which work in full weeks: 18 Dec falls in the week of ' + wk[0] + ', and ' + wk[1] + ' is the latest full week. Running = Meta spend without tax above ₹3,000 in the week. BH = net profit above 5%, BE = 0 to 5%. The sellers follow the buckets on this page, so the percentages can differ from the cards.';
+  }
+  function win2(a, f, t) { var s = 0, n = 0; a.forEach(function (q) { if (q[0] >= f && q[0] <= t) { s += q[1]; n++; } }); return n ? s / n : null; }
+  // Days after Diwali 2026 (8 Nov) covered by each target month.
+  var REL = { '202612': [23, 53], '202701': [54, 84], '202702': [85, 112], '202703': [113, 143] };
+  function diwali() {
+    var B = GROUPS.filter(function (g) { return g[0] !== 'new'; }).map(function (g) {
+      var get = function (y) { return C2.diwali.filter(function (q) { return q.g === g[0] && q.y === y; })[0]; }, a = get('2025'), b = get('2026');
+      var ba = win2(a.a, -35, -15), bb = win2(b.a, -35, -15), last = b.a[b.a.length - 1][0], e = Math.min(53, last), dec = actual(g[0], BASE), da = win2(a.a, 23, e), db = win2(b.a, 23, e), p = plan(g[0]);
+      return { g: g, a: a, b: b, ba: ba, bb: bb, last: last, dec: dec, ia: da / ba * 100, ib: db / bb * 100, p: p, path: PLAN_M.map(function (m) { return dec * win2(a.a, REL[m][0], m === BASE ? e : REL[m][1]) / da; }) };
+    });
+    $('acD1').innerHTML = B.map(function (x) {
+      var W = 400, H = 190, L = 36, Rr = 14, T = 20, w0 = -5, w1 = 20;
+      var ser = function (q, base) { var o = []; for (var w = w0; w <= w1; w++) { if (q.a[q.a.length - 1][0] < w * 7 + 6) break; o.push([w, win2(q.a, w * 7, w * 7 + 6) / base * 100]); } return o; };
+      var s1 = ser(x.a, x.ba), s2 = ser(x.b, x.bb), tg = PLAN_M.map(function (m, i) { return [(REL[m][0] + REL[m][1]) / 14 - 0.5, x.ib * x.p[i] / x.dec]; });
+      var max = Math.max.apply(null, s1.concat(s2, tg).map(function (q) { return q[1]; }).concat([100])) * 1.04;
+      var X = function (w) { return L + (W - L - Rr) * (w - w0) / (w1 - w0); }, Y = function (v) { return H - (H - T) * v / max; };
+      var path = function (q, c, d) { return '<path d="' + q.map(function (z, i) { return (i ? 'L' : 'M') + X(z[0]).toFixed(1) + ' ' + Y(z[1]).toFixed(1); }).join(' ') + '" fill="none" stroke="' + c + '" stroke-width="2.5"' + (d ? ' stroke-dasharray="6 4"' : '') + '/>'; };
+      var dots = function (q, c, n) { return q.map(function (z) { return '<circle cx="' + X(z[0]) + '" cy="' + Y(z[1]) + '" r="3" fill="' + c + '"><title>' + n + (z[0] === Math.round(z[0]) ? ', week ' + z[0] : '') + ': ' + Math.round(z[1]) + '</title></circle>'; }).join(''); };
+      var gap = x.ib - x.ia;
+      return '<div class="panel"><h3>' + x.g[1] + '</h3><div class="kv"><div><span>Same point, 2025</span> <b>' + Math.round(x.ia) + '</b></div><div><span>2026</span> <b>' + Math.round(x.ib) + '</b></div><div><span>Gap</span> ' + delta(gap, (gap < 0 ? '−' : '+') + Math.abs(Math.round(x.ib) - Math.round(x.ia)) + ' pts') + '</div></div><svg viewBox="0 0 ' + W + ' ' + (H + 38) + '" role="img" aria-label="ARR after Diwali, 2025 and 2026">' +
+        [0, 50, 100, 150].filter(function (v) { return v <= max; }).map(function (v) { return '<line x1="' + L + '" x2="' + (W - Rr) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="' + (v === 100 ? '#b9bfd0' : '#e2e6ee') + '"/><text x="' + (L - 6) + '" y="' + (Y(v) + 4) + '" text-anchor="end" font-size="12" fill="#5d6480">' + v + '</text>'; }).join('') +
+        '<line x1="' + X(0) + '" x2="' + X(0) + '" y1="' + T + '" y2="' + H + '" stroke="#b9bfd0" stroke-dasharray="3 3"/><text x="' + X(0) + '" y="' + (T - 6) + '" text-anchor="middle" font-size="12" fill="#5d6480">Diwali</text>' +
+        [-4, 0, 4, 8, 12, 16, 20].map(function (w) { return '<text x="' + X(w) + '" y="' + (H + 17) + '" text-anchor="middle" font-size="12" fill="#5d6480">' + w + '</text>'; }).join('') + '<text x="' + (L + W - Rr) / 2 + '" y="' + (H + 34) + '" text-anchor="middle" font-size="12" fill="#5d6480">Weeks from Diwali</text>' +
+        path(s1, '#8a90a6') + path(tg, '#c2620c', 1) + path(s2, '#4a63c8') + dots(s1, '#8a90a6', '2025') + dots(tg, '#c2620c', 'Target') + dots(s2, '#4a63c8', '2026') + '</svg></div>';
+    }).join('');
+    var h = '<table><thead><tr><th></th><th></th>' + PLAN_M.slice(1).map(function (m) { return '<th class="grp" colspan="3">' + mon(m) + '</th>'; }).join('') + '</tr><tr>' + ['Bucket', head(BASE)].concat([].concat.apply([], PLAN_M.slice(1).map(function () { return ['Target', '2025 path', 'Delta']; }))).map(function (t) { return '<th style="top:29px">' + t + '</th>'; }).join('') + '</tr></thead><tbody>';
+    $('acD2').innerHTML = h + B.map(function (x) { return '<tr><td>' + x.g[1] + '</td><td>' + money(x.dec) + '</td>' + [1, 2, 3].map(function (i) { var d = x.p[i] - x.path[i]; return '<td>' + money(x.p[i]) + '</td><td>' + money(x.path[i]) + '</td><td>' + delta(d, sgn(d)) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
+    var n = function (i, y) { return B[i][y].n; };
+    $('acD3').innerHTML = 'Diwali was 20 Oct 2025 and 8 Nov 2026. “Before Diwali” is the three weeks ending two weeks before it.<br><b>1k–10k:</b> only one of today’s Hits sellers had hit by then, so 2025 uses all ' + n(0, 'a') + ' company sellers averaging $1k–10k before Diwali 2025. 2026 uses the ' + n(0, 'b') + ' Hits team sellers in the same range.<br><b>Revenue returned and Hypercare:</b> today’s sellers that had already hit before each Diwali: ' + n(1, 'a') + ' and ' + n(2, 'a') + ' in 2025, ' + n(1, 'b') + ' and ' + n(2, 'b') + ' in 2026. Hypercare is made up of accounts that have since slowed or paused, so its 2026 line is low partly by definition.';
+  }
+  function extra() {
+    onTotal(function () {
+      targets();
+      if (C2) { december(); diwali(); }
+      else if (c2Err) { $('acDecS').textContent = $('acD3').textContent = 'This section’s data did not load. Refresh the page to try again.'; }
+    });
   }
   function cohortKeys(l) {
     var first = D.months[0], o = {};
@@ -189,10 +334,12 @@
     if (!D) return;
     var src_ = ['', 'total', 'Meta', 'Google'][src];
     $('acAsof').textContent = 'ARR up to ' + (+D.upto.slice(8)) + ' ' + MN[+D.upto.slice(5, 7) - 1] + (src > 1 ? ' · showing ' + src_ + ' ARR only' : '');
-    cards(); all(); chart(); cohortTable(); sellers();
+    cards(); all(); chart(); cohortTable(); sellers(); extra();
   }
   function load() {
     if (D || loading) return; loading = true;
+    fetch('data/arr_compare.json?x=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('data'); return r.json(); })
+      .then(function (x) { C2 = x; }).catch(function () { c2Err = true; }).then(function () { if (D) extra(); });
     fetch('data/arr_cohort.json?x=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('data'); return r.json(); })
       .then(function (x) { build(x); render(); })
       .catch(function () { $('acAsof').textContent = 'Data did not load. Refresh the page to try again.'; })
@@ -204,6 +351,14 @@
   chips('acView', function (b) { view = b.getAttribute('data-v'); });
   chips('acAgg', function (b) { agg = b.getAttribute('data-a'); });
   $('acCards').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; grp = b.getAttribute('data-g'); coh = ''; render(); });
+  $('acGrp').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; grp = b.getAttribute('data-g'); coh = ''; render(); });
+  $('acPick').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return; var k = b.getAttribute('data-k');
+    if (k === '*') off = {}; else if (k === '-') cohortKeys(inG(grp)).keys.forEach(function (q) { off[q] = 1; }); else if (off[k]) delete off[k]; else off[k] = 1;
+    chart();
+  });
+  chips('acMode', function (b) { mode = b.getAttribute('data-m'); });
+  chips('acWin', function (b) { win = b.getAttribute('data-w'); });
   $('acOld').addEventListener('click', function () { old = !old; this.setAttribute('aria-pressed', String(old)); coh = ''; render(); });
   $('acCo').addEventListener('click', function (e) { var r = e.target.closest('tr.clk'); if (!r) return; var k = r.getAttribute('data-k'); coh = coh === k ? '' : k; cohortTable(); sellers(); });
   $('acF').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; coh = b.getAttribute('data-k'); cohortTable(); sellers(); });
