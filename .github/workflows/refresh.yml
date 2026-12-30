@@ -72,8 +72,8 @@ jobs:
         run: |
           git config user.name "refresh-bot"
           git config user.email "refresh-bot@users.noreply.github.com"
-          mkdir -p public/data sql/cache
-          git add public/data sql/cache
+          mkdir -p public/data sql/cache arr-cohort/data
+          git add public/data sql/cache arr-cohort/data
           if git diff --cached --quiet; then echo "No data changes."; exit 0; fi
           # Keep the repo small: replace the previous bot data commit instead of stacking a new one on it.
           if [ "$(git log -1 --format=%an)" = "refresh-bot" ]; then git reset --soft HEAD~1; fi
