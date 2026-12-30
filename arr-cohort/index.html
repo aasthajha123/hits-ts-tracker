@@ -51,6 +51,8 @@
 #acPane .key.dash{border-top-style:dashed}
 #acPane tr.sec td{font-weight:700;border-top:2px solid var(--line)}
 #acPane td small{display:block;color:var(--mu);font-size:11px}
+#acSpend td,#acSpend th{padding-left:6px;padding-right:6px}
+#acSpend td:first-child{white-space:normal;min-width:120px}
 #acPane th.grp{text-align:center;border-left:1px solid var(--line)}
 </style>
 <div class="top">
@@ -59,7 +61,7 @@
 </div>
 <div class="cards" id="acCards"></div>
 <div class="panel"><h3>Plan to Jan ’27</h3><div class="tw" id="acAll"></div><div class="sub" id="acNote"></div>
-  <h3 style="margin-top:22px">Extra ad spend, week by week</h3><div class="sub">Daily ad spend to add on top of today’s level, building up over the four weeks of January.</div>
+  <h3 style="margin-top:22px">Spend and ARR added, week on week</h3><div class="sub">What each week of January adds on top of the week before.</div>
   <div class="tw" id="acSpend"></div><div class="sub" id="acSpendN" style="margin-top:10px"></div></div>
 <div class="panel">
   <div class="top" style="margin:0"><div><h3 id="acChT"></h3><div class="sub" id="acChS"></div></div><div class="chips" id="acMode"><button class="chip" data-m="total" aria-pressed="true">Group total</button><button class="chip" data-m="cohort" aria-pressed="false">By hit cohort</button></div></div>
@@ -169,13 +171,16 @@
   function spendPlan() {
     var cols = SPEND.map(function (s) { return { s: s, name: GROUPS.filter(function (g) { return g[0] === s.g; })[0][1], arr: s.arr, sp: s.arr * SPEND_PER_ARR }; });
     var arr = 0, sp = 0; cols.forEach(function (c) { arr += c.arr; sp += c.sp; });
-    function row(name, f, total, cls) { return '<tr class="' + (cls || '') + '"><td>' + name + '</td>' + cols.map(function (c) { return '<td>' + f(c) + '</td>'; }).join('') + '<td>' + total + '</td></tr>'; }
-    var h = row('ARR to add', function (c) { return money(c.arr); }, money(arr)) + row('Extra spend each week', function (c) { return '+' + lakh(c.sp / SPEND_WEEKS); }, '+' + lakh(sp / SPEND_WEEKS));
-    for (var w = 1; w <= SPEND_WEEKS; w++) (function (k) { h += row('Week ' + Math.round(k * SPEND_WEEKS) + ', above today', function (c) { return lakh(c.sp * k); }, lakh(sp * k)); })(w / SPEND_WEEKS);
-    h += row('Total spend added', function (c) { return lakh(c.sp); }, lakh(sp), 'tot');
-    h += row('BH now (7 to 27 Dec average)', function (c) { return c.s.bh[0] + '%'; }, '–') + row('Minimum BH if the spend delivers all the ARR', function (c) { return c.s.bh[1] + '%'; }, '–') + row('<b>Target BH every week</b>', function (c) { return '<b>' + c.s.bh[2] + '%</b><small>about ' + c.s.n + ' sellers</small>'; }, '–');
-    $('acSpend').innerHTML = '<table><thead><tr><th></th>' + cols.map(function (c) { return '<th>' + c.name + '</th>'; }).join('') + '<th>Total</th></tr></thead><tbody>' + h + '</tbody></table>';
-    $('acSpendN').textContent = 'Spend is ₹ per day. ARR to add is counted from December’s actual average, so for 1k–10k it is more than the change in the table above, which starts from $1.24M. Extra spend = ARR to add × ' + SPEND_PER_ARR + ', split into ' + SPEND_WEEKS + ' equal weekly steps. BH = sellers above 5% net profit, out of sellers with Meta spend above ₹3,000 in the week. Revenue returned adds $125K on a base of $830K, the same 15% growth as before, so its BH figures are unchanged. New hits and Hypercare are not in this spend plan.';
+    var list = cols.concat([{ name: 'Total', arr: arr, sp: sp }]);
+    function kk(v) { return '$' + (v / 1e3).toFixed(1) + 'K'; }
+    function pair(name, f, g, cls) { return '<tr class="' + (cls || '') + '"><td>' + name + '</td>' + list.map(function (c) { return '<td>' + f(c) + '</td><td>' + g(c) + '</td>'; }).join('') + '</tr>'; }
+    function bhRow(name, f) { return '<tr><td>' + name + '</td>' + list.map(function (c) { return '<td colspan="2">' + (c.s ? f(c.s) : '–') + '</td>'; }).join('') + '</tr>'; }
+    var h = '';
+    for (var w = 1; w <= SPEND_WEEKS; w++) h += pair('Week ' + w, function (c) { return '+' + lakh(c.sp / SPEND_WEEKS); }, function (c) { return '+' + kk(c.arr / SPEND_WEEKS); });
+    h += pair('Total added', function (c) { return '+' + lakh(c.sp); }, function (c) { return '+' + money(c.arr); }, 'tot');
+    h += bhRow('BH now (7 to 27 Dec average)', function (s) { return s.bh[0] + '%'; }) + bhRow('Minimum BH if the spend delivers all the ARR', function (s) { return s.bh[1] + '%'; }) + bhRow('<b>Target BH every week</b>', function (s) { return '<b>' + s.bh[2] + '%</b><small>about ' + s.n + ' sellers</small>'; });
+    $('acSpend').innerHTML = '<table><thead><tr><th></th>' + list.map(function (c) { return '<th class="grp" colspan="2">' + c.name + '</th>'; }).join('') + '</tr><tr><th style="top:29px"></th>' + list.map(function () { return '<th style="top:29px">Daily spend</th><th style="top:29px">ARR</th>'; }).join('') + '</tr></thead><tbody>' + h + '</tbody></table>';
+    $('acSpendN').textContent = 'Spend is ₹ per day. ARR to add is counted from December’s actual average, so for 1k–10k it is more than the change in the table above, which starts from $1.24M. Extra spend = ARR to add × ' + SPEND_PER_ARR + ', split into ' + SPEND_WEEKS + ' equal weekly steps. ARR is split the same way, assuming it arrives in the same week as the spend. BH = sellers above 5% net profit, out of sellers with Meta spend above ₹3,000 in the week. Revenue returned adds $125K on a base of $830K, the same 15% growth as before, so its BH figures are unchanged. New hits and Hypercare are not in this spend plan.';
   }
   function gName() { return grp === 'all' ? 'All four' : GROUPS.filter(function (g) { return g[0] === grp; })[0][1]; }
   // Actual (solid) and target (dashed) for one group.
