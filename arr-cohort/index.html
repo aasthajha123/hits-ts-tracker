@@ -58,7 +58,9 @@
   <div class="chips" id="acSrc"><button class="chip" data-s="1" aria-pressed="true">Total ARR</button><button class="chip" data-s="2" aria-pressed="false">Meta</button><button class="chip" data-s="3" aria-pressed="false">Google</button></div>
 </div>
 <div class="cards" id="acCards"></div>
-<div class="panel"><h3>Plan to March ’27</h3><div class="tw" id="acAll"></div><div class="sub" id="acNote"></div></div>
+<div class="panel"><h3>Plan to Jan ’27</h3><div class="tw" id="acAll"></div><div class="sub" id="acNote"></div>
+  <h3 style="margin-top:22px">Extra ad spend, week by week</h3><div class="sub">Daily ad spend to add on top of today’s level, building up over the four weeks of January.</div>
+  <div class="tw" id="acSpend"></div><div class="sub" id="acSpendN" style="margin-top:10px"></div></div>
 <div class="panel">
   <div class="top" style="margin:0"><div><h3 id="acChT"></h3><div class="sub" id="acChS"></div></div><div class="chips" id="acMode"><button class="chip" data-m="total" aria-pressed="true">Group total</button><button class="chip" data-m="cohort" aria-pressed="false">By hit cohort</button></div></div>
   <div class="chips" id="acGrp" style="margin-top:10px"></div>
@@ -99,10 +101,13 @@
     ['rev', 'Revenue returned', 'Your 495-account list, without Anshika’s hypercare accounts'],
     ['hc', 'Hypercare', 'Anshika’s accounts from the Hits team and the 495 list'],
     ['new', 'New hits', 'Hits from 1 Dec ’26 onwards']];
-  // The plan by month, Dec ’26 to Mar ’27, in dollars. null = hold the December figure.
+  // The plan by month, Dec ’26 to Jan ’27, in dollars. null = hold the December figure.
   // { add: x } = the December figure plus x from Jan ’27 on.
-  var NEW_FROM = '202612', BASE = '202612', PLAN_M = ['202612', '202701', '202702', '202703'];
-  var PLAN = { hits: [1240000, 1500000, 1500000, 1500000], rev: [1130000, 1300000, 1300000, 1300000], hc: null, 'new': { add: 500000 } };
+  var NEW_FROM = '202612', BASE = '202612', PLAN_M = ['202612', '202701'];
+  var PLAN = { hits: [1240000, 1500000], rev: [1130000, 1300000], hc: null, 'new': { add: 500000 } };
+  // January spend plan. arr = ARR to add ($); extra daily spend (₹) = arr x SPEND_PER_ARR, added in equal weekly steps. bh = [now, minimum, target] in %, n = sellers at the target.
+  var SPEND_PER_ARR = 0.8, SPEND_WEEKS = 4;
+  var SPEND = [{ g: 'hits', arr: 300000, bh: [32, 32, 38], n: 111 }, { g: 'rev', arr: 170000, bh: [26, 27, 30], n: 71 }];
   var D = null, loading = false, src = 1, grp = 'hits', view = 'month', agg = 'sum', old = false, coh = '', mode = 'total', off = {}, win = 'm', C2 = null, c2Err = false;
   var MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -133,12 +138,12 @@
     return PLAN_M.map(function (m, i) { return !p ? base : p.add ? base + (i ? p.add : 0) : p[i]; });
   }
   function actual(g, m) { return has(m) ? sum(inG(g), m) : null; }
-  function planAll() { var t = [0, 0, 0, 0]; GROUPS.forEach(function (g) { plan(g[0]).forEach(function (v, i) { t[i] += v; }); }); return t; }
+  function planAll() { var t = PLAN_M.map(function () { return 0; }); GROUPS.forEach(function (g) { plan(g[0]).forEach(function (v, i) { t[i] += v; }); }); return t; }
   function cards() {
     var c = D.cur;
     $('acCards').innerHTML = [['all', 'All four', 'Every seller in the four groups']].concat(GROUPS).map(function (g) {
       var l = inG(g[0]), p = plan(g[0]), end = p[p.length - 1], d = p[0] ? (end - p[0]) / p[0] * 100 : 0;
-      var line = g[0] === 'all' || PLAN[g[0]] ? '<span class="' + (d >= 0 ? 'up' : 'dn') + '">' + (d >= 0 ? '▲ ' : '▼ ') + Math.abs(Math.round(d)) + '%</span> to ' + money(end) + ' by Mar ’27' : 'Held at ' + money(end) + ' to Mar ’27';
+      var line = g[0] === 'all' || PLAN[g[0]] ? '<span class="' + (d >= 0 ? 'up' : 'dn') + '">' + (d >= 0 ? '▲ ' : '▼ ') + Math.abs(Math.round(d)) + '%</span> to ' + money(end) + ' by Jan ’27' : 'Held at ' + money(end) + ' to Jan ’27';
       return '<button class="card" data-g="' + g[0] + '" aria-pressed="' + (grp === g[0]) + '"><b>' + g[1] + '</b><div class="sub">' + g[2] + '</div><div class="big">' + money(sum(l, c)) + '</div><div class="sub">' + l.length + ' sellers · ' + head(c) + '</div><div class="sub">' + line + '</div></button>';
     }).join('');
   }
@@ -149,14 +154,26 @@
         var a = actual(g, m), note = a == null ? '' : '<div class="' + (a >= p[i] ? 'up' : 'dn') + '">actual ' + money(a) + '</div>';
         return '<td>' + money(p[i]) + note + '</td>';
       }).join('');
-      var step = p[1] - p[0], ch = p[3] - p[0];
+      var step = p[1] - p[0];
       function signed(v) { return Math.abs(v) < 500 ? 'hold' : (v > 0 ? '+' : '−') + money(Math.abs(v)); }
-      return '<tr class="' + cls + '"><td>' + name + '</td><td>' + l.length + '</td><td>' + money(actual(g, '202611')) + '</td><td>' + money(actual(g, BASE)) + '</td><td>' + money(p[0]) + '</td>' + cells + '<td>' + signed(ch) + '</td><td>' + signed(step) + '</td></tr>';
+      return '<tr class="' + cls + '"><td>' + name + '</td><td>' + l.length + '</td><td>' + money(actual(g, '202611')) + '</td><td>' + money(actual(g, BASE)) + '</td><td>' + money(p[0]) + '</td>' + cells + '<td>' + signed(step) + '</td></tr>';
     }
     var dec = D.cur === BASE ? 'Dec ’26 so far' : 'Dec ’26';
-    $('acAll').innerHTML = '<table><thead><tr><th>Group</th><th>Sellers</th><th>Nov ’26 avg</th><th>Actual ' + dec + '</th><th>Start, Dec ’26</th><th>Jan ’27</th><th>Feb ’27</th><th>Mar ’27</th><th>Change to Mar</th><th>Step in Jan</th></tr></thead><tbody>' +
+    $('acAll').innerHTML = '<table><thead><tr><th>Group</th><th>Sellers</th><th>Nov ’26 avg</th><th>Actual ' + dec + '</th><th>Start, Dec ’26</th><th>Jan ’27 target</th><th>Change to Jan</th></tr></thead><tbody>' +
       GROUPS.map(function (g) { return row(g[1], g[0], inG(g[0]), plan(g[0]), ''); }).join('') + row('All four', 'all', D.sellers, planAll(), 'tot') + '</tbody></table>';
-    $('acNote').textContent = 'From January, held through March: 1k–10k goes from $1.24M to $1.50M, Revenue returned from $1.13M to $1.30M, and New hits adds $500K to its December figure. Hypercare is held at its December figure. Each seller is in one group only.' + (src > 1 ? ' The plan is for total ARR, so switch back to Total ARR to compare with it.' : '');
+    $('acNote').textContent = 'In January, 1k–10k goes from $1.24M to $1.50M, Revenue returned from $1.13M to $1.30M, and New hits adds $500K to its December figure. Hypercare is held at its December figure. Each seller is in one group only.' + (src > 1 ? ' The plan is for total ARR, so switch back to Total ARR to compare with it.' : '');
+  }
+  function lakh(v) { return '₹' + (v / 1e5).toFixed(2) + 'L'; }
+  function spendPlan() {
+    var cols = SPEND.map(function (s) { return { s: s, name: GROUPS.filter(function (g) { return g[0] === s.g; })[0][1], arr: s.arr, sp: s.arr * SPEND_PER_ARR }; });
+    var arr = 0, sp = 0; cols.forEach(function (c) { arr += c.arr; sp += c.sp; });
+    function row(name, f, total, cls) { return '<tr class="' + (cls || '') + '"><td>' + name + '</td>' + cols.map(function (c) { return '<td>' + f(c) + '</td>'; }).join('') + '<td>' + total + '</td></tr>'; }
+    var h = row('ARR to add', function (c) { return money(c.arr); }, money(arr)) + row('Extra spend each week', function (c) { return '+' + lakh(c.sp / SPEND_WEEKS); }, '+' + lakh(sp / SPEND_WEEKS));
+    for (var w = 1; w <= SPEND_WEEKS; w++) (function (k) { h += row('Week ' + Math.round(k * SPEND_WEEKS) + ', above today', function (c) { return lakh(c.sp * k); }, lakh(sp * k)); })(w / SPEND_WEEKS);
+    h += row('Total spend added', function (c) { return lakh(c.sp); }, lakh(sp), 'tot');
+    h += row('BH now (7 to 27 Dec average)', function (c) { return c.s.bh[0] + '%'; }, '–') + row('Minimum BH if the spend delivers all the ARR', function (c) { return c.s.bh[1] + '%'; }, '–') + row('<b>Target BH every week</b>', function (c) { return '<b>' + c.s.bh[2] + '%</b><small>about ' + c.s.n + ' sellers</small>'; }, '–');
+    $('acSpend').innerHTML = '<table><thead><tr><th></th>' + cols.map(function (c) { return '<th>' + c.name + '</th>'; }).join('') + '<th>Total</th></tr></thead><tbody>' + h + '</tbody></table>';
+    $('acSpendN').textContent = 'Spend is ₹ per day. ARR to add is counted from December’s actual average, so for 1k–10k it is more than the change in the table above, which starts from $1.24M. Extra spend = ARR to add × ' + SPEND_PER_ARR + ', split into ' + SPEND_WEEKS + ' equal weekly steps. BH = sellers above 5% net profit, out of sellers with Meta spend above ₹3,000 in the week. New hits and Hypercare are not in this spend plan.';
   }
   function gName() { return grp === 'all' ? 'All four' : GROUPS.filter(function (g) { return g[0] === grp; })[0][1]; }
   // Actual (solid) and target (dashed) for one group.
@@ -185,7 +202,7 @@
     $('acGrp').innerHTML = [['all', 'All four']].concat(GROUPS).map(function (g) { return '<button class="chip" data-g="' + g[0] + '" aria-pressed="' + (grp === g[0]) + '">' + g[1] + '</button>'; }).join('');
     $('acPick').style.display = mode === 'cohort' ? '' : 'none';
     if (mode === 'total') {
-      $('acChT').textContent = gName() + ': trajectory to Mar ’27';
+      $('acChT').textContent = gName() + ': trajectory to Jan ’27';
       $('acChS').textContent = 'Solid line: actual ARR. Dashed line: the target.' + (D.cur === BASE ? ' December is still running.' : '');
       $('acCh').innerHTML = trajSvg(grp, 1100, 250, 12);
       return;
@@ -214,8 +231,8 @@
   function sgn(v) { return (v < 0 ? '−' : '+') + money(Math.abs(v)); }
   function targets() {
     $('acT1').innerHTML = GROUPS.map(function (g) {
-      var p = plan(g[0]), i = Math.max(0, PLAN_M.indexOf(D.cur)), a = actual(g[0], PLAN_M[i]), gap = a - p[i], left = p[3] - a, set = PLAN[g[0]] && (i > 0 || !PLAN[g[0]].add);
-      return '<div class="panel"><h3>' + g[1] + '</h3><div class="kv"><div><span>' + head(PLAN_M[i]) + '</span> <b>' + money(a) + '</b></div>' + (set ? '<div><span>vs target ' + money(p[i]) + '</span> ' + delta(gap, sgn(gap)) + '</div>' : '') + '<div><span>Mar ’27 target</span> <b>' + money(p[3]) + '</b></div><div><span>Still to move</span> <b>' + (Math.abs(left) < 500 ? 'hold' : sgn(left)) + '</b></div></div>' + trajSvg(g[0], 520, 190, 13) + '</div>';
+      var p = plan(g[0]), i = Math.max(0, PLAN_M.indexOf(D.cur)), a = actual(g[0], PLAN_M[i]), gap = a - p[i], left = p[p.length - 1] - a, set = PLAN[g[0]] && (i > 0 || !PLAN[g[0]].add);
+      return '<div class="panel"><h3>' + g[1] + '</h3><div class="kv"><div><span>' + head(PLAN_M[i]) + '</span> <b>' + money(a) + '</b></div>' + (set ? '<div><span>vs target ' + money(p[i]) + '</span> ' + delta(gap, sgn(gap)) + '</div>' : '') + '<div><span>Jan ’27 target</span> <b>' + money(p[p.length - 1]) + '</b></div><div><span>Still to move</span> <b>' + (Math.abs(left) < 500 ? 'hold' : sgn(left)) + '</b></div></div>' + trajSvg(g[0], 520, 190, 13) + '</div>';
     }).join('');
   }
   function add(rows) {
@@ -252,7 +269,7 @@
   }
   function win2(a, f, t) { var s = 0, n = 0; a.forEach(function (q) { if (q[0] >= f && q[0] <= t) { s += q[1]; n++; } }); return n ? s / n : null; }
   // Days after Diwali 2026 (8 Nov) covered by each target month.
-  var REL = { '202612': [23, 53], '202701': [54, 84], '202702': [85, 112], '202703': [113, 143] };
+  var REL = { '202612': [23, 53], '202701': [54, 84] };
   function diwali() {
     var B = GROUPS.filter(function (g) { return g[0] !== 'new'; }).map(function (g) {
       var get = function (y) { return C2.diwali.filter(function (q) { return q.g === g[0] && q.y === y; })[0]; }, a = get('2025'), b = get('2026');
@@ -275,11 +292,12 @@
         path(s1, '#8a90a6') + path(tg, '#c2620c', 1) + path(s2, '#4a63c8') + dots(s1, '#8a90a6', '2025') + dots(tg, '#c2620c', 'Target') + dots(s2, '#4a63c8', '2026') + '</svg></div>';
     }).join('');
     var h = '<table><thead><tr><th></th><th></th>' + PLAN_M.slice(1).map(function (m) { return '<th class="grp" colspan="3">' + mon(m) + '</th>'; }).join('') + '</tr><tr>' + ['Bucket', head(BASE)].concat([].concat.apply([], PLAN_M.slice(1).map(function () { return ['Target', '2025 path', 'Delta']; }))).map(function (t) { return '<th style="top:29px">' + t + '</th>'; }).join('') + '</tr></thead><tbody>';
-    $('acD2').innerHTML = h + B.map(function (x) { return '<tr><td>' + x.g[1] + '</td><td>' + money(x.dec) + '</td>' + [1, 2, 3].map(function (i) { var d = x.p[i] - x.path[i]; return '<td>' + money(x.p[i]) + '</td><td>' + money(x.path[i]) + '</td><td>' + delta(d, sgn(d)) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
+    $('acD2').innerHTML = h + B.map(function (x) { return '<tr><td>' + x.g[1] + '</td><td>' + money(x.dec) + '</td>' + PLAN_M.slice(1).map(function (m, j) { var i = j + 1, d = x.p[i] - x.path[i]; return '<td>' + money(x.p[i]) + '</td><td>' + money(x.path[i]) + '</td><td>' + delta(d, sgn(d)) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
     var n = function (i, y) { return B[i][y].n; };
     $('acD3').innerHTML = 'Diwali was 20 Oct 2025 and 8 Nov 2026. “Before Diwali” is the three weeks ending two weeks before it.<br><b>1k–10k:</b> only one of today’s Hits sellers had hit by then, so 2025 uses all ' + n(0, 'a') + ' company sellers averaging $1k–10k before Diwali 2025. 2026 uses the ' + n(0, 'b') + ' Hits team sellers in the same range.<br><b>Revenue returned and Hypercare:</b> today’s sellers that had already hit before each Diwali: ' + n(1, 'a') + ' and ' + n(2, 'a') + ' in 2025, ' + n(1, 'b') + ' and ' + n(2, 'b') + ' in 2026. Hypercare is made up of accounts that have since slowed or paused, so its 2026 line is low partly by definition.';
   }
   function extra() {
+    spendPlan();
     onTotal(function () {
       targets();
       if (C2) { december(); diwali(); }
