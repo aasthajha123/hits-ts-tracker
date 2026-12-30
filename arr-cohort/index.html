@@ -45,7 +45,7 @@
   <div class="chips" id="acSrc"><button class="chip" data-s="1" aria-pressed="true">Total ARR</button><button class="chip" data-s="2" aria-pressed="false">Meta</button><button class="chip" data-s="3" aria-pressed="false">Google</button></div>
 </div>
 <div class="cards" id="acCards"></div>
-<div class="panel"><h3>All four groups side by side</h3><div class="tw" id="acAll"></div><div class="sub" id="acNote"></div></div>
+<div class="panel"><h3>Plan to March ’27</h3><div class="tw" id="acAll"></div><div class="sub" id="acNote"></div></div>
 <div class="panel"><h3 id="acChT"></h3><div class="sub" id="acChS"></div><div id="acCh"></div></div>
 <div class="panel">
   <div class="top" style="margin:0"><div><h3>ARR by hit cohort</h3><div class="sub">Click a cohort to see its sellers.</div></div>
@@ -57,12 +57,18 @@
   <div class="chips" id="acF" style="margin-top:10px"></div>
   <div class="tw" id="acSell"></div>
 </div>
-<div class="panel"><h3>How to read this</h3><div class="sub">ARR is in US dollars, per seller per day, from the same source as Metabase card 7636. A month is the average of its days; the running month uses days up to yesterday, so it is a run rate and will move. Cohort is the seller's first hit month in the hits master data. Months before the hit month are in grey italics. Average per seller divides by every seller in the cohort, including sellers with no ARR that month. Sellers are the 1k-5k HITS and Moved from Revenue set only, and each is in one group.</div></div>
+<div class="panel"><h3>How to read this</h3><div class="sub">ARR is in US dollars, per seller per day, from the same source as Metabase card 7636. A month is the average of its days; the running month uses days up to yesterday, so it is a run rate and will move. Cohort is the seller's first hit month in the hits master data. Months before the hit month are in grey italics. Average per seller divides by every seller in the cohort, including sellers with no ARR that month. Sellers are the 1k-5k HITS and Moved from Revenue set only, split into the four groups above.</div></div>
 </div>
 <script>
 (function () {
   var $ = function (i) { return document.getElementById(i); };
-    var GROUPS = [['hits', 'Hits team, up to last month'], ['rev', 'Back from revenue'], ['h2', 'Hit 2, back from revenue'], ['new', 'This month’s hits']];
+    var GROUPS = [['hits', 'Hits team', 'Team is HITS, good seller blank, hit before 1 Dec ’26'],
+    ['rev', 'Revenue returned', 'Your 495-account list, without Anshika’s hypercare accounts'],
+    ['hc', 'Hypercare', 'Accounts from the 495 list whose GM is Anshika'],
+    ['new', 'New hits', 'Hits from 1 Dec ’26 onwards']];
+  // The plan: start and end of each straight-line path from Dec ’26 to Mar ’27, in dollars. null = hold the December figure.
+  var NEW_FROM = '202612', BASE = '202612', PLAN_M = ['202612', '202701', '202702', '202703'];
+  var PLAN = { hits: [1240000, 1500000], rev: [1130000, 900000], hc: null, 'new': null };
   var D = null, loading = false, src = 1, grp = 'hits', view = 'month', agg = 'sum', old = false, coh = '';
   var MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -79,38 +85,60 @@
     var out = Object.keys(a.sellers).map(function (id) {
       var rec = a.sellers[id], v = {};
       (rec[1] ? rec[1].split(',') : []).forEach(function (p) { var q = p.split(':'); v[q[0]] = [+q[1], +q[2], +q[3]]; });
-      return { i: id, n: rec[2], k: rec[3], v: v, g: rec[4] ? (rec[0] ? 'h2' : 'rev') : (rec[3] >= cur ? 'new' : 'hits') };
+      return { i: id, n: rec[2], k: rec[3], v: v, g: rec[4] === 2 ? 'hc' : rec[4] === 1 ? 'rev' : (rec[3] >= NEW_FROM ? 'new' : 'hits') };
     });
     D = { sellers: out, months: months, cur: cur, upto: a.upto };
   }
   function last() { return D.months.slice(-6); }
   function head(m) { return mon(m) + (m === D.cur ? ' so far' : ''); }
+  function has(m) { return D.months.indexOf(m) >= 0; }
+  // Plan by month for a group: a straight line for the two agreed paths; held groups stay at their December figure.
+  function plan(g) {
+    var p = PLAN[g], base = sum(inG(g), BASE);
+    return PLAN_M.map(function (m, i) { return p ? p[0] + (p[1] - p[0]) * i / (PLAN_M.length - 1) : base; });
+  }
+  function actual(g, m) { return has(m) ? sum(g === 'all' ? D.sellers : inG(g), m) : null; }
+  function planAll() { var t = [0, 0, 0, 0]; GROUPS.forEach(function (g) { plan(g[0]).forEach(function (v, i) { t[i] += v; }); }); return t; }
   function cards() {
-    var n = D.months.length, c = D.months[n - 1], p = D.months[n - 2];
+    var c = D.cur;
     $('acCards').innerHTML = GROUPS.map(function (g) {
-      var l = inG(g[0]), a = sum(l, c), b = sum(l, p), d = b ? (a - b) / b * 100 : null;
-      return '<button class="card" data-g="' + g[0] + '" aria-pressed="' + (grp === g[0]) + '"><b>' + g[1] + '</b><div class="big">' + money(a) + '</div><div class="sub">' + l.length + ' sellers · ' + head(c) + '</div><div class="sub">' + (d == null ? '' : '<span class="' + (d >= 0 ? 'up' : 'dn') + '">' + (d >= 0 ? '▲ ' : '▼ ') + Math.abs(Math.round(d)) + '%</span> ') + 'vs ' + mon(p) + ' (' + money(b) + ')</div></button>';
+      var l = inG(g[0]), p = plan(g[0]), end = p[p.length - 1], d = p[0] ? (end - p[0]) / p[0] * 100 : 0;
+      var line = PLAN[g[0]] ? '<span class="' + (d >= 0 ? 'up' : 'dn') + '">' + (d >= 0 ? '▲ ' : '▼ ') + Math.abs(Math.round(d)) + '%</span> to ' + money(end) + ' by Mar ’27' : 'Held at ' + money(end) + ' to Mar ’27';
+      return '<button class="card" data-g="' + g[0] + '" aria-pressed="' + (grp === g[0]) + '"><b>' + g[1] + '</b><div class="sub">' + g[2] + '</div><div class="big">' + money(sum(l, c)) + '</div><div class="sub">' + l.length + ' sellers · ' + head(c) + '</div><div class="sub">' + line + '</div></button>';
     }).join('');
   }
   function all() {
-    var ms = last(), c = D.cur;
-    function row(name, l, cls) {
-      var w = l.filter(function (s) { return val(s, c) > 0; }).length;
-      return '<tr class="' + cls + '"><td>' + name + '</td><td>' + l.length + '</td><td>' + w + '</td>' + ms.map(function (m) { return '<td>' + money(sum(l, m)) + '</td>'; }).join('') + '<td>' + money(l.length ? sum(l, c) / l.length : null) + '</td></tr>';
+    function row(name, g, l, p, cls) {
+      var cells = PLAN_M.map(function (m, i) {
+        if (i === 0) return '';
+        var a = actual(g, m), note = a == null ? '' : '<div class="' + (a >= p[i] ? 'up' : 'dn') + '">actual ' + money(a) + '</div>';
+        return '<td>' + money(p[i]) + note + '</td>';
+      }).join('');
+      var step = (p[3] - p[0]) / 3, ch = p[3] - p[0];
+      function signed(v) { return Math.abs(v) < 500 ? 'hold' : (v > 0 ? '+' : '−') + money(Math.abs(v)); }
+      return '<tr class="' + cls + '"><td>' + name + '</td><td>' + l.length + '</td><td>' + money(actual(g, BASE)) + '</td><td>' + money(p[0]) + '</td>' + cells + '<td>' + signed(ch) + '</td><td>' + signed(step) + '</td></tr>';
     }
-    $('acAll').innerHTML = '<table><thead><tr><th>Group</th><th>Sellers</th><th>With ARR in ' + mon(c) + '</th>' + ms.map(function (m) { return '<th>' + head(m) + '</th>'; }).join('') + '<th>Avg per seller, ' + mon(c) + '</th></tr></thead><tbody>' +
-      GROUPS.map(function (g) { return row(g[1], inG(g[0]), ''); }).join('') + row('All, each seller counted once', D.sellers, 'tot') + '</tbody></table>';
-    $('acNote').textContent = 'Every seller is in only one group, so nothing is counted twice.';
+    var dec = D.cur === BASE ? 'Dec ’26 so far' : 'Dec ’26';
+    $('acAll').innerHTML = '<table><thead><tr><th>Group</th><th>Sellers</th><th>Actual ' + dec + '</th><th>Start, Dec ’26</th><th>Jan ’27</th><th>Feb ’27</th><th>Mar ’27</th><th>Change to Mar</th><th>Per month</th></tr></thead><tbody>' +
+      GROUPS.map(function (g) { return row(g[1], g[0], inG(g[0]), plan(g[0]), ''); }).join('') + row('All four', 'all', D.sellers, planAll(), 'tot') + '</tbody></table>';
+    $('acNote').textContent = 'Hits team goes from $1.24M to $1.50M and Revenue returned from $1.13M to $0.90M in equal monthly steps. Hypercare and New hits are held at their December figure. Each seller is in one group only.' + (src > 1 ? ' The plan is for total ARR, so switch back to Total ARR to compare with it.' : '');
   }
   function gName() { return GROUPS.filter(function (g) { return g[0] === grp; })[0][1]; }
   function chart() {
-    var l = inG(grp), v = D.months.map(function (m) { return sum(l, m); }), max = Math.max.apply(null, v.concat([1]));
-    $('acChT').textContent = gName() + ': monthly ARR';
-    $('acChS').textContent = l.length + ' sellers';
-    var W = 1100, H = 240, pad = 22, bw = W / v.length;
-    $('acCh').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + (H + 24) + '" role="img" aria-label="Monthly ARR">' + v.map(function (x, i) {
-      var h = Math.max(0, (H - pad) * x / max), xx = i * bw + bw * 0.18, y = H - h;
-      return '<g><title>' + head(D.months[i]) + ': ' + money(x) + '</title><rect x="' + xx + '" y="' + y + '" width="' + bw * 0.64 + '" height="' + h + '" rx="4" fill="#4a63c8"' + (D.months[i] === D.cur ? ' opacity="0.55"' : '') + '/><text x="' + (xx + bw * 0.32) + '" y="' + (y - 6) + '" text-anchor="middle" font-size="12" fill="#171b2e">' + money(x) + '</text><text x="' + (xx + bw * 0.32) + '" y="' + (H + 18) + '" text-anchor="middle" font-size="12" fill="#5d6480">' + mon(D.months[i]) + '</text></g>';
+    var p = plan(grp), past = D.months.filter(function (m) { return m < BASE; }).slice(-3);
+    var pts = past.map(function (m) { return { m: m, a: actual(grp, m), p: null }; }).concat(PLAN_M.map(function (m, i) { return { m: m, a: actual(grp, m), p: p[i] }; }));
+    var max = Math.max.apply(null, pts.map(function (q) { return Math.max(q.a || 0, q.p || 0); }).concat([1])), W = 1100, H = 250, top = 34, n = pts.length, step = W / n;
+    function X(i) { return step * (i + 0.5); }
+    function Y(v) { return H - (H - top) * v / max; }
+    function line(key, attrs) { var d = ''; pts.forEach(function (q, i) { if (q[key] != null) d += (d ? ' L' : 'M') + X(i) + ' ' + Y(q[key]); }); return '<path d="' + d + '" fill="none" ' + attrs + '/>'; }
+    $('acChT').textContent = gName() + ': trajectory to Mar ’27';
+    $('acChS').textContent = 'Solid line: actual ARR. Dashed line: the plan.' + (D.cur === BASE ? ' December is still running.' : '');
+    $('acCh').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + (H + 26) + '" role="img" aria-label="ARR trajectory">' + line('a', 'stroke="#4a63c8" stroke-width="2.5"') + line('p', 'stroke="#c2620c" stroke-width="2.5" stroke-dasharray="7 5"') + pts.map(function (q, i) {
+      var out = '<text x="' + X(i) + '" y="' + (H + 20) + '" text-anchor="middle" font-size="12" fill="#5d6480">' + mon(q.m) + '</text>';
+      var hiP = q.p != null && (q.a == null || q.p >= q.a);
+      if (q.p != null) out += '<circle cx="' + X(i) + '" cy="' + Y(q.p) + '" r="4.5" fill="#c2620c"><title>Plan ' + mon(q.m) + ': ' + money(q.p) + '</title></circle><text x="' + X(i) + '" y="' + (Y(q.p) + (hiP ? -10 : 18)) + '" text-anchor="middle" font-size="12" fill="#8a4608">' + money(q.p) + '</text>';
+      if (q.a != null) out += '<circle cx="' + X(i) + '" cy="' + Y(q.a) + '" r="4.5" fill="#4a63c8"><title>Actual ' + mon(q.m) + ': ' + money(q.a) + '</title></circle><text x="' + X(i) + '" y="' + (Y(q.a) + (q.p != null && hiP ? 18 : -10)) + '" text-anchor="middle" font-size="12" fill="#2c3f91">' + money(q.a) + '</text>';
+      return out;
     }).join('') + '</svg>';
   }
   function cohortKeys(l) {
