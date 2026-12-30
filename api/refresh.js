@@ -280,7 +280,9 @@ async function refreshRevenue(headers, fast, macroOn) {
 }
 
 // Bucket view: the Scaleup data (spend, budget, orders, P&L per seller). Also runs on its own with tier=bucket, so the hourly Bucket view refresh does not rebuild every other tab.
+let AC_HC = null; // Anshika's hypercare ids from the latest Bucket view step (HITS team and Moved from Revenue), for the ARR cohort page
 async function bucketRefresh(headers) {
+    AC_HC = null;
     let upInfo = null;
     try {
       const rv2 = revText().split('\n').map((l) => l.replace(/\r$/, '').split('\t')).filter((a) => /^[0-9a-f]{24}$/.test((a[0] || '').trim()));
@@ -293,6 +295,7 @@ async function bucketRefresh(headers) {
       const mapUp = (r) => ({ i: r.seller_id, n: r.name, gl: r.gl, gm: r.gm, src: r.src, p1: nn(r.p1), p2: nn(r.p2), b: nn(r.budget), a: Number(r.arr) || 0, ys: nn(r.ys), ys2: nn(r.ys2), th: nn(r.th), h7: nn(r.h7), f7: nn(r.f7), hw: nn(r.hw), fw: nn(r.fw), o1: nn(r.o1), ot: nn(r.ot), om: nn(r.om), tsp: nn(r.tsp), yb: nn(r.yb), ysm: nn(r.ysm), sy: r.sb_y || null, st: r.sb_t || null, sw: r.sb_w || null, s3: nn(r.s3), s7: nn(r.s7), be: nn(r.be) });
       const upRows = upRev.concat(upStd).map(mapUp);
       const hcRows = upRaw.filter((r) => r.src === 'revenue' && r.gm === 'Anshika Satpathy').concat(fixGm(upRaw.filter((r) => r.src === 'standup'), 'gl').filter((r) => r.gm === 'Anshika Satpathy')).map((r) => Object.assign(mapUp(r), { hc: 1 }));
+      AC_HC = new Set(hcRows.map((r) => String(r.i)));
       await put('ts-tracker/scaleup_hc.json', JSON.stringify({ generated_at: new Date().toISOString(), hs: upRaw.length ? nn(upRaw[0].hs) : null, sbh: upRaw.length ? nn(upRaw[0].sbh) : null, rows: hcRows }), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
       await put('ts-tracker/scaleup.json', JSON.stringify({ generated_at: new Date().toISOString(), w1: upRaw.length ? Number(upRaw[0].w1) : null, w2: upRaw.length ? Number(upRaw[0].w2) : null, hs: upRaw.length ? nn(upRaw[0].hs) : null, sbh: upRaw.length ? nn(upRaw[0].sbh) : null, bt: upRaw.length ? (upRaw[0].btime || null) : null, rows: upRows }), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
       // Budget tab: daily budget and spend for last week and the running week (sql/budget_week.sql).
@@ -780,6 +783,8 @@ export default async function handler(req, res) {
     try {
       if (fast) throw new Error('skipped (fast run)');
       if (!cohInfo || cohInfo.error || !rcInfo || rcInfo.error) throw new Error('skipped (a cohort list did not load)');
+      if (!AC_HC || !AC_HC.size) throw new Error('skipped (hypercare list did not load)');
+      acMeta.forEach((m, id) => { if (m[2] === 0 && m[1] < '202612' && AC_HC.has(id)) m[2] = 2; }); // HITS-team hypercare; December hits stay New hits
       const aRows = await runQuery(headers, sqlRaw('arr_cohort.sql').split('FROM UNNEST([__IDS__])').join('FROM UNNEST([' + idLit([...acMeta.keys()]) + '])'), 23);
       if (!aRows.length) throw new Error('no rows');
       await put('arr-cohort/data/arr_cohort.json', JSON.stringify({ generated_at: new Date().toISOString(), upto: String(aRows[0].upto), sellers: Object.fromEntries(aRows.map((x) => [x.seller_id, [Number(x.h2) || 0, x.mm || '', ...(acMeta.get(x.seller_id) || [x.seller_id, '', 0])]])) }));
