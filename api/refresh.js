@@ -769,7 +769,7 @@ export default async function handler(req, res) {
         cacheControlMaxAge: 60,
       });
       pfIds = pfIds.concat(rcs.sellers.map((x) => x.i));
-      rcs.sellers.forEach((x) => { if (!acMeta.has(x.i)) acMeta.set(x.i, [x.n || x.i, String(x.k || ''), 1]); });
+      rcs.sellers.forEach((x) => { if (!acMeta.has(x.i)) acMeta.set(x.i, [x.n || x.i, String(x.k || ''), x.gm === 'Anshika Satpathy' ? 2 : 1]); }); // 2 = hypercare
       rcInfo = { cohorts: rcs.cohorts.length, sellers: rcs.sellers.length, latest: rcs.latest };
     } catch (rcErr) {
       console.error(rcErr);
