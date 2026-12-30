@@ -856,11 +856,12 @@ export default async function handler(req, res) {
       if (fast) throw new Error('skipped (fast run)');
       if (!acInfo || acInfo.error || !pfRows) throw new Error('skipped (ARR cohort or profitability did not load)');
       const structs = [...acMeta].map(([id, m]) => "STRUCT('" + id + "' AS sid, '" + bucketOf(m) + "' AS g, '" + m[1].replace(/[^0-9]/g, '') + "' AS k)").join(',');
-      const [decRows, dwRows] = await Promise.all([
+      const [decRows, ordRows, dwRows] = await Promise.all([
         runQuery(headers, sqlRaw('arr_dec.sql').replace('FROM UNNEST([__IDS__])', () => 'FROM UNNEST([' + idLit([...acMeta.keys()]) + '])'), 23),
+        runQuery(headers, sqlRaw('arr_orders_wk.sql').replace('FROM UNNEST([__IDS__])', () => 'FROM UNNEST([' + idLit([...acMeta.keys()]) + '])'), 23),
         runQuery(headers, sqlRaw('arr_diwali.sql').replace('FROM UNNEST([__ROWS__])', () => 'FROM UNNEST([' + structs + '])'), 23),
       ]);
-      const cmp = buildCompare({ meta: acMeta, gm: AC_GM, dec: decRows, codes: Object.fromEntries(pfRows.map((x) => [x.seller_id, x.wk])), diwali: dwRows });
+      const cmp = buildCompare({ meta: acMeta, gm: AC_GM, dec: decRows, orders: ordRows, codes: Object.fromEntries(pfRows.map((x) => [x.seller_id, x.wk])), diwali: dwRows });
       await put('arr-cohort/data/arr_compare.json', JSON.stringify(cmp));
       cmpInfo = { rows: cmp.dec.rows.length, day: cmp.dec.day };
     } catch (cmpErr) {
