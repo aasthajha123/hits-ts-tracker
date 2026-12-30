@@ -8,7 +8,7 @@ import json
 import os
 import sys
 
-ALLOWED = ("public/data/", "sql/cache/")
+ALLOWED = ("public/data/", "sql/cache/", "arr-cohort/data/")
 written, summary, error, bad = [], None, None, 0
 with open(sys.argv[1], encoding="utf-8") as f:
     for line in f:
