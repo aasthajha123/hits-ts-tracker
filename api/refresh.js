@@ -9,7 +9,7 @@ import { createHash, createCipheriv, createDecipheriv, randomBytes } from 'node:
 // Storage without Vercel Blob. put() streams the file back to the caller; head() finds a cache file that was committed to the repo and bundled with this function (sql/cache/).
 let sink = () => {};
 const CACHE_RE = /^(mbs|managers|diwali2?-oct3?)\.json$/;
-const fileFor = (p) => { const n = String(p).replace(/^ts-tracker\//, ''); return (CACHE_RE.test(n) ? 'sql/cache/' : 'public/data/') + n; };
+const fileFor = (p) => { const n = String(p).replace(/^ts-tracker\//, ''); if (n.startsWith('arr-cohort/data/')) return n; return (CACHE_RE.test(n) ? 'sql/cache/' : 'public/data/') + n; };
 async function put(path, body) { sink(fileFor(path), typeof body === 'string' ? body : JSON.stringify(body)); return { url: '' }; }
 async function head(path) { const f = join(process.cwd(), fileFor(path)); if (!existsSync(f)) throw new Error('not found'); return { path: f }; }
 
@@ -726,6 +726,7 @@ export default async function handler(req, res) {
     // HIT1 seller ARR cohorts (Metabase card 11020 logic): own try/catch, runs on database 6.
     let cohInfo = null;
     let pfIds = [];
+    const acMeta = new Map(); // id -> [name, hit month, 1 if Moved from Revenue]
     try {
       if (fast) throw new Error('skipped (fast run)');
       const cRows = await runQuery(headers, sql('cohorts.sql'), Number(process.env.METABASE_MGMT_DB_ID || 6));
@@ -742,6 +743,7 @@ export default async function handler(req, res) {
         cacheControlMaxAge: 60,
       });
       pfIds = pfIds.concat(cohorts.sellers.map((x) => x.i));
+      cohorts.sellers.forEach((x) => { if (!acMeta.has(x.i)) acMeta.set(x.i, [x.n || x.i, String(x.k || ''), 0]); });
       cohInfo = { cohorts: cohorts.cohorts.length, sellers: cohorts.sellers.length, latest: cohorts.latest };
     } catch (cErr) {
       console.error(cErr);
@@ -767,10 +769,24 @@ export default async function handler(req, res) {
         cacheControlMaxAge: 60,
       });
       pfIds = pfIds.concat(rcs.sellers.map((x) => x.i));
+      rcs.sellers.forEach((x) => { if (!acMeta.has(x.i)) acMeta.set(x.i, [x.n || x.i, String(x.k || ''), 1]); });
       rcInfo = { cohorts: rcs.cohorts.length, sellers: rcs.sellers.length, latest: rcs.latest };
     } catch (rcErr) {
       console.error(rcErr);
       rcInfo = { error: String(rcErr.message || rcErr) };
+    }
+    // ARR cohort page (arr-cohort/, its own Vercel project): monthly Total / Meta / Google ARR per seller for the last 12 months. Own try/catch, full runs only, database 23.
+    let acInfo = null;
+    try {
+      if (fast) throw new Error('skipped (fast run)');
+      if (!cohInfo || cohInfo.error || !rcInfo || rcInfo.error) throw new Error('skipped (a cohort list did not load)');
+      const aRows = await runQuery(headers, sqlRaw('arr_cohort.sql').split('FROM UNNEST([__IDS__])').join('FROM UNNEST([' + idLit([...acMeta.keys()]) + '])'), 23);
+      if (!aRows.length) throw new Error('no rows');
+      await put('arr-cohort/data/arr_cohort.json', JSON.stringify({ generated_at: new Date().toISOString(), upto: String(aRows[0].upto), sellers: Object.fromEntries(aRows.map((x) => [x.seller_id, [Number(x.h2) || 0, x.mm || '', ...(acMeta.get(x.seller_id) || [x.seller_id, '', 0])]])) }));
+      acInfo = { sellers: aRows.length, upto: String(aRows[0].upto) };
+    } catch (acErr) {
+      console.error(acErr);
+      acInfo = { error: String(acErr.message || acErr).slice(0, 300) };
     }
     // Profitability by hit month (My view tab): weekly profit code per seller with the rules of Metabase card 12081, on the FB PnL SQL of card 11794. Own try/catch, full runs only.
     let pfInfo = null;
@@ -824,7 +840,7 @@ export default async function handler(req, res) {
       console.error(nErr);
       npsInfo = { error: String(nErr.message || nErr) };
     }
-    emitLine({ summary: { ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, revcohort: rcInfo, profit_cohort: pfInfo, peak: pkInfo, scaling: scInfo, flagging: flInfo, standup: suInfo, standup_r: surInfo, lastspend: lsInfo, scaleup: upInfo, nov: novInfo, retention: retInfo, standupg: sugInfo, macro: macroInfo, cohort_arr: carrInfo, diwali: dpInfo, diwali2: dpInfo2, nps: npsInfo, url: blob.url } });
+    emitLine({ summary: { ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, revcohort: rcInfo, arr_cohort: acInfo, profit_cohort: pfInfo, peak: pkInfo, scaling: scInfo, flagging: flInfo, standup: suInfo, standup_r: surInfo, lastspend: lsInfo, scaleup: upInfo, nov: novInfo, retention: retInfo, standupg: sugInfo, macro: macroInfo, cohort_arr: carrInfo, diwali: dpInfo, diwali2: dpInfo2, nps: npsInfo, url: blob.url } });
     return res.end();
   } catch (err) {
     console.error(err);
