@@ -255,23 +255,6 @@ async function refreshRevenue(headers, fast, macroOn) {
     out.flagging = { accounts: flRows.length, negative: flNeg ? flNeg.length : null };
   } catch (e) { console.error(e); out.flagging = { error: String(e.message || e).slice(0, 300) }; }
   try {
-    if (fast) throw new Error('skipped (fast run)');
-    const nDb = Number(process.env.METABASE_NPS_DB_ID || 3);
-    const [eRows, sRows] = await Promise.all([runQuery(headers, swap(sql('nps_entities.sql')), nDb), runQuery(headers, swap(sql('nps_sellers.sql')), nDb)]);
-    const nDays = [...new Set(eRows.flatMap((r) => JSON.parse(r.days).map((x) => x.d)))].sort();
-    const npsR = {
-      asof: eRows.length ? eRows[0].asof : null,
-      days: nDays,
-      entities: eRows.map((r) => {
-        const byDay = Object.fromEntries(JSON.parse(r.days).map((x) => [x.d, [x.p, x.w, x.x, x.n]]));
-        return { level: r.level, name: r.name, gm: r.gm, d: nDays.map((d) => byDay[d] || [0, 0, 0, 0]), lm: [r.lmp, r.lmd, r.lmn] };
-      }),
-      sellers: sRows.map((r) => ({ gl: r.gl, list: JSON.parse(r.sellers) })),
-    };
-    await putJson('ts-tracker/nps_r.json', npsR);
-    out.nps = { entities: npsR.entities.length, gls_with_sellers: npsR.sellers.length, asof: npsR.asof };
-  } catch (e) { console.error(e); out.nps = { error: String(e.message || e).slice(0, 300) }; }
-  try {
     if (fast && !macroOn) throw new Error('skipped (fast run)');
     const m = await macroBuild((f) => run(f));
     await putJson('ts-tracker/macro_r.json', m);
@@ -329,17 +312,6 @@ async function bucketRefresh(headers) {
   return upInfo;
 }
 
-// Peak accounts tab: the highest single-day Meta spend ever reached by each Moved from Revenue seller (sql/peak.sql). Runs in the full refresh, or on demand with peak=1 on the Bucket-only run.
-async function peakRefresh(headers) {
-  let info = null;
-  try {
-    const rows = await runQuery(headers, sql('peak.sql').replace('__IDS__', idLit(idsIn('revenue_sellers.tsv'))));
-    await put('ts-tracker/peak.json', JSON.stringify({ generated_at: new Date().toISOString(), rows: rows.map((r) => ({ i: String(r.seller_id), pk: Number(r.pk) || 0, pd: r.pd ? String(r.pd) : null })) }), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
-    info = { sellers: rows.length };
-  } catch (pkErr) { console.error(pkErr); info = { error: String(pkErr.message || pkErr).replace(/\s+/g, ' ').slice(0, 900) }; }
-  return info;
-}
-
 export default async function handler(req, res) {
   const secret = process.env.CRON_SECRET;
   if (!secret || req.headers.authorization !== `Bearer ${secret}`) {
@@ -357,7 +329,7 @@ export default async function handler(req, res) {
   try {
     const headers = await authHeaders();
     await loadDynamicRevenue(headers);
-    if (req.query && req.query.tier === 'bucket') { const bk = await bucketRefresh(headers); const pkb = req.query.peak === '1' ? await peakRefresh(headers) : 'not requested'; emitLine({ summary: { ok: true, bucket: bk, peak: pkb } }); return res.end(); }
+    if (req.query && req.query.tier === 'bucket') { const bk = await bucketRefresh(headers); emitLine({ summary: { ok: true, bucket: bk } }); return res.end(); }
     // Fast runs (tier=fast) skip the slow-changing, heavy datasets; the first run of the day does everything.
     const fast = !!(req.query && req.query.tier === 'fast');
     if (req.query && req.query.part === 'r') { emitLine({ summary: { ok: true, revenue: await refreshRevenue(headers, fast, !!(req.query && req.query.macro === '1')) } }); return res.end(); }
@@ -535,7 +507,6 @@ export default async function handler(req, res) {
     } catch (lsErr) { console.error(lsErr); lsInfo = { error: String(lsErr.message || lsErr).replace(/\s+/g, ' ').slice(0, 900) }; }
 
     let upInfo = await bucketRefresh(headers);
-    const pkInfo = fast ? { skipped: 'fast run' } : await peakRefresh(headers);
 
     // Nov HITS cohort (Scaleup tab, "Nov HITS" section): sellers whose first HIT month is Nov 2026 (team HITS, no good-seller tag), with budget, 15-day average spend and ARR, P&L of the last two weeks and S/GMV over 7 days, 3 days and today. Own try/catch; runs on every refresh like Scaleup.
     let novInfo = null;
@@ -797,7 +768,7 @@ export default async function handler(req, res) {
       console.error(acErr);
       acInfo = { error: String(acErr.message || acErr).slice(0, 300) };
     }
-    // Profitability by hit month (My view tab): weekly profit code per seller with the rules of Metabase card 12081, on the FB PnL SQL of card 11794. Own try/catch, full runs only.
+    // Profitability by hit month (used by the ARR cohort comparison): weekly profit code per seller with the rules of Metabase card 12081, on the FB PnL SQL of card 11794. Own try/catch, full runs only.
     let pfInfo = null, pfRows = null;
     try {
       if (fast) throw new Error('skipped (fast run)');
@@ -818,37 +789,6 @@ export default async function handler(req, res) {
     } catch (pfErr) {
       console.error(pfErr);
       pfInfo = { error: String(pfErr.message || pfErr) };
-    }
-    // NPS tracker (Seller Pulse, Metabase question 18504): own try/catch, runs on the database that holds poc_nps.
-    let npsInfo = null;
-    try {
-      if (fast) throw new Error('skipped (fast run)');
-      const nDb = Number(process.env.METABASE_NPS_DB_ID || 3);
-      const [eRows, sRows] = await Promise.all([
-        runQuery(headers, sql('nps_entities.sql'), nDb),
-        runQuery(headers, sql('nps_sellers.sql'), nDb),
-      ]);
-      const nDays = [...new Set(eRows.flatMap((r) => JSON.parse(r.days).map((x) => x.d)))].sort();
-      const nps = {
-        asof: eRows.length ? eRows[0].asof : null,
-        days: nDays,
-        entities: eRows.map((r) => {
-          const byDay = Object.fromEntries(JSON.parse(r.days).map((x) => [x.d, [x.p, x.w, x.x, x.n]]));
-          return { level: r.level, name: r.name, gm: r.gm, d: nDays.map((d) => byDay[d] || [0, 0, 0, 0]), lm: [r.lmp, r.lmd, r.lmn] };
-        }),
-        sellers: sRows.map((r) => ({ gl: r.gl, list: JSON.parse(r.sellers) })),
-      };
-      await put('ts-tracker/nps.json', JSON.stringify(nps), {
-        access: 'public',
-        contentType: 'application/json',
-        addRandomSuffix: false,
-        allowOverwrite: true,
-        cacheControlMaxAge: 60,
-      });
-      npsInfo = { entities: nps.entities.length, gls_with_sellers: nps.sellers.length, asof: nps.asof };
-    } catch (nErr) {
-      console.error(nErr);
-      npsInfo = { error: String(nErr.message || nErr) };
     }
     // S/GMV trend tab: daily Meta S/GMV for the last 30 complete days. 1k-10k and Revenue returned from sql/sgmv_daily.sql; Enterprise from card 20776's own results. Own try/catch, full runs only.
     let sgInfo = null;
@@ -915,7 +855,7 @@ export default async function handler(req, res) {
       console.error(cmpErr);
       cmpInfo = { error: String(cmpErr.message || cmpErr).slice(0, 300) };
     }
-    emitLine({ summary: { ok: true, sgmv: sgInfo, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, revcohort: rcInfo, arr_cohort: acInfo, arr_compare: cmpInfo, profit_cohort: pfInfo, peak: pkInfo, scaling: scInfo, flagging: flInfo, standup: suInfo, standup_r: surInfo, lastspend: lsInfo, scaleup: upInfo, nov: novInfo, retention: retInfo, standupg: sugInfo, macro: macroInfo, cohort_arr: carrInfo, diwali: dpInfo, diwali2: dpInfo2, nps: npsInfo, url: blob.url } });
+    emitLine({ summary: { ok: true, sgmv: sgInfo, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, revcohort: rcInfo, arr_cohort: acInfo, arr_compare: cmpInfo, profit_cohort: pfInfo, scaling: scInfo, flagging: flInfo, standup: suInfo, standup_r: surInfo, lastspend: lsInfo, scaleup: upInfo, nov: novInfo, retention: retInfo, standupg: sugInfo, macro: macroInfo, cohort_arr: carrInfo, diwali: dpInfo, diwali2: dpInfo2, url: blob.url } });
     return res.end();
   } catch (err) {
     console.error(err);
