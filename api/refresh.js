@@ -850,6 +850,25 @@ export default async function handler(req, res) {
       console.error(nErr);
       npsInfo = { error: String(nErr.message || nErr) };
     }
+    // S/GMV trend tab: daily Meta S/GMV for the last 30 complete days. 1k-10k and Revenue returned from sql/sgmv_daily.sql; Enterprise from card 20776's own results. Own try/catch, full runs only.
+    let sgInfo = null;
+    try {
+      if (fast) throw new Error('skipped (fast run)');
+      const q = sqlRaw('sgmv_daily.sql').split('FROM UNNEST([__REV__])').join('FROM UNNEST([' + idLit([...CARD_IDS]) + '])').split('FROM UNNEST([__EXTRA__])').join('FROM UNNEST([' + idLit(idsIn('hits_extra.tsv')) + '])');
+      const own = await runQuery(headers, q, 23);
+      const cr = await fetch(METABASE_URL + '/api/card/20776/query', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, headers), body: '{}' });
+      const card = await cr.json();
+      const cols = ((card.data || {}).cols || []).map((c) => c.name);
+      const at = (n) => cols.indexOf(n);
+      if (!own.length || at('s_date') < 0 || at('spend') < 0 || at('meta_gmv') < 0) throw new Error('no rows (card 20776 HTTP ' + cr.status + ')');
+      const rows = own.map((x) => [String(x.d), x.b, Number(x.sellers), Number(x.spend), Number(x.gmv)])
+        .concat(card.data.rows.map((x) => [String(x[at('s_date')]).slice(0, 10), 'ent', Number(x[at('sellers')]), Number(x[at('spend')]), Number(x[at('meta_gmv')])]));
+      await put('ts-tracker/sgmv.json', JSON.stringify({ generated_at: new Date().toISOString(), rows }));
+      sgInfo = { rows: rows.length };
+    } catch (sgErr) {
+      console.error(sgErr);
+      sgInfo = { error: String(sgErr.message || sgErr).slice(0, 300) };
+    }
     // ARR cohort page, 18 vs 30 December and the Diwali comparison: totals only (lib/arr_compare.js). Runs last, own try/catch, full runs only, database 23.
     let cmpInfo = null;
     try {
@@ -868,7 +887,7 @@ export default async function handler(req, res) {
       console.error(cmpErr);
       cmpInfo = { error: String(cmpErr.message || cmpErr).slice(0, 300) };
     }
-    emitLine({ summary: { ok: true, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, revcohort: rcInfo, arr_cohort: acInfo, arr_compare: cmpInfo, profit_cohort: pfInfo, peak: pkInfo, scaling: scInfo, flagging: flInfo, standup: suInfo, standup_r: surInfo, lastspend: lsInfo, scaleup: upInfo, nov: novInfo, retention: retInfo, standupg: sugInfo, macro: macroInfo, cohort_arr: carrInfo, diwali: dpInfo, diwali2: dpInfo2, nps: npsInfo, url: blob.url } });
+    emitLine({ summary: { ok: true, sgmv: sgInfo, generated_at: data.generated_at, sellers: sellers.length, priority: priority.length, arr: arrInfo, mgmt: mgmtInfo, cohorts: cohInfo, revcohort: rcInfo, arr_cohort: acInfo, arr_compare: cmpInfo, profit_cohort: pfInfo, peak: pkInfo, scaling: scInfo, flagging: flInfo, standup: suInfo, standup_r: surInfo, lastspend: lsInfo, scaleup: upInfo, nov: novInfo, retention: retInfo, standupg: sugInfo, macro: macroInfo, cohort_arr: carrInfo, diwali: dpInfo, diwali2: dpInfo2, nps: npsInfo, url: blob.url } });
     return res.end();
   } catch (err) {
     console.error(err);
