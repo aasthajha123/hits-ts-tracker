@@ -1706,6 +1706,8 @@ setInterval(load, 15 * 60 * 1000);
   var $ = function (id) { return document.getElementById(id); };
   var cp = $('cohPane'), stC = $('stCoh'), st = $('stDaily'), sg = $('stTarget'), dp = $('dailyPane'), fr = $('arrFrame');
   var D = null, d = null, loading = false, sel = null, open = {}, tOpen = {};
+  var who = (typeof ACCT !== 'undefined' && ACCT === 'revenue') ? 'rev' : 'hits', SETS = {};
+  function whoBar() { return '<div class="chips" style="margin:6px 0 2px">' + [['hits', 'HIT1 (Hits team)'], ['rev', 'Moved from Revenue (495)']].map(function (o) { return '<button class="chip who" data-w="' + o[0] + '" aria-pressed="' + (who === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>'; }
   var MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var nf = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
   var cf = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
@@ -1728,11 +1730,16 @@ setInterval(load, 15 * 60 * 1000);
   st.addEventListener('click', hide);
   sg.addEventListener('click', hide);
 
+  function get(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error('No cohort data yet (' + r.status + ')'); return r.json(); }); }
   function load() {
-    loading = true;
-    fetch(API + '/api/data?set=cohorts').then(function (r) { if (!r.ok) throw new Error('No cohort data yet (' + r.status + ')'); return r.json(); })
-      .then(function (j) { D = j; loading = false; derive(); render(); })
-      .catch(function (e) { loading = false; cp.innerHTML = '<p class="sub">' + esc(e.message) + '</p>'; });
+    loading = true; var w = who;
+    var hits = SETS.hits ? Promise.resolve(SETS.hits) : get(API + '/api/data?set=cohorts');
+    var rev = w === 'rev' && !SETS.rev ? get('/data/revcohort.json?x=' + Date.now()) : Promise.resolve(SETS.rev);
+    Promise.all([hits, rev]).then(function (a) {
+      SETS.hits = a[0]; if (a[1]) { a[1].target = a[0].target; SETS.rev = a[1]; }
+      loading = false; if (w !== who) return load();
+      D = SETS[who]; derive(); render();
+    }).catch(function (e) { loading = false; cp.innerHTML = whoBar() + '<p class="sub">' + esc(e.message) + '</p>'; });
   }
 
   function derive() {
@@ -1766,7 +1773,9 @@ setInterval(load, 15 * 60 * 1000);
     var T = D.target, maxM = 0; D.cohorts.forEach(function (c) { maxM = Math.max(maxM, lastM(c)); });
     var cols = []; for (var i = 0; i <= maxM; i++) cols.push(i);
     var dropN = {}; d.drops.forEach(function (x) { dropN[x.k] = (dropN[x.k] || 0) + 1; });
-    var h = '<h2>HIT1 seller ARR by cohort</h2>';
+    var rv = who === 'rev';
+    var h = whoBar() + '<h2>' + (rv ? 'Moved from Revenue: seller ARR by HIT1 cohort' : 'HIT1 seller ARR by cohort') + '</h2>';
+    if (rv) h += '<p class="sub">The 495 accounts moved from Revenue, grouped by each account\'s first HIT month, with the same ARR formula as card 11020 and the same targets as the Hits team. Older cohorts show their first 13 months only (m0 to m12), not where they are today; the run-rate tile is current.</p>';
     h += '<p class="sub">' + d.on + ' of ' + d.nt + ' HIT cohorts are at or above target in their latest month. Click a cohort to see its sellers. Updated once a day, at 11 am IST.</p>';
     h += '<div class="dtiles">' +
       '<div class="dtile"><div class="k">HIT sellers with ARR</div><div class="v">' + nf.format(D.sellers.length) + '</div><div class="n">across ' + D.cohorts.length + ' cohorts</div></div>' +
@@ -1798,6 +1807,7 @@ setInterval(load, 15 * 60 * 1000);
     h += '<div class="dscroll tall"><table class="dw"><thead><tr><th>Seller</th><th>Cohort</th><th>Months</th><th>ARR before</th><th>ARR now</th><th>Change</th><th>ARR lost</th><th>Orders</th></tr></thead><tbody>' +
       d.drops.map(function (x) { return '<tr><td title="' + esc(x.s.i) + '">' + esc(x.s.n || x.s.i) + '</td>' + td(ymL(x.k)) + td('m' + (x.last - 1) + ' → m' + x.last + ' (' + monthAt(x.k, x.last) + ')') + td(money(x.prev)) + td(money(x.now)) + td(pct(x.change), 'bad') + td(money(x.lost)) + td(nf.format(x.s.o || 0)) + '</tr>'; }).join('') + '</tbody></table></div>';
 
+    var keep = h.length;
     h += '<h3>Big drops by team: HITS vs Revenue</h3><p class="sub">The sellers from the big-drop list, split by their team in the HIT master data. Revenue team means the team is blank in the master data (the seller is in a cohort through hit2 = 1 only). Click a seller count to see those sellers.</p>';
     var groups = {}, order = [];
     d.drops.forEach(function (x) { if (!groups[x.k]) { groups[x.k] = []; order.push(x.k); } groups[x.k].push(x); });
@@ -1819,11 +1829,12 @@ setInterval(load, 15 * 60 * 1000);
     });
     h += '</tbody></table></div>';
 
+    if (rv) h = h.slice(0, keep);
     h += '<h3>Cohort curves against target</h3><p class="sub">Average ARR per seller at each month since HIT. The Overall line is all cohorts combined, weighted by sellers. Pick a cohort to highlight it; hover to compare every cohort at that month. The latest month (' + ymL(D.latest) + ') is partial, annualised.</p>';
     h += '<div class="chips">' + D.cohorts.map(function (c) { return '<button class="chip" data-k="' + c.k + '" aria-pressed="' + (c.k === sel) + '">' + ymL(c.k) + '</button>'; }).join('') + '</div>';
     h += '<div class="clg"><span><i style="background:#c0701a"></i>Overall (all cohorts)</span><span><i style="background:#2f6fdb"></i>' + ymL(sel) + ' cohort</span><span><i class="dash"></i>Target</span><span><i style="background:#b9b4aa"></i>Other cohorts</span></div>';
     h += '<div class="cchart" id="cohChart"></div>';
-    h += '<p class="sub">ARR = profit × 365 ÷ (80 × days in the month), the same formula as Metabase card 11020. The current month counts only through the last full week, annualised. Cohort = team HITS or hit2 = 1 in the HIT master data, excluding good sellers.</p>';
+    h += '<p class="sub">ARR = profit × 365 ÷ (80 × days in the month), the same formula as Metabase card 11020. The current month counts only through the last full week, annualised. ' + (rv ? 'Cohort = first HIT month in the HIT master data (any team); accounts with no HIT row use their first month with profit.' : 'Cohort = team HITS or hit2 = 1 in the HIT master data, excluding good sellers.') + '</p>';
     cp.innerHTML = h;
     drawChart(maxM);
   }
@@ -1875,6 +1886,8 @@ setInterval(load, 15 * 60 * 1000);
   }
 
   cp.addEventListener('click', function (e) {
+    var wb = e.target.closest('button.who');
+    if (wb) { if (wb.dataset.w !== who) { who = wb.dataset.w; sel = null; open = {}; tOpen = {}; D = SETS[who] || null; if (D) { derive(); render(); } else if (!loading) { cp.innerHTML = whoBar() + '<p class="sub">Loading…</p>'; load(); } } return; }
     var tr = e.target.closest('tr.cr'), b = e.target.closest('button.cnt'), ch = e.target.closest('button.chip');
     if (b) { tOpen[b.dataset.b] = !tOpen[b.dataset.b]; render(); return; }
     if (ch) { sel = ch.dataset.k; render(); return; }
