@@ -133,7 +133,7 @@ details{color:var(--muted);font-size:12px}details p{margin:6px 0}
 </style>
 </head>
 <body>
-<div class="tabs" role="tablist"><button id="tabTS" aria-pressed="true">TS Tracker</button><button id="tabARR" aria-pressed="false">ARR vs Target</button><button id="tabMgmt" aria-pressed="false">Potential Management 5k</button><button id="tabNps" aria-pressed="false">NPS Tracker</button><button id="tabScale" aria-pressed="false">Scaling Opportunity</button><button id="tabStand" aria-pressed="false">Standup</button><button id="tabFlag" aria-pressed="false">Flagging</button><button id="tabUp" aria-pressed="false">Scaleup</button><button id="tabMacro" aria-pressed="false">Macro view</button><button id="tabBv" aria-pressed="false">Bucket view</button><button id="tabBw" aria-pressed="false">Budget</button><button id="tabPk" aria-pressed="false">Peak accounts</button><button id="tabTraj" aria-pressed="false">Trajectory</button><button id="tabCoh" hidden style="display:none" aria-pressed="false">Hit cohorts</button><button id="tabMine" aria-pressed="false">My view</button></div>
+<div class="tabs" role="tablist"><button id="tabTS" aria-pressed="true">TS Tracker</button><button id="tabARR" aria-pressed="false">ARR vs Target</button><button id="tabMgmt" aria-pressed="false">Potential Management 5k</button><button id="tabNps" aria-pressed="false">NPS Tracker</button><button id="tabScale" aria-pressed="false">Scaling Opportunity</button><button id="tabStand" aria-pressed="false">Standup</button><button id="tabFlag" aria-pressed="false">Flagging</button><button id="tabUp" aria-pressed="false">Scaleup</button><button id="tabMacro" aria-pressed="false">Macro view</button><button id="tabBv" aria-pressed="false">Bucket view</button><button id="tabBw" aria-pressed="false">Budget</button><button id="tabPk" aria-pressed="false">Peak accounts</button><button id="tabTraj" aria-pressed="false">Trajectory</button><button id="tabCoh" hidden style="display:none" aria-pressed="false">Hit cohorts</button><button id="tabMine" aria-pressed="false">My view</button><button id="tabSg" aria-pressed="false">S/GMV trend</button></div>
 <div id="acctSw" style="max-width:1200px;margin:0 auto;padding:10px 16px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--muted)">
   <span id="acctCap">Accounts shown in TS Tracker, Day-wise ARR, Flagging and NPS Tracker:</span>
   <button class="mgchip acsw" data-s="hits" aria-pressed="true">HITS</button><button class="mgchip acsw" data-s="revenue" aria-pressed="false">Moved from Revenue</button>
@@ -4576,6 +4576,126 @@ setInterval(load, 15 * 60 * 1000);
   $('mvCsv').addEventListener('click', function () { if (D) csv(); });
   window.addEventListener('hashchange', function () { if (location.hash === '#myview') show(); });
   if (location.hash === '#myview') show();
+})();
+</script>
+<div id="sgPane" hidden>
+<style>
+#sgPane{--card:#171a1f;--card2:#1d2127;--line:#2a2e36;--tx:#ececee;--mu:#9a9fa9;color-scheme:dark;background:#0e0f12;color:var(--tx);border-radius:16px;padding:22px 20px 30px;margin:14px auto 40px;max-width:1240px;font-family:system-ui,sans-serif}
+#sgPane[hidden]{display:none}
+#sgPane *{box-sizing:border-box}
+#sgPane h2{margin:0;font-size:22px}
+#sgPane h3{margin:0 0 4px;font-size:16px}
+#sgPane .sub{color:var(--mu);font-size:13px;margin-top:4px;line-height:1.45}
+#sgPane .top{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:flex-end}
+#sgPane button.chip{font:inherit;font-size:13px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--mu);cursor:pointer;margin-left:6px}
+#sgPane button.chip[aria-pressed="true"]{background:var(--card2);color:var(--tx);border-color:#338ced}
+#sgPane .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:16px 0}
+#sgPane .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+#sgPane .big{font-weight:600;font-size:28px;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+#sgPane i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+#sgPane svg{display:block;width:100%;overflow:visible}
+#sgPane .g{color:#4ad665}
+#sgPane .r{color:#f58a8b}
+#sgPane .tw{overflow:auto;max-height:620px}
+#sgPane table{background:var(--card);color:var(--tx);border-collapse:collapse;border-radius:0;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+#sgPane tbody,#sgPane tr,#sgPane thead,#sgPane td{background:transparent;color:var(--tx)}
+#sgPane th,#sgPane td{border:0;border-bottom:1px solid var(--line);padding:7px 10px;text-align:right;white-space:nowrap}
+#sgPane th{position:sticky;top:0;background:var(--card);color:var(--mu);font-size:12px;font-weight:600}
+#sgPane th:first-child,#sgPane td:first-child{text-align:left}
+#sgTip{position:fixed;z-index:50;pointer-events:none;background:#1d2127;border:1px solid #2a2e36;border-radius:8px;padding:8px 10px;font-size:12px;color:#ececee;line-height:1.5}
+#sgTip[hidden]{display:none}
+</style>
+<div class="top">
+  <div><h2>S/GMV trend, day on day</h2><div class="sub" id="sgAsof">Loading…</div></div>
+  <div id="sgSeg"><button class="chip" data-n="15" aria-pressed="true">Last 15 days</button><button class="chip" data-n="30" aria-pressed="false">Last 30 days</button></div>
+</div>
+<div class="grid" id="sgCards"></div>
+<div class="card"><h3>Daily S/GMV % (lower is better)</h3><div class="sub" id="sgLeg"></div><div id="sgChart"></div></div>
+<div class="card" style="margin-top:12px"><h3>Day-wise</h3><div class="tw" id="sgTable"></div></div>
+<div class="sub">S/GMV = Meta spend before tax ÷ Meta GMV of orders placed that day. 1k-10k: team HITS, good seller blank. Revenue returned: the accounts in card 19838. Enterprise: card 20776, which returns fewer than 30 days.</div>
+<div id="sgTip" hidden></div>
+</div>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var pane = $('sgPane'), tab = $('tabSg'); if (!pane || !tab) return;
+  var B = [['hits', '1k-10k', '#338ced'], ['rev', 'Revenue returned', '#c98500'], ['ent', 'Enterprise', '#9887ef']];
+  var TOPP = ['tsPane', 'arrPane', 'mgmtPane', 'npsPane', 'scPane', 'suPane', 'flPane', 'upPane', 'mxPane', 'chPane', 'trPane', 'bvPane', 'bwPane', 'pkPane', 'mvPane'];
+  var D = null, n = 15, busy = false, days = [];
+  function dl(d) { return new Date(d + 'T00:00:00Z').toLocaleDateString('en-IN', { timeZone: 'UTC', day: 'numeric', month: 'short' }); }
+  function money(v) { return v >= 1e5 ? '₹' + (v / 1e5).toFixed(1) + 'L' : '₹' + Math.round(v).toLocaleString('en-IN'); }
+  function ratio(list) { var s = 0, g = 0; list.forEach(function (x) { if (x) { s += x.s; g += x.g; } }); return g ? 100 * s / g : null; }
+  function f(v) { return v == null ? '—' : v.toFixed(2) + '%'; }
+  function delta(a, b) { if (a == null || b == null) return ''; var d = a - b; return '<span class="' + (d <= 0 ? 'g' : 'r') + '">' + (d <= 0 ? '▼ ' : '▲ ') + Math.abs(d).toFixed(2) + ' pts</span>'; }
+  function prep() {
+    var M = {}; days = [];
+    D.rows.forEach(function (r) { if (!M[r[0]]) { M[r[0]] = {}; days.push(r[0]); } M[r[0]][r[1]] = { n: r[2], s: r[3], g: r[4] }; });
+    days.sort(); days = days.slice(-30); D.m = M;
+  }
+  function chart(ds) {
+    var W = 1100, H = 300, L = 44, R = 14, T = 12, Bt = 28, all = [];
+    var ser = B.map(function (b) { return ds.map(function (d) { var x = D.m[d][b[0]]; return x && x.g ? 100 * x.s / x.g : null; }); });
+    ser.forEach(function (s) { s.forEach(function (v) { if (v != null) all.push(v); }); });
+    if (!all.length) { $('sgChart').innerHTML = '<div class="sub">No data.</div>'; return; }
+    var lo = Math.floor(Math.min.apply(null, all) - 1), hi = Math.ceil(Math.max.apply(null, all) + 1);
+    var X = function (i) { return L + (ds.length > 1 ? i * (W - L - R) / (ds.length - 1) : 0); }, Y = function (v) { return T + (hi - v) * (H - T - Bt) / (hi - lo); };
+    var h = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Daily S/GMV by bucket">';
+    for (var k = 0; k <= 4; k++) { var v = lo + (hi - lo) * k / 4; h += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="#2a2e36"/><text x="' + (L - 8) + '" y="' + (Y(v) + 4) + '" text-anchor="end" fill="#9a9fa9" font-size="11">' + v.toFixed(1) + '</text>'; }
+    var step = ds.length > 16 ? 3 : 1;
+    ds.forEach(function (d, i) { if ((ds.length - 1 - i) % step === 0) h += '<text x="' + X(i) + '" y="' + (H - 8) + '" text-anchor="middle" fill="#9a9fa9" font-size="11">' + dl(d) + '</text>'; });
+    ser.forEach(function (s, j) {
+      var path = '', pen = 'M';
+      s.forEach(function (v, i) { if (v == null) { pen = 'M'; return; } path += pen + X(i) + ' ' + Y(v); pen = 'L'; });
+      h += '<path d="' + path + '" fill="none" stroke="' + B[j][2] + '" stroke-width="2"/>';
+      s.forEach(function (v, i) { if (v != null) h += '<circle cx="' + X(i) + '" cy="' + Y(v) + '" r="3" fill="' + B[j][2] + '"/>'; });
+    });
+    var w = (W - L - R) / Math.max(ds.length - 1, 1);
+    ds.forEach(function (d, i) { h += '<rect class="hit" data-i="' + i + '" x="' + (X(i) - w / 2) + '" y="' + T + '" width="' + w + '" height="' + (H - T - Bt) + '" fill="transparent"/>'; });
+    $('sgChart').innerHTML = h + '</svg>';
+  }
+  function render() {
+    if (!D || !days.length) return;
+    var ds = days.slice(-n), prev = days.slice(0, days.length - n).slice(-n);
+    var get = function (list, k) { return list.map(function (d) { return D.m[d][k]; }); };
+    $('sgAsof').textContent = dl(ds[0]) + ' to ' + dl(ds[ds.length - 1]) + ' · refreshed ' + new Date(D.generated_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+    $('sgCards').innerHTML = B.map(function (b) {
+      var have = days.filter(function (d) { return D.m[d][b[0]]; }), last = have.slice(-1)[0], before = have.slice(-2)[0];
+      var cur = ratio(get(ds, b[0])), w1 = ratio(get(days.slice(-7), b[0])), w0 = ratio(get(days.slice(-14, -7), b[0]));
+      var x = last ? D.m[last][b[0]] : null;
+      return '<div class="card"><div class="sub"><i style="background:' + b[2] + '"></i>' + b[1] + '</div><div class="big">' + f(x ? 100 * x.s / x.g : null) + '</div><div class="sub">' + (x ? dl(last) + ' · ' + delta(100 * x.s / x.g, ratio([D.m[before][b[0]]])) + ' vs day before' : '') + '</div><div class="sub">' + n + '-day average ' + f(cur) + (n === 15 && prev.length === 15 ? ' · ' + delta(cur, ratio(get(prev, b[0]))) + ' vs previous 15' : '') + '</div><div class="sub">Last 7 days ' + f(w1) + ' · ' + delta(w1, w0) + ' vs the 7 before</div>' + (x ? '<div class="sub">' + x.n + ' sellers spending · ' + money(x.s) + ' spend · ' + money(x.g) + ' GMV</div>' : '') + '</div>';
+    }).join('');
+    $('sgLeg').innerHTML = B.map(function (b) { return '<span style="margin-right:16px"><i style="background:' + b[2] + '"></i>' + b[1] + '</span>'; }).join('');
+    chart(ds);
+    $('sgTable').innerHTML = '<table><thead><tr><th>Date</th>' + B.map(function (b) { return '<th>' + b[1] + ' S/GMV</th><th>vs day before</th><th>Spend</th><th>GMV</th>'; }).join('') + '</tr></thead><tbody>' + ds.slice().reverse().map(function (d) {
+      var p = days[days.indexOf(d) - 1];
+      return '<tr><td>' + dl(d) + '</td>' + B.map(function (b) { var x = D.m[d][b[0]], v = ratio([x]); return '<td>' + f(v) + '</td><td>' + delta(v, p ? ratio([D.m[p][b[0]]]) : null) + '</td><td>' + (x ? money(x.s) : '—') + '</td><td>' + (x ? money(x.g) : '—') + '</td>'; }).join('') + '</tr>';
+    }).join('') + '</tbody></table>';
+  }
+  $('sgChart').addEventListener('mousemove', function (e) {
+    var t = e.target, tip = $('sgTip'); if (!t.classList || !t.classList.contains('hit')) { tip.hidden = true; return; }
+    var d = days.slice(-n)[+t.getAttribute('data-i')];
+    tip.innerHTML = '<b>' + dl(d) + '</b><br>' + B.map(function (b) { return '<i style="background:' + b[2] + '"></i>' + b[1] + ': ' + f(ratio([D.m[d][b[0]]])); }).join('<br>');
+    tip.hidden = false; tip.style.left = Math.min(e.clientX + 14, window.innerWidth - 200) + 'px'; tip.style.top = (e.clientY + 14) + 'px';
+  });
+  $('sgChart').addEventListener('mouseleave', function () { $('sgTip').hidden = true; });
+  $('sgSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; n = +b.getAttribute('data-n'); Array.prototype.forEach.call($('sgSeg').children, function (x) { x.setAttribute('aria-pressed', String(x === b)); }); render(); });
+  function load() {
+    busy = true;
+    fetch('data/sgmv.json?x=' + Date.now()).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { D = j; prep(); busy = false; render(); })
+      .catch(function () { busy = false; $('sgAsof').textContent = 'The data did not load. It is created by the next full refresh.'; });
+  }
+  function hide() { if (pane.hidden) return; pane.hidden = true; tab.setAttribute('aria-pressed', 'false'); if ($('acctSw')) $('acctSw').style.display = ''; }
+  function show() {
+    TOPP.forEach(function (id) { var p = $(id); if (p) p.hidden = true; });
+    Array.prototype.forEach.call(tab.parentNode.children, function (b) { b.setAttribute('aria-pressed', String(b === tab)); });
+    pane.hidden = false; if ($('acctSw')) $('acctSw').style.display = 'none';
+    try { history.replaceState(null, '', '#sgmv'); } catch (e) {}
+    if (!D && !busy) load(); else render();
+  }
+  tab.addEventListener('click', show);
+  tab.parentNode.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && b !== tab) hide(); }, true);
+  window.addEventListener('hashchange', function () { if (location.hash === '#sgmv') show(); });
+  if (location.hash === '#sgmv') show();
 })();
 </script>
 </body>
