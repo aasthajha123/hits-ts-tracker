@@ -854,8 +854,35 @@ export default async function handler(req, res) {
     let sgInfo = null;
     try {
       if (fast) throw new Error('skipped (fast run)');
-      const q = sqlRaw('sgmv_daily.sql').split('FROM UNNEST([__REV__])').join('FROM UNNEST([' + idLit([...CARD_IDS]) + '])').split('FROM UNNEST([__EXTRA__])').join('FROM UNNEST([' + idLit(idsIn('hits_extra.tsv')) + '])');
+      if (!AC_HC || !AC_HC.size) throw new Error('skipped (hypercare list did not load)');
+      const gq = sqlRaw('sgmv_groups.sql').split('FROM UNNEST([__REV__])').join('FROM UNNEST([' + idLit([...CARD_IDS]) + '])').split('FROM UNNEST([__EXTRA__])').join('FROM UNNEST([' + idLit(idsIn('hits_extra.tsv')) + '])').split('FROM UNNEST([__HC__])').join('FROM UNNEST([' + idLit([...AC_HC]) + '])');
+      const grp = await runQuery(headers, gq, 23);
+      const pairs = grp.filter((x) => x.b !== 'ent' && /^[0-9a-f]{24}$/.test(x.seller_id));
+      if (!pairs.length) throw new Error('no sellers');
+      const q = sqlRaw('sgmv_daily.sql').split('FROM UNNEST([__PAIRS__])').join('FROM UNNEST([' + pairs.map((x) => "STRUCT('" + x.seller_id + "' AS seller_id, '" + x.b + "' AS b)").join(',') + '])');
       const own = await runQuery(headers, q, 23);
+      // Logo BH / BE BH by week, with card 12081's rules: running = Meta spend above 3,000 in the week; BH = net profit above 5% / running; BE BH = net profit 0% or more / running.
+      const c2 = await fetch(METABASE_URL + '/api/card/11794', { headers });
+      if (!c2.ok) throw new Error('card 11794 failed (' + c2.status + ')');
+      const dq = (await c2.json()).dataset_query || {};
+      const nat = dq.native || (dq.stages && dq.stages[0] && dq.stages[0].native);
+      const cardSql = typeof nat === 'string' ? nat : nat && nat.query;
+      if (!cardSql) throw new Error('card 11794 has no SQL');
+      const pq = sqlRaw('profit_cohort.sql').split('__CARD__').join(cardSql.replace(/\[\[[\s\S]*?\]\]/g, '').replace(/;\s*$/, '')).split('__IDS__').join(idLit([...new Set(grp.map((x) => x.seller_id))]));
+      const wkRows = await runQuery(headers, pq, Number(process.env.METABASE_MGMT_DB_ID || 6));
+      const wk = new Map(wkRows.map((x) => [x.seller_id, x.wk]));
+      const ist = new Date(Date.now() + 19800000), th = new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate() - ((ist.getUTCDay() + 6) % 7) + 3));
+      const thisWeek = th.getUTCFullYear() * 100 + 1 + Math.floor((th - Date.UTC(th.getUTCFullYear(), 0, 1)) / 604800000);
+      const tally = {};
+      grp.forEach((x) => String(wk.get(x.seller_id) || '').split(',').forEach((p) => {
+        const [y, c] = p.split(':');
+        if (!c || Number(y) >= thisWeek) return;
+        const t = tally[y + '|' + x.b] || (tally[y + '|' + x.b] = [Number(y), x.b, 0, 0, 0]);
+        t[2]++; if (c === '2') t[3]++; if (c === '1') t[4]++;
+      }));
+      const weeks = [...new Set(Object.values(tally).map((t) => t[0]))].sort().slice(-8);
+      // bh row = [ISO year-week, group, running, net profit above 5%, 0 to 5%]
+      const bh = Object.values(tally).filter((t) => weeks.includes(t[0]));
       const cr = await fetch(METABASE_URL + '/api/card/20776/query', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, headers), body: '{}' });
       const card = await cr.json();
       const cols = ((card.data || {}).cols || []).map((c) => c.name);
@@ -864,8 +891,8 @@ export default async function handler(req, res) {
       // row = [date, bucket, sellers, spend, gmv, orders, impressions, clicks, ad spend behind CPM / CPC]
       const rows = own.map((x) => [String(x.d), x.b, Number(x.sellers), Number(x.spend), Number(x.gmv), Number(x.orders), Number(x.impressions), Number(x.clicks), Number(x.ad_spend)])
         .concat(card.data.rows.map((x) => [String(x[at('s_date')]).slice(0, 10), 'ent', Number(x[at('sellers')]), Number(x[at('spend')]), Number(x[at('meta_gmv')]), Number(x[at('meta_orders')]), Number(x[at('impressions')]), Number(x[at('clicks')]), Math.round(Number(x[at('cpm')]) * Number(x[at('impressions')]) / 1000)]));
-      await put('ts-tracker/sgmv.json', JSON.stringify({ generated_at: new Date().toISOString(), rows }));
-      sgInfo = { rows: rows.length };
+      await put('ts-tracker/sgmv.json', JSON.stringify({ generated_at: new Date().toISOString(), rows, bh }));
+      sgInfo = { rows: rows.length, bh_weeks: weeks.length };
     } catch (sgErr) {
       console.error(sgErr);
       sgInfo = { error: String(sgErr.message || sgErr).slice(0, 300) };
