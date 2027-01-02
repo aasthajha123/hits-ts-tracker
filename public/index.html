@@ -4589,7 +4589,7 @@ setInterval(load, 15 * 60 * 1000);
 #sgPane .top{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:flex-end}
 #sgPane button.chip{font:inherit;font-size:13px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--mu);cursor:pointer;margin-left:6px}
 #sgPane button.chip[aria-pressed="true"]{background:var(--card2);color:var(--tx);border-color:#338ced}
-#sgPane .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:16px 0}
+#sgPane .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:12px;margin:16px 0}
 #sgPane .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
 #sgPane .big{font-weight:600;font-size:28px;margin:6px 0 2px;font-variant-numeric:tabular-nums}
 #sgPane i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
@@ -4610,19 +4610,21 @@ setInterval(load, 15 * 60 * 1000);
   <div id="sgSeg"><button class="chip" data-n="15" aria-pressed="true">Last 15 days</button><button class="chip" data-n="30" aria-pressed="false">Last 30 days</button></div>
 </div>
 <div class="grid" id="sgCards"></div>
+<div class="card" style="margin-bottom:12px"><h3>Logo BH and BE BH by week</h3><div class="sub">Running = Meta spend above ₹3,000 in the week. Logo BH = running sellers with net profit above 5%. BE BH = running sellers with net profit 0% or more (includes BH). Rules of card 12081.</div><div class="tw" id="sgBh"></div></div>
 <div class="card" style="margin-bottom:12px"><h3>What is moving S/GMV: last 7 days against the 7 before</h3><div class="sub">S/GMV = cost per click ÷ (clicks that become orders × order value). So it rises when clicks cost more, fewer clicks buy, or orders get smaller.</div><div class="tw" id="sgWhy"></div></div>
 <div class="card"><div class="top"><h3 id="sgChT">Daily S/GMV %</h3><div id="sgMet"></div></div><div class="sub" id="sgLeg"></div><div id="sgChart"></div></div>
 <div class="card" style="margin-top:12px"><div class="top"><h3>Day-wise</h3><div id="sgBk"></div></div><div class="tw" id="sgTable"></div></div>
-<div class="sub">S/GMV = Meta spend before tax ÷ Meta GMV of orders placed that day. 1k-10k: team HITS, good seller blank. Revenue returned: the accounts in card 19838. Enterprise: card 20776, which returns fewer than 30 days. CPM = cost of 1,000 views, CTR = views that become clicks, CPC = cost per click, C2PR = clicks that become Meta orders, AOV = Meta GMV per Meta order.</div>
+<div class="sub">S/GMV = Meta spend before tax ÷ Meta GMV of orders placed that day. Core 1k-10k: team HITS, good seller blank, hit before December. New hits: first hit December 2026 or later. Hypercare: GM Anshika, moved out of Core and Revenue returned. Revenue returned: the rest of card 19838. Enterprise daily figures: card 20776, which returns fewer than 30 days; its BH uses the enterprise seller list. CPM = cost of 1,000 views, CTR = views that become clicks, CPC = cost per click, C2PR = clicks that become Meta orders, AOV = Meta GMV per Meta order.</div>
 <div id="sgTip" hidden></div>
 </div>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var pane = $('sgPane'), tab = $('tabSg'); if (!pane || !tab) return;
-  var B = [['hits', '1k-10k', '#338ced'], ['rev', 'Revenue returned', '#c98500'], ['ent', 'Enterprise', '#9887ef']];
+  var B = [['core', 'Core 1k-10k', '#3987e5'], ['rev', 'Revenue returned', '#c98500'], ['new', 'New hits (Dec on)', '#199e70'], ['hc', 'Hypercare', '#d55181'], ['ent', 'Enterprise', '#9085e9']];
+  var B5 = B, B3 = [['hits', '1k-10k', '#3987e5'], ['rev', 'Revenue returned', '#c98500'], ['ent', 'Enterprise', '#9085e9']], old = false;
   var TOPP = ['tsPane', 'arrPane', 'mgmtPane', 'npsPane', 'scPane', 'suPane', 'flPane', 'upPane', 'mxPane', 'chPane', 'trPane', 'bvPane', 'bwPane', 'pkPane', 'mvPane'];
-  var D = null, n = 15, busy = false, days = [], met = 'sgmv', bk = 'hits';
+  var D = null, n = 15, busy = false, days = [], met = 'sgmv', bk = 'core';
   // key, label, lower is better, value from summed [spend, gmv, orders, impressions, clicks, ad spend], formatter
   var M = [['sgmv', 'S/GMV', true, function (t) { return t.g ? 100 * t.s / t.g : null; }, function (v) { return v.toFixed(2) + '%'; }],
     ['cpm', 'CPM', true, function (t) { return t.im ? 1000 * t.ad / t.im : null; }, function (v) { return '₹' + v.toFixed(1); }],
@@ -4649,6 +4651,25 @@ setInterval(load, 15 * 60 * 1000);
       return '<tr><td><i style="background:' + b[2] + '"></i>' + b[1] + '</td>' + keys.map(function (k) { return '<td>' + show1(k, v[k][0]) + '<br>' + move(k, v[k][0], v[k][1]) + '</td>'; }).join('') + '<td style="white-space:normal;text-align:left;min-width:200px">' + why + '</td></tr>';
     }).join('') + '</tbody></table>';
   }
+  function wkLabel(yw) {
+    var y = Math.floor(yw / 100), w = yw % 100, j = new Date(Date.UTC(y, 0, 4)), mon = new Date(j.getTime() + ((w - 1) * 7 - (j.getUTCDay() + 6) % 7) * 864e5), sun = new Date(mon.getTime() + 6 * 864e5);
+    return 'W' + w + '<br>' + dl(mon.toISOString().slice(0, 10)) + ' to ' + dl(sun.toISOString().slice(0, 10));
+  }
+  function bhCell(yw, b) { return (D.bh || []).filter(function (r) { return r[0] === yw && r[1] === b; })[0]; }
+  function bhTable() {
+    var weeks = []; (D.bh || []).forEach(function (r) { if (weeks.indexOf(r[0]) < 0) weeks.push(r[0]); }); weeks.sort(); weeks = weeks.slice(-6);
+    if (!weeks.length) { $('sgBh').innerHTML = '<div class="sub">No weekly profit data yet.</div>'; return; }
+    var pct = function (a, b) { return b ? 100 * a / b : null; };
+    var cell = function (r, p) {
+      if (!r) return '<td>—</td>';
+      var bh = pct(r[3], r[2]), be = pct(r[3] + r[4], r[2]);
+      var ch = function (now, old) { if (old == null) return ''; var d = now - old; return Math.abs(d) < 0.5 ? '' : ' <span class="' + (d > 0 ? 'g' : 'r') + '">' + (d > 0 ? '▲' : '▼') + Math.abs(d).toFixed(1) + '</span>'; };
+      return '<td>BH ' + bh.toFixed(1) + '%' + ch(bh, p && pct(p[3], p[2])) + '<br>BE ' + be.toFixed(1) + '%' + ch(be, p && pct(p[3] + p[4], p[2])) + '<br><span style="color:var(--mu)">' + r[3] + ' / ' + (r[3] + r[4]) + ' of ' + r[2] + '</span></td>';
+    };
+    $('sgBh').innerHTML = '<table><thead><tr><th>Group</th>' + weeks.map(function (w) { return '<th>' + wkLabel(w) + '</th>'; }).join('') + '</tr></thead><tbody>' + B.map(function (b) {
+      return '<tr><td><i style="background:' + b[2] + '"></i>' + b[1] + '</td>' + weeks.map(function (w, i) { return cell(bhCell(w, b[0]), i ? bhCell(weeks[i - 1], b[0]) : null); }).join('') + '</tr>';
+    }).join('') + '</tbody></table>';
+  }
   function dl(d) { return new Date(d + 'T00:00:00Z').toLocaleDateString('en-IN', { timeZone: 'UTC', day: 'numeric', month: 'short' }); }
   function money(v) { return v >= 1e5 ? '₹' + (v / 1e5).toFixed(1) + 'L' : '₹' + Math.round(v).toLocaleString('en-IN'); }
   function ratio(list) { var s = 0, g = 0; list.forEach(function (x) { if (x) { s += x.s; g += x.g; } }); return g ? 100 * s / g : null; }
@@ -4658,6 +4679,8 @@ setInterval(load, 15 * 60 * 1000);
     var by = {}; days = [];
     D.rows.forEach(function (r) { if (!by[r[0]]) { by[r[0]] = {}; days.push(r[0]); } by[r[0]][r[1]] = { n: r[2], s: r[3], g: r[4], o: r[5], im: r[6], cl: r[7], ad: r[8] }; });
     days.sort(); days = days.slice(-30); D.m = by;
+    // Until a full refresh has written the five groups, keep showing the three that the file has.
+    old = !D.rows.some(function (r) { return r[1] === 'core'; }); B = old ? B3 : B5; bk = B[0][0];
   }
   function chart(ds) {
     var W = 1100, H = 300, L = 44, R = 14, T = 12, Bt = 28, all = [];
@@ -4684,15 +4707,17 @@ setInterval(load, 15 * 60 * 1000);
     if (!D || !days.length) return;
     var ds = days.slice(-n), prev = days.slice(0, days.length - n).slice(-n);
     var get = function (list, k) { return list.map(function (d) { return D.m[d][k]; }); };
-    $('sgAsof').textContent = dl(ds[0]) + ' to ' + dl(ds[ds.length - 1]) + ' · refreshed ' + new Date(D.generated_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+    $('sgAsof').textContent = (old ? 'The five groups and logo BH appear after the next full refresh; these are the earlier three groups. ' : '') + dl(ds[0]) + ' to ' + dl(ds[ds.length - 1]) + ' · refreshed ' + new Date(D.generated_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
     $('sgCards').innerHTML = B.map(function (b) {
       var have = days.filter(function (d) { return D.m[d][b[0]]; }), last = have.slice(-1)[0], before = have.slice(-2)[0];
       var cur = ratio(get(ds, b[0])), w1 = ratio(get(days.slice(-7), b[0])), w0 = ratio(get(days.slice(-14, -7), b[0]));
       var x = last ? D.m[last][b[0]] : null;
-      return '<div class="card"><div class="sub"><i style="background:' + b[2] + '"></i>' + b[1] + '</div><div class="big">' + f(x ? 100 * x.s / x.g : null) + '</div><div class="sub">' + (x ? dl(last) + ' · ' + delta(100 * x.s / x.g, ratio([D.m[before][b[0]]])) + ' vs day before' : '') + '</div><div class="sub">' + n + '-day average ' + f(cur) + (n === 15 && prev.length === 15 ? ' · ' + delta(cur, ratio(get(prev, b[0]))) + ' vs previous 15' : '') + '</div><div class="sub">Last 7 days ' + f(w1) + ' · ' + delta(w1, w0) + ' vs the 7 before</div>' + (x ? '<div class="sub">' + x.n + ' sellers spending · ' + money(x.s) + ' spend · ' + money(x.g) + ' GMV</div>' : '') + '</div>';
+      var wk = (D.bh || []).filter(function (r) { return r[1] === b[0]; }).sort(function (p, q) { return q[0] - p[0]; })[0];
+      var bhLine = wk && wk[2] ? '<div class="sub">W' + (wk[0] % 100) + ': logo BH ' + (100 * wk[3] / wk[2]).toFixed(1) + '% · BE BH ' + (100 * (wk[3] + wk[4]) / wk[2]).toFixed(1) + '%</div>' : '';
+      return '<div class="card"><div class="sub"><i style="background:' + b[2] + '"></i>' + b[1] + '</div><div class="big">' + f(x ? 100 * x.s / x.g : null) + '</div><div class="sub">' + (x ? dl(last) + ' · ' + delta(100 * x.s / x.g, ratio([before && D.m[before][b[0]]])) + ' vs day before' : '') + '</div><div class="sub">' + n + '-day average ' + f(cur) + (n === 15 && prev.length === 15 ? ' · ' + delta(cur, ratio(get(prev, b[0]))) + ' vs previous 15' : '') + '</div><div class="sub">Last 7 days ' + f(w1) + ' · ' + delta(w1, w0) + ' vs the 7 before</div>' + (x ? '<div class="sub">' + x.n + ' sellers spending · ' + money(x.s) + ' spend · ' + money(x.g) + ' GMV</div>' : '') + bhLine + '</div>';
     }).join('');
     $('sgLeg').innerHTML = B.map(function (b) { return '<span style="margin-right:16px"><i style="background:' + b[2] + '"></i>' + b[1] + '</span>'; }).join('');
-    chart(ds); why();
+    chart(ds); why(); bhTable();
     $('sgChT').textContent = 'Daily ' + metric(met)[1] + (metric(met)[2] ? ' (lower is better)' : ' (higher is better)');
     $('sgMet').innerHTML = M.map(function (m) { return '<button class="chip" data-k="' + m[0] + '" aria-pressed="' + (met === m[0]) + '">' + m[1] + '</button>'; }).join('');
     $('sgBk').innerHTML = B.map(function (b) { return '<button class="chip" data-k="' + b[0] + '" aria-pressed="' + (bk === b[0]) + '">' + b[1] + '</button>'; }).join('');
