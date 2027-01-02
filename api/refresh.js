@@ -861,8 +861,9 @@ export default async function handler(req, res) {
       const cols = ((card.data || {}).cols || []).map((c) => c.name);
       const at = (n) => cols.indexOf(n);
       if (!own.length || at('s_date') < 0 || at('spend') < 0 || at('meta_gmv') < 0) throw new Error('no rows (card 20776 HTTP ' + cr.status + ')');
-      const rows = own.map((x) => [String(x.d), x.b, Number(x.sellers), Number(x.spend), Number(x.gmv)])
-        .concat(card.data.rows.map((x) => [String(x[at('s_date')]).slice(0, 10), 'ent', Number(x[at('sellers')]), Number(x[at('spend')]), Number(x[at('meta_gmv')])]));
+      // row = [date, bucket, sellers, spend, gmv, orders, impressions, clicks, ad spend behind CPM / CPC]
+      const rows = own.map((x) => [String(x.d), x.b, Number(x.sellers), Number(x.spend), Number(x.gmv), Number(x.orders), Number(x.impressions), Number(x.clicks), Number(x.ad_spend)])
+        .concat(card.data.rows.map((x) => [String(x[at('s_date')]).slice(0, 10), 'ent', Number(x[at('sellers')]), Number(x[at('spend')]), Number(x[at('meta_gmv')]), Number(x[at('meta_orders')]), Number(x[at('impressions')]), Number(x[at('clicks')]), Math.round(Number(x[at('cpm')]) * Number(x[at('impressions')]) / 1000)]));
       await put('ts-tracker/sgmv.json', JSON.stringify({ generated_at: new Date().toISOString(), rows }));
       sgInfo = { rows: rows.length };
     } catch (sgErr) {
