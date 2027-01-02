@@ -4610,9 +4610,10 @@ setInterval(load, 15 * 60 * 1000);
   <div id="sgSeg"><button class="chip" data-n="15" aria-pressed="true">Last 15 days</button><button class="chip" data-n="30" aria-pressed="false">Last 30 days</button></div>
 </div>
 <div class="grid" id="sgCards"></div>
-<div class="card"><h3>Daily S/GMV % (lower is better)</h3><div class="sub" id="sgLeg"></div><div id="sgChart"></div></div>
-<div class="card" style="margin-top:12px"><h3>Day-wise</h3><div class="tw" id="sgTable"></div></div>
-<div class="sub">S/GMV = Meta spend before tax ÷ Meta GMV of orders placed that day. 1k-10k: team HITS, good seller blank. Revenue returned: the accounts in card 19838. Enterprise: card 20776, which returns fewer than 30 days.</div>
+<div class="card" style="margin-bottom:12px"><h3>What is moving S/GMV: last 7 days against the 7 before</h3><div class="sub">S/GMV = cost per click ÷ (clicks that become orders × order value). So it rises when clicks cost more, fewer clicks buy, or orders get smaller.</div><div class="tw" id="sgWhy"></div></div>
+<div class="card"><div class="top"><h3 id="sgChT">Daily S/GMV %</h3><div id="sgMet"></div></div><div class="sub" id="sgLeg"></div><div id="sgChart"></div></div>
+<div class="card" style="margin-top:12px"><div class="top"><h3>Day-wise</h3><div id="sgBk"></div></div><div class="tw" id="sgTable"></div></div>
+<div class="sub">S/GMV = Meta spend before tax ÷ Meta GMV of orders placed that day. 1k-10k: team HITS, good seller blank. Revenue returned: the accounts in card 19838. Enterprise: card 20776, which returns fewer than 30 days. CPM = cost of 1,000 views, CTR = views that become clicks, CPC = cost per click, C2PR = clicks that become Meta orders, AOV = Meta GMV per Meta order.</div>
 <div id="sgTip" hidden></div>
 </div>
 <script>
@@ -4621,26 +4622,52 @@ setInterval(load, 15 * 60 * 1000);
   var pane = $('sgPane'), tab = $('tabSg'); if (!pane || !tab) return;
   var B = [['hits', '1k-10k', '#338ced'], ['rev', 'Revenue returned', '#c98500'], ['ent', 'Enterprise', '#9887ef']];
   var TOPP = ['tsPane', 'arrPane', 'mgmtPane', 'npsPane', 'scPane', 'suPane', 'flPane', 'upPane', 'mxPane', 'chPane', 'trPane', 'bvPane', 'bwPane', 'pkPane', 'mvPane'];
-  var D = null, n = 15, busy = false, days = [];
+  var D = null, n = 15, busy = false, days = [], met = 'sgmv', bk = 'hits';
+  // key, label, lower is better, value from summed [spend, gmv, orders, impressions, clicks, ad spend], formatter
+  var M = [['sgmv', 'S/GMV', true, function (t) { return t.g ? 100 * t.s / t.g : null; }, function (v) { return v.toFixed(2) + '%'; }],
+    ['cpm', 'CPM', true, function (t) { return t.im ? 1000 * t.ad / t.im : null; }, function (v) { return '₹' + v.toFixed(1); }],
+    ['ctr', 'CTR', false, function (t) { return t.im ? 100 * t.cl / t.im : null; }, function (v) { return v.toFixed(2) + '%'; }],
+    ['cpc', 'CPC', true, function (t) { return t.cl ? t.ad / t.cl : null; }, function (v) { return '₹' + v.toFixed(2); }],
+    ['c2pr', 'C2PR', false, function (t) { return t.cl ? 100 * t.o / t.cl : null; }, function (v) { return v.toFixed(2) + '%'; }],
+    ['aov', 'AOV', false, function (t) { return t.o ? t.g / t.o : null; }, function (v) { return '₹' + Math.round(v).toLocaleString('en-IN'); }]];
+  function metric(k) { return M.filter(function (m) { return m[0] === k; })[0]; }
+  function total(k, list) { var t = { s: 0, g: 0, o: 0, im: 0, cl: 0, ad: 0, n: 0 }; list.forEach(function (d) { var x = D.m[d][k]; if (!x) return; t.n++; ['s', 'g', 'o', 'im', 'cl', 'ad'].forEach(function (f) { t[f] += x[f] || 0; }); }); return t; }
+  function val(k, list, key) { var t = total(k, list); return t.n ? metric(key)[3](t) : null; }
+  function show1(key, v) { return v == null ? '—' : metric(key)[4](v); }
+  function move(key, a, b) { if (a == null || b == null || !b) return '—'; var p = 100 * (a - b) / b, good = metric(key)[2] ? p <= 0 : p >= 0; if (Math.abs(p) < 0.5) return '<span>flat</span>'; return '<span class="' + (good ? 'g' : 'r') + '">' + (p > 0 ? '▲ ' : '▼ ') + Math.abs(p).toFixed(1) + '%</span>'; }
+  function why() {
+    var cur = days.slice(-7), old = days.slice(-14, -7), keys = ['sgmv', 'cpm', 'ctr', 'cpc', 'c2pr', 'aov'];
+    $('sgWhy').innerHTML = '<table><thead><tr><th>Bucket</th>' + keys.map(function (k) { return '<th>' + metric(k)[1] + '</th>'; }).join('') + '<th>Main reason</th></tr></thead><tbody>' + B.map(function (b) {
+      var v = {}; keys.forEach(function (k) { v[k] = [val(b[0], cur, k), val(b[0], old, k)]; });
+      var why = '—';
+      if (v.cpc[1] && v.c2pr[1] && v.aov[1]) {
+        // push on S/GMV from each part: positive = made it worse
+        var parts = [['clicks cost more', Math.log(v.cpc[0] / v.cpc[1]), 'clicks got cheaper'], ['fewer clicks buy', -Math.log(v.c2pr[0] / v.c2pr[1]), 'more clicks buy'], ['orders are smaller', -Math.log(v.aov[0] / v.aov[1]), 'orders are bigger']];
+        var bad = parts.filter(function (p) { return p[1] > 0.005; }).sort(function (x, y) { return y[1] - x[1]; }), ok = parts.filter(function (p) { return p[1] < -0.005; }).sort(function (x, y) { return x[1] - y[1]; });
+        why = (bad.length ? 'Hurting: ' + bad.map(function (p) { return p[0]; }).join(', ') : 'Nothing hurting') + (ok.length ? ' · Helping: ' + ok.map(function (p) { return p[2]; }).join(', ') : '');
+      }
+      return '<tr><td><i style="background:' + b[2] + '"></i>' + b[1] + '</td>' + keys.map(function (k) { return '<td>' + show1(k, v[k][0]) + '<br>' + move(k, v[k][0], v[k][1]) + '</td>'; }).join('') + '<td style="white-space:normal;text-align:left;min-width:200px">' + why + '</td></tr>';
+    }).join('') + '</tbody></table>';
+  }
   function dl(d) { return new Date(d + 'T00:00:00Z').toLocaleDateString('en-IN', { timeZone: 'UTC', day: 'numeric', month: 'short' }); }
   function money(v) { return v >= 1e5 ? '₹' + (v / 1e5).toFixed(1) + 'L' : '₹' + Math.round(v).toLocaleString('en-IN'); }
   function ratio(list) { var s = 0, g = 0; list.forEach(function (x) { if (x) { s += x.s; g += x.g; } }); return g ? 100 * s / g : null; }
   function f(v) { return v == null ? '—' : v.toFixed(2) + '%'; }
   function delta(a, b) { if (a == null || b == null) return ''; var d = a - b; return '<span class="' + (d <= 0 ? 'g' : 'r') + '">' + (d <= 0 ? '▼ ' : '▲ ') + Math.abs(d).toFixed(2) + ' pts</span>'; }
   function prep() {
-    var M = {}; days = [];
-    D.rows.forEach(function (r) { if (!M[r[0]]) { M[r[0]] = {}; days.push(r[0]); } M[r[0]][r[1]] = { n: r[2], s: r[3], g: r[4] }; });
-    days.sort(); days = days.slice(-30); D.m = M;
+    var by = {}; days = [];
+    D.rows.forEach(function (r) { if (!by[r[0]]) { by[r[0]] = {}; days.push(r[0]); } by[r[0]][r[1]] = { n: r[2], s: r[3], g: r[4], o: r[5], im: r[6], cl: r[7], ad: r[8] }; });
+    days.sort(); days = days.slice(-30); D.m = by;
   }
   function chart(ds) {
     var W = 1100, H = 300, L = 44, R = 14, T = 12, Bt = 28, all = [];
-    var ser = B.map(function (b) { return ds.map(function (d) { var x = D.m[d][b[0]]; return x && x.g ? 100 * x.s / x.g : null; }); });
+    var ser = B.map(function (b) { return ds.map(function (d) { return val(b[0], [d], met); }); });
     ser.forEach(function (s) { s.forEach(function (v) { if (v != null) all.push(v); }); });
     if (!all.length) { $('sgChart').innerHTML = '<div class="sub">No data.</div>'; return; }
-    var lo = Math.floor(Math.min.apply(null, all) - 1), hi = Math.ceil(Math.max.apply(null, all) + 1);
+    var mn = Math.min.apply(null, all), mx = Math.max.apply(null, all), pad = (mx - mn) * 0.08 || 1, lo = mn - pad, hi = mx + pad, dec = mx > 100 ? 0 : mx > 10 ? 1 : 2;
     var X = function (i) { return L + (ds.length > 1 ? i * (W - L - R) / (ds.length - 1) : 0); }, Y = function (v) { return T + (hi - v) * (H - T - Bt) / (hi - lo); };
-    var h = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Daily S/GMV by bucket">';
-    for (var k = 0; k <= 4; k++) { var v = lo + (hi - lo) * k / 4; h += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="#2a2e36"/><text x="' + (L - 8) + '" y="' + (Y(v) + 4) + '" text-anchor="end" fill="#9a9fa9" font-size="11">' + v.toFixed(1) + '</text>'; }
+    var h = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Daily metric by bucket">';
+    for (var k = 0; k <= 4; k++) { var v = lo + (hi - lo) * k / 4; h += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="#2a2e36"/><text x="' + (L - 8) + '" y="' + (Y(v) + 4) + '" text-anchor="end" fill="#9a9fa9" font-size="11">' + v.toFixed(dec) + '</text>'; }
     var step = ds.length > 16 ? 3 : 1;
     ds.forEach(function (d, i) { if ((ds.length - 1 - i) % step === 0) h += '<text x="' + X(i) + '" y="' + (H - 8) + '" text-anchor="middle" fill="#9a9fa9" font-size="11">' + dl(d) + '</text>'; });
     ser.forEach(function (s, j) {
@@ -4665,19 +4692,24 @@ setInterval(load, 15 * 60 * 1000);
       return '<div class="card"><div class="sub"><i style="background:' + b[2] + '"></i>' + b[1] + '</div><div class="big">' + f(x ? 100 * x.s / x.g : null) + '</div><div class="sub">' + (x ? dl(last) + ' · ' + delta(100 * x.s / x.g, ratio([D.m[before][b[0]]])) + ' vs day before' : '') + '</div><div class="sub">' + n + '-day average ' + f(cur) + (n === 15 && prev.length === 15 ? ' · ' + delta(cur, ratio(get(prev, b[0]))) + ' vs previous 15' : '') + '</div><div class="sub">Last 7 days ' + f(w1) + ' · ' + delta(w1, w0) + ' vs the 7 before</div>' + (x ? '<div class="sub">' + x.n + ' sellers spending · ' + money(x.s) + ' spend · ' + money(x.g) + ' GMV</div>' : '') + '</div>';
     }).join('');
     $('sgLeg').innerHTML = B.map(function (b) { return '<span style="margin-right:16px"><i style="background:' + b[2] + '"></i>' + b[1] + '</span>'; }).join('');
-    chart(ds);
-    $('sgTable').innerHTML = '<table><thead><tr><th>Date</th>' + B.map(function (b) { return '<th>' + b[1] + ' S/GMV</th><th>vs day before</th><th>Spend</th><th>GMV</th>'; }).join('') + '</tr></thead><tbody>' + ds.slice().reverse().map(function (d) {
-      var p = days[days.indexOf(d) - 1];
-      return '<tr><td>' + dl(d) + '</td>' + B.map(function (b) { var x = D.m[d][b[0]], v = ratio([x]); return '<td>' + f(v) + '</td><td>' + delta(v, p ? ratio([D.m[p][b[0]]]) : null) + '</td><td>' + (x ? money(x.s) : '—') + '</td><td>' + (x ? money(x.g) : '—') + '</td>'; }).join('') + '</tr>';
+    chart(ds); why();
+    $('sgChT').textContent = 'Daily ' + metric(met)[1] + (metric(met)[2] ? ' (lower is better)' : ' (higher is better)');
+    $('sgMet').innerHTML = M.map(function (m) { return '<button class="chip" data-k="' + m[0] + '" aria-pressed="' + (met === m[0]) + '">' + m[1] + '</button>'; }).join('');
+    $('sgBk').innerHTML = B.map(function (b) { return '<button class="chip" data-k="' + b[0] + '" aria-pressed="' + (bk === b[0]) + '">' + b[1] + '</button>'; }).join('');
+    $('sgTable').innerHTML = '<table><thead><tr><th>Date</th><th>Spend</th><th>GMV</th>' + M.map(function (m) { return '<th>' + m[1] + '</th>'; }).join('') + '</tr></thead><tbody>' + ds.slice().reverse().map(function (d) {
+      var x = D.m[d][bk], p = days[days.indexOf(d) - 1];
+      return '<tr><td>' + dl(d) + '</td><td>' + (x ? money(x.s) : '—') + '</td><td>' + (x ? money(x.g) : '—') + '</td>' + M.map(function (m) { var v = val(bk, [d], m[0]); return '<td>' + show1(m[0], v) + '<br>' + move(m[0], v, p ? val(bk, [p], m[0]) : null) + '</td>'; }).join('') + '</tr>';
     }).join('') + '</tbody></table>';
   }
   $('sgChart').addEventListener('mousemove', function (e) {
     var t = e.target, tip = $('sgTip'); if (!t.classList || !t.classList.contains('hit')) { tip.hidden = true; return; }
     var d = days.slice(-n)[+t.getAttribute('data-i')];
-    tip.innerHTML = '<b>' + dl(d) + '</b><br>' + B.map(function (b) { return '<i style="background:' + b[2] + '"></i>' + b[1] + ': ' + f(ratio([D.m[d][b[0]]])); }).join('<br>');
+    tip.innerHTML = '<b>' + dl(d) + ' · ' + metric(met)[1] + '</b><br>' + B.map(function (b) { return '<i style="background:' + b[2] + '"></i>' + b[1] + ': ' + show1(met, val(b[0], [d], met)); }).join('<br>');
     tip.hidden = false; tip.style.left = Math.min(e.clientX + 14, window.innerWidth - 200) + 'px'; tip.style.top = (e.clientY + 14) + 'px';
   });
   $('sgChart').addEventListener('mouseleave', function () { $('sgTip').hidden = true; });
+  $('sgMet').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; met = b.getAttribute('data-k'); render(); });
+  $('sgBk').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; bk = b.getAttribute('data-k'); render(); });
   $('sgSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; n = +b.getAttribute('data-n'); Array.prototype.forEach.call($('sgSeg').children, function (x) { x.setAttribute('aria-pressed', String(x === b)); }); render(); });
   function load() {
     busy = true;
