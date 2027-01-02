@@ -5,18 +5,18 @@
 -- hc   = Hypercare: GM Anshika, from the core and Revenue returned sets.
 -- ent  = Enterprise (csv_upload.enterprise_sellers); can overlap the other groups.
 WITH nw AS (
-  SELECT CAST(seller_id AS STRING) seller_id FROM `blitzscale-prod-project.csv_upload.hit_master_data`
+  SELECT CAST(seller_id AS STRING) sid FROM `blitzscale-prod-project.csv_upload.hit_master_data`
+  WHERE seller_id IS NOT NULL
   GROUP BY 1 HAVING MIN(CONCAT(CAST(hit_year AS STRING), LPAD(CAST(hit_month AS STRING), 2, '0'))) >= '202612'
 ),
-rev AS (SELECT DISTINCT seller_id FROM UNNEST([__REV__]) seller_id WHERE seller_id NOT IN (SELECT seller_id FROM nw WHERE seller_id IS NOT NULL)),
-core AS (
-  SELECT DISTINCT seller_id FROM (
-    SELECT CAST(seller_id AS STRING) seller_id FROM `blitzscale-prod-project.csv_upload.hit_master_data` WHERE UPPER(team) = 'HITS' AND good_seller IS NULL
-    UNION ALL SELECT seller_id FROM UNNEST([__EXTRA__]) seller_id)
-  WHERE seller_id NOT IN (SELECT seller_id FROM rev) AND seller_id NOT IN (SELECT seller_id FROM nw WHERE seller_id IS NOT NULL)
+rev AS (SELECT DISTINCT id AS sid FROM UNNEST([__REV__]) id LEFT JOIN nw ON nw.sid = id WHERE nw.sid IS NULL),
+core0 AS (
+  SELECT CAST(seller_id AS STRING) sid FROM `blitzscale-prod-project.csv_upload.hit_master_data` WHERE UPPER(team) = 'HITS' AND good_seller IS NULL
+  UNION ALL SELECT id FROM UNNEST([__EXTRA__]) id
 ),
-hc AS (SELECT DISTINCT seller_id FROM UNNEST([__HC__]) seller_id),
-base AS (SELECT 'core' b, seller_id FROM core UNION ALL SELECT 'rev', seller_id FROM rev)
-SELECT seller_id, 'new' b FROM nw WHERE seller_id IS NOT NULL
-UNION ALL SELECT x.seller_id, IF(h.seller_id IS NULL, x.b, 'hc') FROM base x LEFT JOIN hc h USING (seller_id)
+core AS (SELECT DISTINCT c.sid FROM core0 c LEFT JOIN nw ON nw.sid = c.sid LEFT JOIN rev ON rev.sid = c.sid WHERE nw.sid IS NULL AND rev.sid IS NULL AND c.sid IS NOT NULL),
+hc AS (SELECT DISTINCT id AS sid FROM UNNEST([__HC__]) id),
+base AS (SELECT 'core' b, sid FROM core UNION ALL SELECT 'rev', sid FROM rev)
+SELECT sid AS seller_id, 'new' b FROM nw
+UNION ALL SELECT x.sid, IF(h.sid IS NULL, x.b, 'hc') FROM base x LEFT JOIN hc h ON h.sid = x.sid
 UNION ALL SELECT DISTINCT CAST(seller_id AS STRING), 'ent' FROM csv_upload.enterprise_sellers
